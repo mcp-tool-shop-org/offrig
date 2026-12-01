@@ -102,9 +102,22 @@ fn budget_json(b: &store::Budget) -> Value {
     json!({
         "cap": round2(b.cap),
         "committed": round2(b.committed),
-        "spent": round2(b.spent),
-        "remaining": round2(b.remaining),
+        // Spent and remaining can carry a sub-cent OpenRouter amount; round4 shows it
+        // exactly instead of rounding it away, and is unchanged for a whole number of
+        // cents (Issue #35).
+        "spent": round4(b.spent),
+        "remaining": round4(b.remaining),
     })
+}
+
+/// `budget_json`, plus `floor` (`Budget::floor`: spent + committed, the lowest the cap
+/// can be set). Kept separate from `budget_json` so callers whose `"budget"` object is
+/// pinned to its existing four keys (`offrig_launch`, `offrig_plan`) are unaffected;
+/// `offrig_status`'s own `"budget"` uses this one (Issue #35).
+fn budget_json_with_floor(b: &store::Budget) -> Value {
+    let mut v = budget_json(b);
+    v["floor"] = json!(round4(b.floor()));
+    v
 }
 
 /// One provider's budget with the balance the provider itself reports, or "unknown"
@@ -115,7 +128,7 @@ fn provider_budget_json(
     balance: Option<f64>,
     why_unknown: &str,
 ) -> Value {
-    let mut v = budget_json(b);
+    let mut v = budget_json_with_floor(b);
     // Where the cap comes from: its own, the overall one, or nowhere ("not set").
     v["cap_source"] = json!(source.as_str());
     v["balance"] = match balance {
@@ -161,6 +174,13 @@ fn account_json(t: &account::AccountTotals, balance: Option<f64>) -> Value {
 
 fn round2(v: f64) -> f64 {
     (v * 100.0).round() / 100.0
+}
+
+/// `round2`, to four decimal places: a sub-cent OpenRouter spend (e.g. $0.006) is
+/// shown exactly rather than rounded to the nearest cent (Issue #35). Identical to
+/// `round2` for any amount that is already a whole number of cents.
+fn round4(v: f64) -> f64 {
+    (v * 10_000.0).round() / 10_000.0
 }
 
 fn record_json(r: &store::Record) -> Value {
@@ -1375,7 +1395,7 @@ impl Sidecar {
                 "tunnel_port": l.tunnel_port,
                 "sidecar_port": l.sidecar_port(),
             })),
-            "budget": budget_json(&budget),
+            "budget": budget_json_with_floor(&budget),
             "budgets": {
                 "runpod": provider_budget_json(
                     &provider_budgets[0],
@@ -1393,8 +1413,9 @@ impl Sidecar {
                     "ceiling": has_ceiling,
                     "cap": round2(budget.cap),
                     "committed": round2(budget.committed),
-                    "spent": round2(budget.spent),
-                    "remaining": round2(budget.remaining),
+                    "spent": round4(budget.spent),
+                    "remaining": round4(budget.remaining),
+                    "floor": round4(budget.floor()),
                 },
             },
             // Caps are per project, money is per provider account: what every known

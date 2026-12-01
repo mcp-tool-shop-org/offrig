@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use offrig_core::config::Config;
 use offrig_core::error::Error;
-use offrig_core::runpod::{CREATE_429_RETRIES, RunPod};
+use offrig_core::runpod::{CALL_429_RETRIES, CREATE_429_RETRIES, RunPod};
 use offrig_core::spec;
 use support::{dead_url, serve, serve_headers};
 
@@ -268,6 +268,132 @@ fn a_429_stops_after_the_retry_cap_without_the_next_gpu() {
 }
 
 #[test]
+fn list_pods_retries_a_429_with_retry_after_and_then_succeeds() {
+    let m = serve_headers(|req, nth| match req.route().as_str() {
+        "GET /pods" if nth < 2 => too_many("0"),
+        "GET /pods" => (200, wrapped_pod(V2_POD), Vec::new()),
+        _ => (404, "{}".into(), Vec::new()),
+    });
+    let pods = client(&m.url).list_pods().expect("retried onto success");
+    assert_eq!(pods.len(), 1);
+    assert_eq!(pods[0].id, "p1");
+    assert_eq!(m.count("GET /pods"), 3);
+}
+
+#[test]
+fn list_pods_gives_up_the_api_429_once_retries_are_exhausted() {
+    let m = serve_headers(|req, _| match req.route().as_str() {
+        "GET /pods" => too_many("0"),
+        _ => (404, "{}".into(), Vec::new()),
+    });
+    let err = client(&m.url).list_pods().expect_err("still limited");
+    assert!(matches!(err, Error::Api { status: 429, .. }), "{err}");
+    assert_eq!(m.count("GET /pods"), 1 + CALL_429_RETRIES as usize);
+}
+
+#[test]
+fn get_pod_retries_a_429_with_retry_after_and_then_succeeds() {
+    let m = serve_headers(|req, nth| match req.route().as_str() {
+        "GET /pods/p1" if nth < 1 => too_many("0"),
+        "GET /pods/p1" => (200, V2_POD.into(), Vec::new()),
+        _ => (404, "{}".into(), Vec::new()),
+    });
+    let pod = client(&m.url).get_pod("p1").expect("retried onto success");
+    assert_eq!(pod.id, "p1");
+    assert_eq!(m.count("GET /pods/p1"), 2);
+}
+
+#[test]
+fn get_pod_gives_up_the_api_429_once_retries_are_exhausted() {
+    let m = serve_headers(|req, _| match req.route().as_str() {
+        "GET /pods/p1" => too_many("0"),
+        _ => (404, "{}".into(), Vec::new()),
+    });
+    let err = client(&m.url).get_pod("p1").expect_err("still limited");
+    assert!(matches!(err, Error::Api { status: 429, .. }), "{err}");
+    assert_eq!(m.count("GET /pods/p1"), 1 + CALL_429_RETRIES as usize);
+}
+
+#[test]
+fn delete_pod_retries_a_429_with_retry_after_and_then_succeeds() {
+    let m = serve_headers(|req, nth| match req.route().as_str() {
+        "DELETE /pods/p1" if nth < 1 => too_many("0"),
+        "DELETE /pods/p1" => (200, "{}".into(), Vec::new()),
+        _ => (404, "{}".into(), Vec::new()),
+    });
+    client(&m.url)
+        .delete_pod("p1")
+        .expect("retried onto success");
+    assert_eq!(m.count("DELETE /pods/p1"), 2);
+}
+
+#[test]
+fn delete_pod_gives_up_the_api_429_once_retries_are_exhausted() {
+    let m = serve_headers(|req, _| match req.route().as_str() {
+        "DELETE /pods/p1" => too_many("0"),
+        _ => (404, "{}".into(), Vec::new()),
+    });
+    let err = client(&m.url).delete_pod("p1").expect_err("still limited");
+    assert!(matches!(err, Error::Api { status: 429, .. }), "{err}");
+    assert_eq!(m.count("DELETE /pods/p1"), 1 + CALL_429_RETRIES as usize);
+}
+
+#[test]
+fn stop_pod_retries_a_429_with_retry_after_and_then_succeeds() {
+    let m = serve_headers(|req, nth| match req.route().as_str() {
+        "POST /pods/p1/action" if nth < 1 => too_many("0"),
+        "POST /pods/p1/action" => (200, "{}".into(), Vec::new()),
+        _ => (404, "{}".into(), Vec::new()),
+    });
+    client(&m.url).stop_pod("p1").expect("retried onto success");
+    assert_eq!(m.count("POST /pods/p1/action"), 2);
+}
+
+#[test]
+fn stop_pod_gives_up_the_api_429_once_retries_are_exhausted() {
+    let m = serve_headers(|req, _| match req.route().as_str() {
+        "POST /pods/p1/action" => too_many("0"),
+        _ => (404, "{}".into(), Vec::new()),
+    });
+    let err = client(&m.url).stop_pod("p1").expect_err("still limited");
+    assert!(matches!(err, Error::Api { status: 429, .. }), "{err}");
+    assert_eq!(
+        m.count("POST /pods/p1/action"),
+        1 + CALL_429_RETRIES as usize
+    );
+}
+
+#[test]
+fn account_balance_retries_a_429_with_retry_after_and_then_succeeds() {
+    let m = serve_headers(|req, nth| {
+        match req.route().as_str() {
+        "POST /graphql" if nth < 2 => too_many("0"),
+        "POST /graphql" => (
+            200,
+            r#"{"data":{"myself":{"clientBalance":42.5,"currentSpendPerHr":1.25,"spendLimit":80}}}"#
+                .into(),
+            Vec::new(),
+        ),
+        _ => (404, "{}".into(), Vec::new()),
+    }
+    });
+    let a = client(&m.url).account().expect("retried onto success");
+    assert!((a.client_balance - 42.5).abs() < 1e-9);
+    assert_eq!(m.count("POST /graphql"), 3);
+}
+
+#[test]
+fn account_balance_gives_up_the_api_429_once_retries_are_exhausted() {
+    let m = serve_headers(|req, _| match req.route().as_str() {
+        "POST /graphql" => too_many("0"),
+        _ => (404, "{}".into(), Vec::new()),
+    });
+    let err = client(&m.url).account().expect_err("still limited");
+    assert!(matches!(err, Error::Api { status: 429, .. }), "{err}");
+    assert_eq!(m.count("POST /graphql"), 1 + CALL_429_RETRIES as usize);
+}
+
+#[test]
 fn a_429_past_the_plan_deadline_is_not_retried_or_moved_on() {
     let m = serve_headers(|req, _| match req.route().as_str() {
         "POST /pods" => too_many("30"),
@@ -503,9 +629,15 @@ fn list_pods_stops_after_fifty_pages() {
 #[test]
 fn a_failing_status_becomes_an_api_error_with_a_clipped_body() {
     let long = "x".repeat(2000);
-    let m = serve(move |req, _| match req.path() {
-        "/pods" => (500, long.clone()),
-        _ => (429, "slow down".to_string()),
+    let m = serve_headers(move |req, _| match req.path() {
+        "/pods" => (500, long.clone(), Vec::new()),
+        // A tiny Retry-After keeps this test fast: the 429 retries are exhausted
+        // (never fitting a real wait), and the final response is still a 429.
+        _ => (
+            429,
+            "slow down".to_string(),
+            vec![("Retry-After".into(), "0".into())],
+        ),
     });
     let rp = client(&m.url);
     match rp.list_pods().expect_err("500") {

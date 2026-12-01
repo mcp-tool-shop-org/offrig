@@ -14,11 +14,30 @@ use offrig_core::balances::{self, Balance};
 use offrig_core::lanes::project_key;
 use offrig_core::store::{Budget, CapSource, Provider, Store};
 
-/// One line: cap, committed, spent, remaining.
+/// `${:.2}`, unless `v` is not a whole number of cents, in which case `${:.4}` so a
+/// sub-cent OpenRouter spend (e.g. $0.006) is shown exactly rather than rounded away
+/// to the nearest cent (Issue #35).
+fn fmt_usd(v: f64) -> String {
+    let cents = (v * 100.0).round();
+    if (v - cents / 100.0).abs() < 1e-9 {
+        format!("${v:.2}")
+    } else {
+        format!("${v:.4}")
+    }
+}
+
+/// One line: cap, committed, spent, remaining, floor (`Budget::floor`: the lowest the
+/// cap can be set without touching money already spent or committed). `spent` and
+/// `remaining`, and `floor` when it carries a sub-cent remainder, show four decimal
+/// places instead of two (Issue #35).
 pub fn line(b: &Budget) -> String {
     format!(
-        "cap ${:.2}  committed ${:.2}  spent ${:.2}  remaining ${:.2}",
-        b.cap, b.committed, b.spent, b.remaining
+        "cap ${:.2}  committed ${:.2}  spent {}  remaining {}  floor {}",
+        b.cap,
+        b.committed,
+        fmt_usd(b.spent),
+        fmt_usd(b.remaining),
+        fmt_usd(b.floor())
     )
 }
 
@@ -98,6 +117,14 @@ fn num(v: f64) -> serde_json::Value {
         .map_or(serde_json::Value::Null, serde_json::Value::Number)
 }
 
+/// `num`, rounded to four decimal places instead of two: `spent`, `remaining` and
+/// `floor` can carry a sub-cent OpenRouter amount that rounding to the cent would
+/// hide (Issue #35). A whole number of cents round-trips identically either way.
+fn num4(v: f64) -> serde_json::Value {
+    serde_json::Number::from_f64((v * 10_000.0).round() / 10_000.0)
+        .map_or(serde_json::Value::Null, serde_json::Value::Number)
+}
+
 /// The budget report as one versioned JSON object (`offrig budget --show --json`).
 /// Numbers are numbers or null, never strings. No path and no free text: `project` is
 /// what the caller passes (a folder name, or "."), skipped projects are `<folder>: <code>`
@@ -123,8 +150,9 @@ pub fn report_json(
                 "cap": num(b.cap),
                 "cap_source": store.cap_source(p)?.as_str(),
                 "committed": num(b.committed),
-                "spent": num(b.spent),
-                "remaining": num(b.remaining),
+                "spent": num4(b.spent),
+                "remaining": num4(b.remaining),
+                "floor": num4(b.floor()),
                 "balance": bal.known().map_or(Value::Null, num),
                 "balance_note": bal.code(),
                 "warning": balances::cap_exceeds_balance(p, b.cap, &bal),
@@ -164,8 +192,9 @@ pub fn report_json(
             "cap": num(o.cap),
             "ceiling": store.has_overall_ceiling()?,
             "committed": num(o.committed),
-            "spent": num(o.spent),
-            "remaining": num(o.remaining),
+            "spent": num4(o.spent),
+            "remaining": num4(o.remaining),
+            "floor": num4(o.floor()),
         },
         "account": account,
         "uncounted": [account::UNCOUNTED_MANUAL],
@@ -608,6 +637,74 @@ y
         let root = d.0.to_string_lossy().replace('\\', "/").to_lowercase();
         assert!(!text.to_lowercase().contains(&root), "{text}");
         assert!(!text.contains("\\\\"), "{text}");
+    }
+
+    /// Commit and close an OpenRouter completion for `cost`, so `budget_for(OpenRouter)`
+    /// (and the overall budget) carries a sub-cent `spent`.
+    fn spend_subcent(s: &Store, cost: f64) {
+        let c = s
+            .commit_completion(offrig_core::store::NewCompletion {
+                model: "m".into(),
+                lane: "l".into(),
+                input_bound: 10,
+                max_tokens: 10,
+                price_in_m: 1.0,
+                price_out_m: 1.0,
+                worst_case: 0.01,
+            })
+            .expect("commit completion");
+        s.close_completion(
+            c.id,
+            offrig_core::store::CompletionEnd {
+                cost: Some(cost),
+                ..Default::default()
+            },
+        )
+        .expect("close completion");
+    }
+
+    #[test]
+    fn the_line_shows_a_sub_cent_spend_to_four_decimal_places_and_the_floor() {
+        let (_d, s) = store();
+        spend_subcent(&s, 0.006);
+        let b = s.budget().expect("budget");
+        assert!((b.spent - 0.006).abs() < 1e-9, "{b:?}");
+        let text = line(&b);
+        assert!(text.contains("spent $0.0060"), "{text}");
+        assert!(text.contains("remaining $49.9940"), "{text}");
+        assert!(text.contains("floor $0.0060"), "{text}");
+        // An exact-cent budget keeps the plain two-decimal form.
+        let (_d2, s2) = store();
+        let text2 = line(&s2.budget().expect("budget"));
+        assert!(text2.contains("spent $0.00"), "{text2}");
+        assert!(!text2.contains("spent $0.0000"), "{text2}");
+        assert!(text2.contains("floor $0.00"), "{text2}");
+    }
+
+    #[test]
+    fn another_sub_cent_amount_rounds_to_four_decimals_too() {
+        let (_d, s) = store();
+        spend_subcent(&s, 0.002);
+        let b = s.budget().expect("budget");
+        let text = line(&b);
+        assert!(text.contains("spent $0.0020"), "{text}");
+        assert!(text.contains("floor $0.0020"), "{text}");
+    }
+
+    #[test]
+    fn the_json_report_carries_floor_and_four_decimal_sub_cent_spend() {
+        let (_d, s) = store();
+        spend_subcent(&s, 0.006);
+        let none = |_: Provider| Balance::Unknown("no key".into());
+        let v = report_json(&s, &none, None, "demo").expect("json");
+        assert_eq!(v["overall"]["spent"], 0.006, "{v}");
+        assert_eq!(v["overall"]["floor"], 0.006, "{v}");
+        assert!((v["overall"]["remaining"].as_f64().expect("num") - 49.994).abs() < 1e-9);
+        assert_eq!(v["providers"]["openrouter"]["spent"], 0.006, "{v}");
+        assert_eq!(v["providers"]["openrouter"]["floor"], 0.006, "{v}");
+        // The runpod provider has nothing sub-cent and still carries the key.
+        assert_eq!(v["providers"]["runpod"]["spent"], 0.0, "{v}");
+        assert_eq!(v["providers"]["runpod"]["floor"], 0.0, "{v}");
     }
 
     #[test]

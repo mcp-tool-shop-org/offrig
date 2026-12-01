@@ -543,6 +543,42 @@ impl RunPod {
         format!("{}{}", self.rest_base, path)
     }
 
+    /// Send `send`, retrying on a `429` per its `Retry-After` header, up to
+    /// [`CALL_429_RETRIES`] extra attempts, never past `deadline` (when set). This is
+    /// the shared retry used by every non-create REST v2 and GraphQL call; `create_pod`'s
+    /// own loop in [`Self::post_pod`] has its own cap and per-GPU-type logging, so it is
+    /// not routed through here. A non-429 response, and a 429 whose retries are used up
+    /// or whose wait does not fit before `deadline`, is returned as-is for the caller's
+    /// usual status handling (`read_json`, `read_ok`, ...), so [`Error::Api`] with
+    /// `status: 429` is what a caller sees once retries are exhausted.
+    fn send_retrying_429(
+        &self,
+        what: &str,
+        deadline: Option<Instant>,
+        mut send: impl FnMut() -> std::result::Result<ureq::http::Response<ureq::Body>, ureq::Error>,
+    ) -> Result<ureq::http::Response<ureq::Body>> {
+        let mut retries = 0u32;
+        loop {
+            let started = Instant::now();
+            let resp = send().map_err(|e| Error::http(what, e))?;
+            let status = resp.status().as_u16();
+            trace::api(what, status, started);
+            if status != 429 {
+                return Ok(resp);
+            }
+            let delay = retry_after(resp.headers());
+            if retries >= CALL_429_RETRIES || !retry_fits(deadline, delay) {
+                return Ok(resp);
+            }
+            retries += 1;
+            trace::warn(&format!(
+                "runpod: {what} was rate limited; retry {retries} of {CALL_429_RETRIES} after {}s",
+                delay.as_secs()
+            ));
+            std::thread::sleep(delay);
+        }
+    }
+
     pub fn list_pods(&self) -> Result<Vec<Pod>> {
         let mut pods = Vec::new();
         let mut cursor: Option<String> = None;
@@ -551,14 +587,12 @@ impl RunPod {
                 Some(c) => format!("/pods?cursor={}", query_escape(c)),
                 None => "/pods".to_string(),
             };
-            let started = std::time::Instant::now();
-            let resp = self
-                .agent
-                .get(self.url(&path))
-                .header("Authorization", self.auth())
-                .call()
-                .map_err(|e| Error::http("list pods", e))?;
-            trace::api("list pods", resp.status().as_u16(), started);
+            let resp = self.send_retrying_429("list pods", None, || {
+                self.agent
+                    .get(self.url(&path))
+                    .header("Authorization", self.auth())
+                    .call()
+            })?;
             let text = read_text(resp, "list pods")?;
             let (page, has_next, next) = parse_pod_page(&text)?;
             pods.extend(page);
@@ -574,14 +608,12 @@ impl RunPod {
     }
 
     pub fn get_pod(&self, id: &str) -> Result<Pod> {
-        let started = std::time::Instant::now();
-        let resp = self
-            .agent
-            .get(self.url(&format!("/pods/{id}")))
-            .header("Authorization", self.auth())
-            .call()
-            .map_err(|e| Error::http("get pod", e))?;
-        trace::api("get pod", resp.status().as_u16(), started);
+        let resp = self.send_retrying_429("get pod", None, || {
+            self.agent
+                .get(self.url(&format!("/pods/{id}")))
+                .header("Authorization", self.auth())
+                .call()
+        })?;
         read_json(resp, &format!("get pod {id}"))
     }
 
@@ -756,38 +788,32 @@ impl RunPod {
 
     /// Terminate a pod. Its container disk is gone afterwards; a network volume is not.
     pub fn delete_pod(&self, id: &str) -> Result<()> {
-        let started = std::time::Instant::now();
-        let resp = self
-            .agent
-            .delete(self.url(&format!("/pods/{id}")))
-            .header("Authorization", self.auth())
-            .call()
-            .map_err(|e| Error::http("delete pod", e))?;
-        trace::api("delete pod", resp.status().as_u16(), started);
+        let resp = self.send_retrying_429("delete pod", None, || {
+            self.agent
+                .delete(self.url(&format!("/pods/{id}")))
+                .header("Authorization", self.auth())
+                .call()
+        })?;
         read_ok(resp, &format!("delete pod {id}"))
     }
 
     pub fn stop_pod(&self, id: &str) -> Result<()> {
-        let started = std::time::Instant::now();
-        let resp = self
-            .agent
-            .post(self.url(&format!("/pods/{id}/action")))
-            .header("Authorization", self.auth())
-            .send_json(serde_json::json!({ "action": "stop" }))
-            .map_err(|e| Error::http("stop pod", e))?;
-        trace::api("stop pod", resp.status().as_u16(), started);
+        let resp = self.send_retrying_429("stop pod", None, || {
+            self.agent
+                .post(self.url(&format!("/pods/{id}/action")))
+                .header("Authorization", self.auth())
+                .send_json(serde_json::json!({ "action": "stop" }))
+        })?;
         read_ok(resp, &format!("stop pod {id}"))
     }
 
     pub fn list_volumes(&self) -> Result<Vec<NetworkVolume>> {
-        let started = std::time::Instant::now();
-        let resp = self
-            .agent
-            .get(self.url("/network-volumes"))
-            .header("Authorization", self.auth())
-            .call()
-            .map_err(|e| Error::http("list network volumes", e))?;
-        trace::api("list network volumes", resp.status().as_u16(), started);
+        let resp = self.send_retrying_429("list network volumes", None, || {
+            self.agent
+                .get(self.url("/network-volumes"))
+                .header("Authorization", self.auth())
+                .call()
+        })?;
         let text = read_text(resp, "list network volumes")?;
         parse_named_list(&text, "networkVolumes", "list network volumes")
     }
@@ -800,26 +826,22 @@ impl RunPod {
     ) -> Result<NetworkVolume> {
         let body =
             serde_json::json!({ "name": name, "size": size_gb, "dataCenter": data_center_id });
-        let started = std::time::Instant::now();
-        let resp = self
-            .agent
-            .post(self.url("/network-volumes"))
-            .header("Authorization", self.auth())
-            .send_json(&body)
-            .map_err(|e| Error::http("create network volume", e))?;
-        trace::api("create network volume", resp.status().as_u16(), started);
+        let resp = self.send_retrying_429("create network volume", None, || {
+            self.agent
+                .post(self.url("/network-volumes"))
+                .header("Authorization", self.auth())
+                .send_json(&body)
+        })?;
         read_json(resp, &format!("create network volume {name}"))
     }
 
     pub fn delete_volume(&self, id: &str) -> Result<()> {
-        let started = std::time::Instant::now();
-        let resp = self
-            .agent
-            .delete(self.url(&format!("/network-volumes/{id}")))
-            .header("Authorization", self.auth())
-            .call()
-            .map_err(|e| Error::http("delete network volume", e))?;
-        trace::api("delete network volume", resp.status().as_u16(), started);
+        let resp = self.send_retrying_429("delete network volume", None, || {
+            self.agent
+                .delete(self.url(&format!("/network-volumes/{id}")))
+                .header("Authorization", self.auth())
+                .call()
+        })?;
         read_ok(resp, &format!("delete network volume {id}"))
     }
 
@@ -834,14 +856,12 @@ impl RunPod {
         struct GqlError {
             message: String,
         }
-        let started = std::time::Instant::now();
-        let resp = self
-            .agent
-            .post(&self.graphql_url)
-            .header("Authorization", self.auth())
-            .send_json(serde_json::json!({ "query": query }))
-            .map_err(|e| Error::http(what, e))?;
-        trace::api(what, resp.status().as_u16(), started);
+        let resp = self.send_retrying_429(what, None, || {
+            self.agent
+                .post(&self.graphql_url)
+                .header("Authorization", self.auth())
+                .send_json(serde_json::json!({ "query": query }))
+        })?;
         let parsed: Resp<T> = read_json(resp, what)?;
         if !parsed.errors.is_empty() {
             let message = parsed
@@ -892,14 +912,12 @@ impl RunPod {
         let path = format!(
             "/catalog/gpus?include=AVAILABILITY&product=POD&count={gpu_count}&cloud=SECURE"
         );
-        let started = std::time::Instant::now();
-        let resp = self
-            .agent
-            .get(self.url(&path))
-            .header("Authorization", self.auth())
-            .call()
-            .map_err(|e| Error::http("gpu offers", e))?;
-        trace::api("gpu offers", resp.status().as_u16(), started);
+        let resp = self.send_retrying_429("gpu offers", None, || {
+            self.agent
+                .get(self.url(&path))
+                .header("Authorization", self.auth())
+                .call()
+        })?;
         let text = read_text(resp, "gpu offers")?;
         offers_from_catalog(&text, gpu_count, data_center)
     }
@@ -1099,6 +1117,12 @@ pub fn sort_offers(offers: &mut [GpuOffer]) {
 /// not run past the plan deadline. A missing or unreadable `Retry-After` waits
 /// one second. The next GPU type is not tried.
 pub const CREATE_429_RETRIES: u32 = 3;
+
+/// How many times a 429 is retried on every other RunPod call (`list_pods`, `get_pod`,
+/// `delete_pod`, `stop_pod`, the network volume calls, `gpu_offers`, and GraphQL), via
+/// [`RunPod::send_retrying_429`]. The first request is not counted. A retry waits for
+/// `Retry-After` and does not run past a deadline when one applies.
+pub const CALL_429_RETRIES: u32 = 3;
 
 /// v2 create returns 400 when that GPU type cannot be placed. 422 is a bad body
 /// and must not move the loop on. 429 is a rate limit, not a placement miss.
