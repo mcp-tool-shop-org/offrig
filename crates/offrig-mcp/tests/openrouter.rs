@@ -199,6 +199,61 @@ async fn a_completion_writes_its_answer_records_the_charge_and_leaks_no_key() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// offrig_status exposes `floor` (spent + committed) and shows a sub-cent OpenRouter
+/// charge to four decimal places instead of rounding it away to the nearest cent
+/// (Issue #35), for both the top-level `budget` and `budgets.overall` /
+/// `budgets.openrouter`.
+async fn a_sub_cent_charge_shows_floor_and_four_decimals_in_status(name: &str, cost: f64) {
+    let dir = project(name, 4.50, Some("ai-jam-sessions"));
+    let (url, _hits) = openrouter(good(cost));
+    let client = start(&dir, &url).await;
+
+    let v = body(
+        &call(
+            &client,
+            "offrig_complete",
+            ask(json!({"out": "arrangements/grace.md"})),
+        )
+        .await,
+    );
+    assert_eq!(v["ok"], true, "{v}");
+    assert_eq!(v["cost"], cost, "{v}");
+
+    let b = budget(&dir);
+    assert!((b.spent - cost).abs() < 1e-9, "{b:?}");
+    assert_eq!(b.committed, 0.0);
+
+    let status = body(&call(&client, "offrig_status", json!({})).await);
+    assert_eq!(status["budget"]["spent"], cost, "{status}");
+    assert_eq!(status["budget"]["floor"], cost, "{status}");
+    assert_eq!(status["budget"]["remaining"], 4.50 - cost, "{status}");
+    assert_eq!(status["budgets"]["overall"]["spent"], cost, "{status}");
+    assert_eq!(status["budgets"]["overall"]["floor"], cost, "{status}");
+    assert_eq!(
+        status["budgets"]["overall"]["remaining"],
+        4.50 - cost,
+        "{status}"
+    );
+    assert_eq!(status["budgets"]["openrouter"]["spent"], cost, "{status}");
+    assert_eq!(status["budgets"]["openrouter"]["floor"], cost, "{status}");
+    // runpod carries nothing sub-cent: its floor and spent are plainly zero.
+    assert_eq!(status["budgets"]["runpod"]["spent"], 0.0, "{status}");
+    assert_eq!(status["budgets"]["runpod"]["floor"], 0.0, "{status}");
+
+    client.cancel().await.expect("stop");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn a_half_cent_charge_shows_floor_and_four_decimals_in_status() {
+    a_sub_cent_charge_shows_floor_and_four_decimals_in_status("or-subcent-006", 0.006).await;
+}
+
+#[tokio::test]
+async fn a_fifth_of_a_cent_charge_shows_floor_and_four_decimals_in_status() {
+    a_sub_cent_charge_shows_floor_and_four_decimals_in_status("or-subcent-002", 0.002).await;
+}
+
 #[tokio::test]
 async fn a_worst_case_over_the_budget_is_refused_before_any_call() {
     let dir = project("or-budget", 1.00, Some("ai-jam-sessions"));
