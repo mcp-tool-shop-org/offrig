@@ -6,6 +6,12 @@ All notable changes to offrig are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-01
+
+- fix(core,cli,mcp): retry RunPod 429 on all calls (#66) and show budget floor + 4-decimal spend (#35) (#81)
+- feat(core,mcp): add optional OpenRouter provider pin to offrig_complete (#36) (#82)
+- test(mcp): bound pod ready timeout in launch_wait to prevent 15m hang (#19) (#83)
+
 ## [1.4.1] - 2026-11-27
 
 **For planned side-car pods (`offrig_plan` / `offrig_launch`), the on-pod deadline timer now works on images without `runpodctl`, closed-pod spend books at the rented rate rather than the plan ceiling, and `worst_case` covers the full on-pod self-stop tail.** Pods started by hand with `offrig up` or from the desktop app are not covered. Plans near their cap may now be refused: the worst case includes the self-stop tail (120 s margin + 660 s retry span).
