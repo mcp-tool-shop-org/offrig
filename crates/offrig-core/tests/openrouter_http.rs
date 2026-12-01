@@ -24,6 +24,7 @@ fn request() -> Request {
             request: 0.0,
             endpoints: 2,
         },
+        provider: None,
     }
 }
 
@@ -62,6 +63,38 @@ fn the_price_read_is_public_and_takes_the_dearest_provider() {
         matches!(missing, Error::OpenRouter { status: 404, .. }),
         "{missing}"
     );
+}
+
+#[test]
+fn a_pinned_provider_prices_from_its_own_endpoint_and_refuses_if_absent() {
+    let m = serve(|req, _| match req.route().as_str() {
+        "GET /models/moonshotai/kimi-k3/endpoints" => (200, ENDPOINTS.to_string()),
+        _ => (404, "{}".into()),
+    });
+    let or = OpenRouter::new(KEY, &m.url);
+    // Relace is the cheaper of the two providers in ENDPOINTS; its own price is used,
+    // not the dearest (Wafer's).
+    let pinned = or
+        .price_for("moonshotai/kimi-k3", Some("Relace"))
+        .expect("priced");
+    assert_eq!(pinned.prompt_per_m(), 0.67);
+    assert_eq!(pinned.completion_per_m(), 13.0);
+    assert_eq!(
+        m.last().header("authorization"),
+        None,
+        "no key on the price read"
+    );
+
+    // A provider that does not list the model is refused cleanly, not an OpenRouter error.
+    let refused = or
+        .price_for("moonshotai/kimi-k3", Some("DoesNotExist"))
+        .expect_err("not listed");
+    assert!(matches!(refused, Error::Refused(_)), "{refused}");
+    assert!(refused.to_string().contains("DoesNotExist"), "{refused}");
+
+    // Omitted provider keeps the dearest-across-providers behavior.
+    let dearest = or.price_for("moonshotai/kimi-k3", None).expect("priced");
+    assert_eq!(dearest.completion_per_m(), 15.0);
 }
 
 #[test]
