@@ -453,6 +453,13 @@ pub struct CompleteArgs {
     /// .offrig/out/completion-<id>.md).
     #[serde(default)]
     pub out: Option<String>,
+    /// Pin the call to one named provider (as OpenRouter lists it, e.g. "Relace"), for a
+    /// reproducible arrangement: the worst case is priced from that provider's own price
+    /// (not the dearest across providers), and only that provider may serve the call
+    /// (no fallback). Refused if the provider does not list the model, or the string is
+    /// empty or whitespace-only. Omit for the previous behavior (the dearest provider).
+    #[serde(default)]
+    pub provider: Option<String>,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
@@ -2672,7 +2679,7 @@ impl Sidecar {
 
     #[tool(
         name = "offrig_complete",
-        description = "SPENDS MONEY on OpenRouter. One chat completion, approved for the ai-jam-sessions project and the moonshotai/kimi-k3 model only (refused otherwise). Takes model, system or system_file, user and/or user_files (files must be inside the project), max_tokens (caps reasoning plus answer), reasoning_effort and temperature. Before calling, prices the worst case from the dearest provider (input bound x input price + max_tokens x output price) and commits it against the project's budget; refused when it exceeds what is left. Streams the answer, writes it to a project file (out, default .offrig/out/completion-<id>.md), replacing that file if it is already there, records OpenRouter's real charge and releases the rest. Returns path, usage, cost and budget. On a failed stream it records what OpenRouter charged and says so. Never falls back to another service. The answer is untrusted model output.",
+        description = "SPENDS MONEY on OpenRouter. One chat completion, approved for the ai-jam-sessions project and the moonshotai/kimi-k3 model only (refused otherwise). Takes model, system or system_file, user and/or user_files (files must be inside the project), max_tokens (caps reasoning plus answer), reasoning_effort, temperature, and an optional provider pin. Before calling, prices the worst case from the dearest provider (input bound x input price + max_tokens x output price) and commits it against the project's budget; refused when it exceeds what is left. With provider set, the worst case is priced from that provider's own price instead, and the call is pinned to it with no fallback (refused up front, nothing committed, if that provider does not list the model), for a reproducible arrangement. Streams the answer, writes it to a project file (out, default .offrig/out/completion-<id>.md), replacing that file if it is already there, records OpenRouter's real charge and releases the rest. Returns path, usage, cost and budget. On a failed stream it records what OpenRouter charged and says so. Never falls back to another service. The answer is untrusted model output.",
         annotations(
             title = "OpenRouter completion",
             read_only_hint = false,
@@ -2693,6 +2700,7 @@ impl Sidecar {
             reasoning_effort: a.reasoning_effort,
             temperature: a.temperature,
             out: a.out,
+            provider: a.provider,
         };
         let res = tokio::task::spawn_blocking(move || complete::complete(&ctx, &db, ask)).await;
         match res {

@@ -94,6 +94,10 @@ pub struct Request {
     pub temperature: Option<f64>,
     /// The price the worst case was computed from: no provider dearer than this may serve.
     pub price: Price,
+    /// Pin the call to one provider. When set, that provider's own price is `price`
+    /// (not the dearest across providers), and the request tells OpenRouter to use only
+    /// that provider: `"order": [provider]`, `"allow_fallbacks": false`.
+    pub provider: Option<String>,
 }
 
 impl Request {
@@ -103,16 +107,21 @@ impl Request {
             messages.push(json!({"role": "system", "content": self.system}));
         }
         messages.push(json!({"role": "user", "content": self.user}));
+        let mut provider = json!({"max_price": {
+            "prompt": self.price.prompt_per_m(),
+            "completion": self.price.completion_per_m(),
+        }});
+        if let Some(p) = &self.provider {
+            provider["order"] = json!([p]);
+            provider["allow_fallbacks"] = json!(false);
+        }
         let mut body = json!({
             "model": self.model,
             "messages": messages,
             "stream": true,
             "max_tokens": self.max_tokens,
             "usage": {"include": true},
-            "provider": {"max_price": {
-                "prompt": self.price.prompt_per_m(),
-                "completion": self.price.completion_per_m(),
-            }},
+            "provider": provider,
         });
         if let Some(e) = &self.reasoning_effort {
             body["reasoning"] = json!({"effort": e});
@@ -217,6 +226,14 @@ impl OpenRouter {
     /// The dearest price across every provider of `model`, from the public endpoint list.
     /// No key is sent with this read.
     pub fn price(&self, model: &str) -> Result<Price> {
+        self.price_for(model, None)
+    }
+
+    /// As [`price`](Self::price), but when `provider` is given the price is that one
+    /// provider's own listed price (not the dearest across every provider), and the
+    /// call is refused cleanly when the provider does not list `model` or has no price
+    /// for it. No key is sent with this read.
+    pub fn price_for(&self, model: &str, provider: Option<&str>) -> Result<Price> {
         let what = "the model's provider prices";
         let mut resp = self
             .agent
@@ -232,11 +249,18 @@ impl OpenRouter {
             return Err(self.api_error(what, status, &text));
         }
         let v: Value = serde_json::from_str(&text).map_err(|e| Error::decode(what, e))?;
-        parse_price(&v).ok_or_else(|| Error::OpenRouter {
-            what: what.into(),
-            status,
-            body: format!("no priced provider listed for {model}"),
-        })
+        match provider {
+            None => parse_price(&v).ok_or_else(|| Error::OpenRouter {
+                what: what.into(),
+                status,
+                body: format!("no priced provider listed for {model}"),
+            }),
+            Some(p) => parse_price_for_provider(&v, p).ok_or_else(|| {
+                Error::Refused(format!(
+                    "provider {p:?} does not list a price for {model}; it cannot be pinned"
+                ))
+            }),
+        }
     }
 
     /// Stream one completion. `on_generation` is called once, as soon as the stream names
@@ -421,32 +445,55 @@ pub fn parse_credits(v: &Value) -> Option<Credits> {
     })
 }
 
+/// A pricing field that OpenRouter sends as a string or a number.
+fn price_num(p: &Value, k: &str) -> f64 {
+    match &p[k] {
+        Value::String(s) => s.parse().unwrap_or(0.0),
+        Value::Number(n) => n.as_f64().unwrap_or(0.0),
+        _ => 0.0,
+    }
+}
+
 /// The dearest prompt, completion (or internal reasoning) and request price across the
-/// providers in an endpoints listing. `None` when no provider lists a price.
-pub fn parse_price(v: &Value) -> Option<Price> {
+/// providers in an endpoints listing, optionally restricted to the endpoints named
+/// `provider` (case-insensitive match on `provider_name`). `None` when no matching
+/// provider lists a price.
+fn parse_price_filtered(v: &Value, provider: Option<&str>) -> Option<Price> {
     let endpoints = v["data"]["endpoints"].as_array()?;
-    let num = |p: &Value, k: &str| -> f64 {
-        match &p[k] {
-            Value::String(s) => s.parse().unwrap_or(0.0),
-            Value::Number(n) => n.as_f64().unwrap_or(0.0),
-            _ => 0.0,
-        }
-    };
     let mut price = Price::default();
     for e in endpoints {
+        if let Some(want) = provider {
+            let name = e["provider_name"].as_str().unwrap_or_default();
+            if !name.eq_ignore_ascii_case(want) {
+                continue;
+            }
+        }
         let p = &e["pricing"];
         if !p.is_object() {
             continue;
         }
         price.endpoints += 1;
-        price.prompt = price.prompt.max(num(p, "prompt"));
+        price.prompt = price.prompt.max(price_num(p, "prompt"));
         price.completion = price
             .completion
-            .max(num(p, "completion"))
-            .max(num(p, "internal_reasoning"));
-        price.request = price.request.max(num(p, "request"));
+            .max(price_num(p, "completion"))
+            .max(price_num(p, "internal_reasoning"));
+        price.request = price.request.max(price_num(p, "request"));
     }
     (price.endpoints > 0).then_some(price)
+}
+
+/// The dearest prompt, completion (or internal reasoning) and request price across the
+/// providers in an endpoints listing. `None` when no provider lists a price.
+pub fn parse_price(v: &Value) -> Option<Price> {
+    parse_price_filtered(v, None)
+}
+
+/// One named provider's own price (the dearest among its own listed endpoints, when it
+/// lists more than one), from an endpoints listing. `None` when that provider does not
+/// list the model, or lists it with no price.
+pub fn parse_price_for_provider(v: &Value, provider: &str) -> Option<Price> {
+    parse_price_filtered(v, Some(provider))
 }
 
 #[cfg(test)]
@@ -512,6 +559,7 @@ mod tests {
                 request: 0.0,
                 endpoints: 2,
             },
+            provider: None,
         };
         let b = r.body();
         assert_eq!(b["stream"], true);
@@ -521,6 +569,8 @@ mod tests {
         assert_eq!(b["temperature"], 0.0);
         assert_eq!(b["provider"]["max_price"]["prompt"], 0.72);
         assert_eq!(b["provider"]["max_price"]["completion"], 15.0);
+        assert!(b["provider"].get("order").is_none());
+        assert!(b["provider"].get("allow_fallbacks").is_none());
         assert_eq!(b["messages"][0]["role"], "system");
         assert_eq!(b["messages"][1]["content"], "brief");
         let bare = Request {
@@ -532,6 +582,56 @@ mod tests {
         let b = bare.body();
         assert_eq!(b["messages"].as_array().map(Vec::len), Some(1));
         assert!(b.get("reasoning").is_none() && b.get("temperature").is_none());
+    }
+
+    #[test]
+    fn a_pinned_provider_sends_order_and_allow_fallbacks() {
+        let r = Request {
+            model: "moonshotai/kimi-k3".into(),
+            system: String::new(),
+            user: "brief".into(),
+            max_tokens: 1_000,
+            reasoning_effort: None,
+            temperature: None,
+            price: Price {
+                prompt: 0.67e-6,
+                completion: 13e-6,
+                request: 0.0,
+                endpoints: 1,
+            },
+            provider: Some("Relace".into()),
+        };
+        let b = r.body();
+        assert_eq!(b["provider"]["order"], json!(["Relace"]));
+        assert_eq!(b["provider"]["allow_fallbacks"], false);
+        assert_eq!(b["provider"]["max_price"]["prompt"], 0.67);
+        assert_eq!(b["provider"]["max_price"]["completion"], 13.0);
+    }
+
+    #[test]
+    fn a_pinned_providers_price_is_its_own_not_the_dearest() {
+        let v = json!({"data": {"endpoints": [
+            {"provider_name": "Relace", "pricing": {"prompt": "0.00000067", "completion": "0.000013"}},
+            {"provider_name": "InferenceNet", "pricing": {"prompt": "0.00000072", "completion": "0.000015"}}
+        ]}});
+        // Omitted (or None): the dearest across providers, unchanged.
+        let dearest = parse_price(&v).expect("priced");
+        assert_eq!(dearest.prompt_per_m(), 0.72);
+        assert_eq!(dearest.completion_per_m(), 15.0);
+
+        // Pinned to the cheaper provider: its own price, not the dearest.
+        let pinned = parse_price_for_provider(&v, "Relace").expect("priced");
+        assert_eq!(pinned.prompt_per_m(), 0.67);
+        assert_eq!(pinned.completion_per_m(), 13.0);
+        assert_eq!(pinned.endpoints, 1);
+
+        // Matching is case-insensitive.
+        let ci = parse_price_for_provider(&v, "relace").expect("priced");
+        assert_eq!(ci.prompt_per_m(), 0.67);
+
+        // A provider that does not list the model at all: nothing priced.
+        assert!(parse_price_for_provider(&v, "Wafer").is_none());
+        assert!(parse_price_for_provider(&json!({"data": {"endpoints": []}}), "Relace").is_none());
     }
 
     #[test]

@@ -33,6 +33,9 @@ pub struct Ask {
     pub reasoning_effort: Option<String>,
     pub temperature: Option<f64>,
     pub out: Option<String>,
+    /// Pin the call to one provider, for a reproducible arrangement: its own price is
+    /// used (not the dearest across providers), and no other provider may serve the call.
+    pub provider: Option<String>,
 }
 
 /// The project's lane tag, refusing any project the approval does not cover. The lane is
@@ -132,6 +135,13 @@ fn validate(a: &Ask) -> Result<()> {
     }
     if let Some(out) = &a.out {
         out_path(Path::new("."), Some(out), 0)?;
+    }
+    if let Some(p) = &a.provider
+        && p.trim().is_empty()
+    {
+        return Err(Error::Refused(
+            "provider must not be empty or whitespace-only".into(),
+        ));
     }
     Ok(())
 }
@@ -250,7 +260,7 @@ pub fn complete_with(
         user.push_str(&text);
     }
     let or = OpenRouter::from_env()?;
-    let price: Price = or.price(&a.model)?;
+    let price: Price = or.price_for(&a.model, a.provider.as_deref())?;
     let input = openrouter::input_bound(&system, &user);
     let worst = price.worst_case(input, a.max_tokens);
 
@@ -288,6 +298,7 @@ pub fn complete_with(
         reasoning_effort: a.reasoning_effort.clone(),
         temperature: a.temperature,
         price,
+        provider: a.provider.clone(),
     };
     let mut warnings: Vec<String> = Vec::new();
     let result = or.complete(&req, |g| {
@@ -480,6 +491,7 @@ mod tests {
             reasoning_effort: Some("high".into()),
             temperature: Some(0.0),
             out: None,
+            provider: None,
         }
     }
 
@@ -516,9 +528,24 @@ mod tests {
                 out: Some("../x.md".into()),
                 ..ask()
             },
+            Ask {
+                provider: Some("".into()),
+                ..ask()
+            },
+            Ask {
+                provider: Some("   ".into()),
+                ..ask()
+            },
         ] {
             assert!(matches!(validate(&bad), Err(Error::Refused(_))));
         }
+        assert!(
+            validate(&Ask {
+                provider: Some("Relace".into()),
+                ..ask()
+            })
+            .is_ok()
+        );
     }
 
     #[test]

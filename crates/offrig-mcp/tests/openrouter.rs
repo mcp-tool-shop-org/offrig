@@ -56,6 +56,49 @@ fn openrouter(chat: String) -> (String, Hits) {
     })
 }
 
+/// As [`openrouter`], but keeps a copy of the last `/chat/completions` request body, so a
+/// test can check what was sent on the wire (e.g. the provider pin).
+fn openrouter_capturing(
+    chat: String,
+) -> (
+    String,
+    Hits,
+    std::sync::Arc<std::sync::Mutex<Option<String>>>,
+) {
+    let captured: std::sync::Arc<std::sync::Mutex<Option<String>>> = Default::default();
+    let cap = std::sync::Arc::clone(&captured);
+    let (url, hits) = mock(move |route, req_body, _| {
+        match route {
+        "GET /models/moonshotai/kimi-k3/endpoints" => (200, ENDPOINTS.into()),
+        CHAT => {
+            *cap.lock().expect("captured") = Some(req_body.to_string());
+            (200, chat.clone())
+        }
+        "GET /generation" => (
+            200,
+            r#"{"data":{"total_cost":0.05,"tokens_prompt":1700,"tokens_completion":3000,"provider_name":"Relace"}}"#
+                .into(),
+        ),
+        _ => (404, "{}".into()),
+    }
+    });
+    (url, hits, captured)
+}
+
+/// A good stream charging `cost`, reported as served by `provider`.
+fn good_from(provider: &str, cost: f64) -> String {
+    sse(&[
+        format!(
+            r#"{{"id":"gen-ok","provider":"{provider}","choices":[{{"delta":{{"reasoning":"Voice the alto."}}}}]}}"#
+        ),
+        r#"{"id":"gen-ok","choices":[{"delta":{"content":"X:1\nT:Amazing Grace"},"finish_reason":"stop"}]}"#.into(),
+        format!(
+            r#"{{"id":"gen-ok","choices":[],"usage":{{"prompt_tokens":1700,"completion_tokens":19500,"completion_tokens_details":{{"reasoning_tokens":12000}},"cost":{cost}}}}}"#
+        ),
+        "[DONE]".into(),
+    ])
+}
+
 /// A project with a budget, registered as the ai-jam-sessions lane when `lane` is given.
 fn project(name: &str, cap: f64, lane: Option<&str>) -> std::path::PathBuf {
     let dir = temp(name);
@@ -285,6 +328,78 @@ async fn a_worst_case_over_the_budget_is_refused_before_any_call() {
 }
 
 #[tokio::test]
+async fn a_pinned_provider_prices_at_its_own_cheaper_price_and_pins_the_order() {
+    let dir = project("or-pin", 4.50, Some("ai-jam-sessions"));
+    // ENDPOINTS lists Relace cheaper ($0.67/$13 per M) than InferenceNet ($0.72/$15 per
+    // M), the dearest. Pinning to Relace must price from its own cheaper figures.
+    let (url, hits, captured) = openrouter_capturing(good_from("Relace", 0.30));
+    let client = start(&dir, &url).await;
+
+    let v = body(
+        &call(
+            &client,
+            "offrig_complete",
+            ask(json!({"provider": "Relace"})),
+        )
+        .await,
+    );
+    assert_eq!(v["ok"], true, "{v}");
+    assert_eq!(v["provider"], "Relace");
+    assert_eq!(
+        v["worst_case"], 2.61,
+        "Relace's own $13/M completion price, not InferenceNet's dearer $15/M"
+    );
+    assert_eq!(count(&hits, CHAT), 1);
+
+    let sent: Value = serde_json::from_str(
+        captured
+            .lock()
+            .expect("captured")
+            .as_deref()
+            .expect("a chat call was made"),
+    )
+    .expect("json");
+    assert_eq!(sent["provider"]["order"], json!(["Relace"]), "{sent}");
+    assert_eq!(sent["provider"]["allow_fallbacks"], false, "{sent}");
+    assert_eq!(sent["provider"]["max_price"]["prompt"], 0.67, "{sent}");
+    assert_eq!(sent["provider"]["max_price"]["completion"], 13.0, "{sent}");
+
+    let b = budget(&dir);
+    assert_eq!(b.committed, 0.0, "the commitment is released");
+    assert!((b.spent - 0.30).abs() < 1e-9);
+    client.cancel().await.expect("stop");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn a_pinned_provider_the_model_does_not_list_is_refused_with_nothing_billed() {
+    let dir = project("or-pin-missing", 10.0, Some("ai-jam-sessions"));
+    // ENDPOINTS only lists Relace and InferenceNet: "Wafer" does not serve the model.
+    let (url, hits) = openrouter(good(0.30));
+    let client = start(&dir, &url).await;
+
+    let v = body(
+        &call(
+            &client,
+            "offrig_complete",
+            ask(json!({"provider": "Wafer"})),
+        )
+        .await,
+    );
+    assert_eq!(v["ok"], false, "{v}");
+    assert_eq!(v["code"], "refused", "{v}");
+    assert!(
+        v["error"].as_str().is_some_and(|e| e.contains("Wafer")),
+        "{v}"
+    );
+    assert_eq!(count(&hits, CHAT), 0, "no money moved");
+    let b = budget(&dir);
+    assert_eq!((b.committed, b.spent), (0.0, 0.0), "zero budget committed");
+    client.cancel().await.expect("stop");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
 async fn only_approved_models_projects_and_project_files_are_accepted() {
     let dir = project("or-allow", 10.0, Some("ai-jam-sessions"));
     let (url, hits) = openrouter(good(0.30));
@@ -306,6 +421,8 @@ async fn only_approved_models_projects_and_project_files_are_accepted() {
         ),
         (json!({"out": "../escape.md"}), "inside the project"),
         (json!({"reasoning_effort": "max"}), "reasoning_effort"),
+        (json!({"provider": ""}), "provider"),
+        (json!({"provider": "   "}), "provider"),
     ] {
         let v = body(&call(&client, "offrig_complete", ask(extra.clone())).await);
         assert_eq!(v["ok"], false, "{extra}");
