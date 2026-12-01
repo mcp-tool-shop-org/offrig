@@ -51,6 +51,13 @@ async fn start(dir: &std::path::Path, url: &str) -> Client {
         c.env("OFFRIG_TEST_RUNPOD_BASE", url);
         c.env("OFFRIG_TEST_NO_WATCHDOG", "1");
         c.env("OFFRIG_TEST_CAPACITY_POLL_MS", "100");
+        // None of these tests ever give the launch an ssh endpoint, so without this the
+        // side-car's wait for one runs to the real 15-minute `POD_READY_TIMEOUT` on a
+        // background thread that `offrig_shutdown` does not interrupt (`wait_ready` has
+        // no cancel check): the test itself returns, but the still-running side-car
+        // process holds the job (and, on a Windows runner that waits for the whole
+        // process tree, the step) open for the rest of those ~900s (#19).
+        c.env("OFFRIG_TEST_POD_READY_MS", "400");
     });
     ().serve(TokioChildProcess::new(cmd).expect("spawn"))
         .await
@@ -77,7 +84,7 @@ async fn until<F: FnMut() -> bool>(what: &str, mut f: F) {
     let started = Instant::now();
     while !f() {
         assert!(
-            started.elapsed() < Duration::from_secs(30),
+            started.elapsed() < Duration::from_secs(10),
             "timed out waiting for {what}"
         );
         tokio::time::sleep(Duration::from_millis(100)).await;
@@ -199,16 +206,19 @@ async fn a_narrowed_plan_retries_quietly_and_each_retry_shows_in_offrig_job() {
     until("the pod create", || count(&hits, "POST /pods") == 1).await;
     // The create is counted when the mock sees it; the launch records the pod's id a
     // moment later, so read it from a bounded poll, not from one racing read (#19).
+    // Bounded to a few seconds, not the ~15 minutes `offrig_job` could otherwise be
+    // polled for: the job is "running" well before that, so a slow poll here points
+    // at a real regression, not a pod that is merely still booting.
     let started = Instant::now();
     loop {
         let j = call(&client, "offrig_job", json!({"plan_id": plan_id})).await;
-        if body(&j)["progress"]["pod_id"] == "p1" {
+        let b = body(&j);
+        if b["progress"]["pod_id"] == "p1" {
             break;
         }
         assert!(
-            started.elapsed() < Duration::from_secs(20),
-            "the pod id was never recorded: {:?}",
-            body(&j)
+            started.elapsed() < Duration::from_secs(5),
+            "the pod id was never recorded: {b:?}"
         );
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
