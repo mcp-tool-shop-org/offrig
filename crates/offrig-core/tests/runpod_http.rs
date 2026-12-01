@@ -321,7 +321,9 @@ fn delete_pod_retries_a_429_with_retry_after_and_then_succeeds() {
         "DELETE /pods/p1" => (200, "{}".into(), Vec::new()),
         _ => (404, "{}".into(), Vec::new()),
     });
-    client(&m.url).delete_pod("p1").expect("retried onto success");
+    client(&m.url)
+        .delete_pod("p1")
+        .expect("retried onto success");
     assert_eq!(m.count("DELETE /pods/p1"), 2);
 }
 
@@ -355,12 +357,16 @@ fn stop_pod_gives_up_the_api_429_once_retries_are_exhausted() {
     });
     let err = client(&m.url).stop_pod("p1").expect_err("still limited");
     assert!(matches!(err, Error::Api { status: 429, .. }), "{err}");
-    assert_eq!(m.count("POST /pods/p1/action"), 1 + CALL_429_RETRIES as usize);
+    assert_eq!(
+        m.count("POST /pods/p1/action"),
+        1 + CALL_429_RETRIES as usize
+    );
 }
 
 #[test]
 fn account_balance_retries_a_429_with_retry_after_and_then_succeeds() {
-    let m = serve_headers(|req, nth| match req.route().as_str() {
+    let m = serve_headers(|req, nth| {
+        match req.route().as_str() {
         "POST /graphql" if nth < 2 => too_many("0"),
         "POST /graphql" => (
             200,
@@ -369,6 +375,7 @@ fn account_balance_retries_a_429_with_retry_after_and_then_succeeds() {
             Vec::new(),
         ),
         _ => (404, "{}".into(), Vec::new()),
+    }
     });
     let a = client(&m.url).account().expect("retried onto success");
     assert!((a.client_balance - 42.5).abs() < 1e-9);
@@ -626,7 +633,11 @@ fn a_failing_status_becomes_an_api_error_with_a_clipped_body() {
         "/pods" => (500, long.clone(), Vec::new()),
         // A tiny Retry-After keeps this test fast: the 429 retries are exhausted
         // (never fitting a real wait), and the final response is still a 429.
-        _ => (429, "slow down".to_string(), vec![("Retry-After".into(), "0".into())]),
+        _ => (
+            429,
+            "slow down".to_string(),
+            vec![("Retry-After".into(), "0".into())],
+        ),
     });
     let rp = client(&m.url);
     match rp.list_pods().expect_err("500") {
