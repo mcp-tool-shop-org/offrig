@@ -3,6 +3,21 @@
 //! GraphQL (`api.runpod.io/graphql`) remains for the account balance, until early
 //! 2027, and for listing data centers. The v2 spec read on 2026-10-08 has no
 //! balance field. Billing history is spend, not the balance.
+//!
+//! Request-rate budget (RunPod's global limit from 2026-10-27: 180 requests a minute,
+//! 3,600 an hour, 43,200 a day — one account, so it is shared across every lane running
+//! at once, not per lane). Offrig's steady-state RunPod REST traffic is poll-driven and
+//! sparse, so the sum across parallel lanes stays well under 180 a minute. Each committed
+//! plan's watchdog (`offrig-mcp --watchdog`, `run_watchdog`) makes one `list_pods` every
+//! 60s while it guards, and a plan still being launched polls `list_pods`/`get_pod` once
+//! every 60s during its capacity wait (`ops::capacity_poll`), which ends once the pod is
+//! attached. A lane runs at most one plan at a time, so each active lane is ~1 request a
+//! minute (~2 a minute only in the brief launch window). At the [`crate::lanes::LANE_COUNT`]
+//! ceiling of 64 lanes all guarding at once that is ~64 a minute, ~128 a minute in the
+//! worst case where all 64 are mid-launch — both inside 180 with headroom, and the
+//! hour/day caps (3,600 / 43,200) are never approached at this cadence. [`CALL_429_RETRIES`]
+//! and [`CREATE_429_RETRIES`] honour `Retry-After` on any 429 as the backstop if a burst
+//! ever crosses the limit, so a crossing slows traffic rather than failing a call.
 
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
