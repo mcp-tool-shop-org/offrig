@@ -88,6 +88,7 @@
             "tools/embed-serve/embed_serve.py"
           ],
           "path": "tools/embed-serve/test_embed_serve.py",
+          "pytestStyle": true,
           "testFramework": "unittest"
         }
       ],
@@ -658,7 +659,7 @@
             "report_json",
             "run"
           ],
-          "hash": "6a358efaa16d1e759eea60c7cb2fa28db8b5ded4996deec9ac5068296c586a17",
+          "hash": "b10f5137e0c7d4c8d47fc0065cee42d807503d691024d196cf34691c0cbe18ef",
           "importsFiles": [
             "crates/offrig-core/src/account.rs",
             "crates/offrig-core/src/balances.rs",
@@ -670,28 +671,28 @@
             {
               "calls": [
                 {
-                  "line": 56,
+                  "line": 75,
                   "name": "cap_exceeds_balance",
                   "target": {
                     "file": "crates/offrig-core/src/balances.rs"
                   }
                 },
                 {
-                  "line": 77,
+                  "line": 96,
                   "name": "registry_note_text",
                   "target": {
                     "file": "crates/offrig-core/src/account.rs"
                   }
                 },
                 {
-                  "line": 79,
+                  "line": 98,
                   "name": "project_key",
                   "target": {
                     "file": "crates/offrig-core/src/lanes.rs"
                   }
                 },
                 {
-                  "line": 81,
+                  "line": 100,
                   "name": "account_totals",
                   "target": {
                     "file": "crates/offrig-core/src/account.rs"
@@ -706,21 +707,21 @@
             {
               "calls": [
                 {
-                  "line": 116,
+                  "line": 143,
                   "name": "project_key",
                   "target": {
                     "file": "crates/offrig-core/src/lanes.rs"
                   }
                 },
                 {
-                  "line": 130,
+                  "line": 158,
                   "name": "cap_exceeds_balance",
                   "target": {
                     "file": "crates/offrig-core/src/balances.rs"
                   }
                 },
                 {
-                  "line": 135,
+                  "line": 163,
                   "name": "account_totals",
                   "target": {
                     "file": "crates/offrig-core/src/account.rs"
@@ -909,28 +910,28 @@
                 {
                   "inner": [
                     {
-                      "line": 56,
+                      "line": 75,
                       "name": "cap_exceeds_balance",
                       "target": {
                         "file": "crates/offrig-core/src/balances.rs"
                       }
                     },
                     {
-                      "line": 77,
+                      "line": 96,
                       "name": "registry_note_text",
                       "target": {
                         "file": "crates/offrig-core/src/account.rs"
                       }
                     },
                     {
-                      "line": 79,
+                      "line": 98,
                       "name": "project_key",
                       "target": {
                         "file": "crates/offrig-core/src/lanes.rs"
                       }
                     },
                     {
-                      "line": 81,
+                      "line": 100,
                       "name": "account_totals",
                       "target": {
                         "file": "crates/offrig-core/src/account.rs"
@@ -957,21 +958,21 @@
                   "branch": "json",
                   "inner": [
                     {
-                      "line": 116,
+                      "line": 143,
                       "name": "project_key",
                       "target": {
                         "file": "crates/offrig-core/src/lanes.rs"
                       }
                     },
                     {
-                      "line": 130,
+                      "line": 158,
                       "name": "cap_exceeds_balance",
                       "target": {
                         "file": "crates/offrig-core/src/balances.rs"
                       }
                     },
                     {
-                      "line": 135,
+                      "line": 163,
                       "name": "account_totals",
                       "target": {
                         "file": "crates/offrig-core/src/account.rs"
@@ -3403,46 +3404,47 @@
             "lane_allowed",
             "model_allowed",
             "parse_credits",
-            "parse_price"
+            "parse_price",
+            "parse_price_for_provider"
           ],
           "failurePaths": [
             {
-              "in": "price",
+              "in": "price_for",
               "kind": "err",
-              "line": 232
+              "line": 249
             },
             {
               "in": "complete",
               "kind": "err",
-              "line": 269
+              "line": 293
             },
             {
               "in": "complete",
               "kind": "err",
-              "line": 301
+              "line": 325
             },
             {
               "in": "complete",
               "kind": "err",
-              "line": 323
+              "line": 347
             },
             {
               "in": "generation_cost",
               "kind": "err",
-              "line": 344
+              "line": 368
             },
             {
               "in": "generation_cost",
               "kind": "err",
-              "line": 363
+              "line": 387
             },
             {
               "in": "credits",
               "kind": "err",
-              "line": 390
+              "line": 414
             }
           ],
-          "hash": "8274379f302ac7c215ec9c659ecceddd02dea132a034d99ad7d9ca7ecda1271d",
+          "hash": "84cc61cc94f80e02a0875e86312e43baa5cf9742555b74b7e8fe20dcc764ac6c",
           "importsFiles": [
             "crates/offrig-core/src/error.rs",
             "crates/offrig-core/src/trace.rs"
@@ -4071,60 +4073,60 @@
             {
               "in": "create_pod_until",
               "kind": "err",
-              "line": 629
+              "line": 661
             },
             {
               "in": "create_pod_until",
               "kind": "match-err",
-              "line": 640
+              "line": 672
             },
             {
               "in": "create_pod_until",
               "kind": "match-err",
-              "line": 681
+              "line": 713
             },
             {
               "in": "create_pod_until",
               "kind": "match-err",
-              "line": 685
+              "line": 717
             },
             {
               "in": "create_pod_until",
               "kind": "err",
-              "line": 685
+              "line": 717
             },
             {
               "in": "create_pod_until",
               "kind": "err",
-              "line": 688
+              "line": 720
             },
             {
               "in": "post_pod",
               "kind": "match-err",
-              "line": 736
+              "line": 768
             },
             {
               "in": "post_pod",
               "kind": "err",
-              "line": 743
+              "line": 775
             },
             {
               "in": "post_pod",
               "kind": "err",
-              "line": 746
+              "line": 778
             },
             {
               "in": "graphql",
               "kind": "err",
-              "line": 853
+              "line": 873
             },
             {
               "in": "read_body",
               "kind": "err",
-              "line": 1159
+              "line": 1183
             }
           ],
-          "hash": "6c744038c3e7bb9d7301103ed28a45c6841dfb2812d8aa5195bf0b44b4c99f68",
+          "hash": "da354469fdf6f585bde71179dee514d5f6e179de0fbb275ad71ff813f3d2401b",
           "importOrder": [
             "crates/offrig-core/src/error.rs",
             "crates/offrig-core/src/trace.rs",
@@ -4140,7 +4142,7 @@
             {
               "calls": [
                 {
-                  "line": 1020,
+                  "line": 1038,
                   "name": "decode",
                   "receiver": "Error",
                   "target": {
@@ -4156,7 +4158,7 @@
             {
               "calls": [
                 {
-                  "line": 1156,
+                  "line": 1180,
                   "name": "http",
                   "receiver": "Error",
                   "target": {
@@ -4165,7 +4167,7 @@
                 },
                 {
                   "branch": "!(200..300).contains(&status)",
-                  "line": 1158,
+                  "line": 1182,
                   "name": "debug",
                   "target": {
                     "file": "crates/offrig-core/src/trace.rs"
@@ -4180,7 +4182,7 @@
             {
               "calls": [
                 {
-                  "line": 1156,
+                  "line": 1180,
                   "name": "http",
                   "receiver": "Error",
                   "target": {
@@ -4190,7 +4192,7 @@
                 },
                 {
                   "branch": "!(200..300).contains(&status)",
-                  "line": 1158,
+                  "line": 1182,
                   "name": "debug",
                   "target": {
                     "file": "crates/offrig-core/src/trace.rs"
@@ -4206,7 +4208,7 @@
             {
               "calls": [
                 {
-                  "line": 1209,
+                  "line": 1233,
                   "name": "decode",
                   "receiver": "Error",
                   "target": {
@@ -4215,7 +4217,7 @@
                 },
                 {
                   "branch": "let Some(arr) = v.as_array()",
-                  "line": 1212,
+                  "line": 1236,
                   "name": "decode",
                   "receiver": "Error",
                   "target": {
@@ -4223,7 +4225,7 @@
                   }
                 },
                 {
-                  "line": 1230,
+                  "line": 1254,
                   "name": "decode",
                   "receiver": "Error",
                   "target": {
@@ -4240,7 +4242,7 @@
             {
               "calls": [
                 {
-                  "line": 1230,
+                  "line": 1254,
                   "name": "decode",
                   "receiver": "Error",
                   "target": {
@@ -4256,7 +4258,7 @@
             {
               "calls": [
                 {
-                  "line": 1156,
+                  "line": 1180,
                   "name": "http",
                   "receiver": "Error",
                   "target": {
@@ -4266,7 +4268,7 @@
                 },
                 {
                   "branch": "!(200..300).contains(&status)",
-                  "line": 1158,
+                  "line": 1182,
                   "name": "debug",
                   "target": {
                     "file": "crates/offrig-core/src/trace.rs"
@@ -4274,7 +4276,7 @@
                   "via": "read_body"
                 },
                 {
-                  "line": 1246,
+                  "line": 1270,
                   "name": "decode",
                   "receiver": "Error",
                   "target": {
@@ -4290,7 +4292,7 @@
             {
               "calls": [
                 {
-                  "line": 1156,
+                  "line": 1180,
                   "name": "http",
                   "receiver": "Error",
                   "target": {
@@ -4300,7 +4302,7 @@
                 },
                 {
                   "branch": "!(200..300).contains(&status)",
-                  "line": 1158,
+                  "line": 1182,
                   "name": "debug",
                   "target": {
                     "file": "crates/offrig-core/src/trace.rs"
@@ -6270,7 +6272,7 @@
           "testsInside": true
         },
         {
-          "hash": "f59f32677ca86c6ef0384551e219979b037a0b0a82aec0f068aa11bf31bedb6b",
+          "hash": "f1bbc1c966608a67ba9a026fb678ce2a0d3b845b58da43e048d166af52989a89",
           "importOrder": [
             "crates/offrig-core/tests/support/mod.rs",
             "crates/offrig-core/src/error.rs",
@@ -6296,7 +6298,7 @@
           "testsInside": true
         },
         {
-          "hash": "97e78e109ead62ba4cb5e7e5507c1b189150f4e89b3ab57935bc846d255efc2e",
+          "hash": "386da4319e5a7445fc319067352e42e6242c592f87f1de4e90f4c2605c51f267",
           "importOrder": [
             "crates/offrig-core/tests/support/mod.rs",
             "crates/offrig-core/src/config.rs",
@@ -6473,65 +6475,70 @@
             {
               "in": "allowed_lane",
               "kind": "err",
-              "line": 44
+              "line": 47
             },
             {
               "in": "read_inside",
               "kind": "err",
-              "line": 70
+              "line": 73
             },
             {
               "in": "out_path",
               "kind": "err",
-              "line": 90
+              "line": 93
             },
             {
               "in": "validate",
               "kind": "err",
-              "line": 99
+              "line": 102
             },
             {
               "in": "validate",
               "kind": "err",
-              "line": 106
+              "line": 109
             },
             {
               "in": "validate",
               "kind": "err",
-              "line": 111
+              "line": 114
             },
             {
               "in": "validate",
               "kind": "err",
-              "line": 119
+              "line": 122
             },
             {
               "in": "validate",
               "kind": "err",
-              "line": 124
+              "line": 127
             },
             {
               "in": "validate",
               "kind": "err",
-              "line": 129
+              "line": 132
+            },
+            {
+              "in": "validate",
+              "kind": "err",
+              "line": 142
             },
             {
               "in": "charge_of",
               "kind": "match-err",
-              "line": 157
+              "line": 167
             },
             {
               "in": "complete_with",
               "kind": "match-err",
-              "line": 315
+              "line": 326
             },
             {
               "in": "complete_with",
               "kind": "match-err",
-              "line": 394
+              "line": 405
             }
           ],
-          "hash": "31aab7c5d0488e6f2a91dffe096d1916e85c31a84b5769c9429f0a891af19013",
+          "hash": "a3c4935bb6f7c39aed5bb08d24023a6d95c8a3763d51a469c5b1306387439a90",
           "importOrder": [
             "crates/offrig-core/src/account.rs",
             "crates/offrig-core/src/balances.rs",
@@ -6566,147 +6573,142 @@
             {
               "in": "start_watchdog_or_rollback",
               "kind": "match-err",
-              "line": 456
+              "line": 483
             },
             {
               "in": "start_watchdog_or_rollback",
               "kind": "err",
-              "line": 462
+              "line": 489
             },
             {
               "in": "copy",
               "kind": "match-err",
-              "line": 602
+              "line": 629
             },
             {
               "in": "copy",
               "kind": "match-err",
-              "line": 603
+              "line": 630
             },
             {
               "in": "build_job_snapshot",
               "kind": "match-err",
-              "line": 627
+              "line": 654
             },
             {
               "in": "build_job_snapshot",
               "kind": "match-err",
-              "line": 628
+              "line": 655
             },
             {
               "in": "execute_shutdown",
               "kind": "match-err",
-              "line": 810
+              "line": 837
             },
             {
               "in": "execute_shutdown",
               "kind": "err",
-              "line": 810
+              "line": 837
             },
             {
               "in": "execute_shutdown",
               "kind": "match-err",
-              "line": 814
+              "line": 841
             },
             {
               "in": "execute_shutdown",
               "kind": "err",
-              "line": 814
+              "line": 841
             },
             {
               "in": "with_store",
               "kind": "err",
-              "line": 836
+              "line": 863
             },
             {
               "in": "offrig_status",
               "kind": "match-err",
-              "line": 1040
+              "line": 1067
             },
             {
               "in": "offrig_status",
               "kind": "match-err",
-              "line": 1055
+              "line": 1082
             },
             {
               "in": "offrig_status",
               "kind": "match-err",
-              "line": 1056
+              "line": 1083
             },
             {
               "in": "offrig_offers",
               "kind": "match-err",
-              "line": 1473
+              "line": 1501
             },
             {
               "in": "offrig_offers",
               "kind": "match-err",
-              "line": 1474
+              "line": 1502
             },
             {
               "in": "offrig_plan",
               "kind": "match-err",
-              "line": 1505
+              "line": 1533
             },
             {
               "in": "offrig_plan",
               "kind": "match-err",
-              "line": 1521
+              "line": 1549
             },
             {
               "in": "offrig_plan",
               "kind": "match-err",
-              "line": 1539
+              "line": 1567
             },
             {
               "in": "offrig_plan",
               "kind": "match-err",
-              "line": 1545
+              "line": 1573
             },
             {
               "in": "offrig_plan",
               "kind": "match-err",
-              "line": 1558
+              "line": 1586
             },
             {
               "in": "offrig_plan",
               "kind": "match-err",
-              "line": 1577
+              "line": 1605
             },
             {
               "in": "offrig_plan",
               "kind": "match-err",
-              "line": 1587
+              "line": 1615
             },
             {
               "in": "offrig_plan",
               "kind": "match-err",
-              "line": 1604
+              "line": 1632
             },
             {
               "in": "offrig_plan",
               "kind": "match-err",
-              "line": 1611
+              "line": 1639
             },
             {
               "in": "offrig_plan",
               "kind": "match-err",
-              "line": 1620
+              "line": 1648
             },
             {
               "in": "offrig_plan",
               "kind": "match-err",
-              "line": 1629
+              "line": 1657
             },
             {
               "in": "offrig_plan",
               "kind": "match-err",
-              "line": 1637
-            },
-            {
-              "in": "offrig_memory_search",
-              "kind": "match-err",
-              "line": 1693
+              "line": 1665
             },
             {
               "in": "offrig_memory_search",
@@ -6716,285 +6718,290 @@
             {
               "in": "offrig_memory_search",
               "kind": "match-err",
-              "line": 1733
+              "line": 1749
             },
             {
               "in": "offrig_memory_search",
               "kind": "match-err",
-              "line": 1734
+              "line": 1761
             },
             {
               "in": "offrig_memory_search",
               "kind": "match-err",
-              "line": 1752
+              "line": 1762
+            },
+            {
+              "in": "offrig_memory_search",
+              "kind": "match-err",
+              "line": 1780
             },
             {
               "in": "offrig_memory_record",
               "kind": "match-err",
-              "line": 1773
+              "line": 1801
             },
             {
               "in": "offrig_memory_record",
-              "kind": "match-err",
-              "line": 1795
-            },
-            {
-              "in": "offrig_handoffs",
-              "kind": "match-err",
-              "line": 1818
-            },
-            {
-              "in": "offrig_handoffs",
               "kind": "match-err",
               "line": 1823
             },
             {
               "in": "offrig_handoffs",
               "kind": "match-err",
-              "line": 1839
+              "line": 1846
             },
             {
               "in": "offrig_handoffs",
               "kind": "match-err",
-              "line": 1847
+              "line": 1851
             },
             {
               "in": "offrig_handoffs",
               "kind": "match-err",
-              "line": 1885
+              "line": 1867
             },
             {
               "in": "offrig_handoffs",
               "kind": "match-err",
-              "line": 1907
+              "line": 1875
             },
             {
               "in": "offrig_handoffs",
               "kind": "match-err",
-              "line": 1994
+              "line": 1913
+            },
+            {
+              "in": "offrig_handoffs",
+              "kind": "match-err",
+              "line": 1935
+            },
+            {
+              "in": "offrig_handoffs",
+              "kind": "match-err",
+              "line": 2022
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2030
+              "line": 2058
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2080
+              "line": 2108
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2098
+              "line": 2126
             },
             {
               "in": "offrig_launch",
               "kind": "err",
-              "line": 2098
+              "line": 2126
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2099
+              "line": 2127
             },
             {
               "in": "offrig_launch",
               "kind": "err",
-              "line": 2100
+              "line": 2128
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2106
+              "line": 2134
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2116
+              "line": 2144
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2131
+              "line": 2159
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2164
+              "line": 2192
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2169
+              "line": 2197
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2186
+              "line": 2214
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2189
+              "line": 2217
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2212
+              "line": 2240
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2244
+              "line": 2272
             },
             {
               "in": "offrig_launch",
               "kind": "err",
-              "line": 2246
+              "line": 2274
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2250
+              "line": 2278
             },
             {
               "in": "offrig_launch",
               "kind": "err",
-              "line": 2250
+              "line": 2278
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2309
+              "line": 2337
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2312
+              "line": 2340
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2328
+              "line": 2356
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2330
+              "line": 2358
             },
             {
               "in": "offrig_launch",
               "kind": "err",
-              "line": 2330
+              "line": 2358
             },
             {
               "in": "offrig_run",
               "kind": "match-err",
-              "line": 2416
+              "line": 2444
             },
             {
               "in": "offrig_run",
               "kind": "match-err",
-              "line": 2456
+              "line": 2484
             },
             {
               "in": "offrig_run",
               "kind": "match-err",
-              "line": 2458
+              "line": 2486
             },
             {
               "in": "offrig_job",
               "kind": "match-err",
-              "line": 2495
+              "line": 2523
             },
             {
               "in": "offrig_ask",
               "kind": "match-err",
-              "line": 2536
+              "line": 2564
             },
             {
               "in": "offrig_ask",
               "kind": "match-err",
-              "line": 2540
+              "line": 2568
             },
             {
               "in": "offrig_exec",
               "kind": "match-err",
-              "line": 2591
+              "line": 2619
             },
             {
               "in": "offrig_exec",
               "kind": "match-err",
-              "line": 2592
+              "line": 2620
             },
             {
               "in": "offrig_shutdown",
               "kind": "match-err",
-              "line": 2648
+              "line": 2676
             },
             {
               "in": "offrig_complete",
               "kind": "match-err",
-              "line": 2684
+              "line": 2713
             },
             {
               "in": "offrig_complete",
               "kind": "match-err",
-              "line": 2685
+              "line": 2714
             },
             {
               "in": "call_tool",
               "kind": "match-err",
-              "line": 2733
+              "line": 2762
             },
             {
               "in": "get_task",
               "kind": "match-err",
-              "line": 2787
+              "line": 2816
             },
             {
               "in": "get_task",
-              "kind": "err",
-              "line": 2788
-            },
-            {
-              "in": "update_task",
               "kind": "err",
               "line": 2817
             },
             {
+              "in": "update_task",
+              "kind": "err",
+              "line": 2846
+            },
+            {
               "in": "cancel_task",
               "kind": "match-err",
-              "line": 2833
+              "line": 2862
             },
             {
               "in": "cancel_task",
               "kind": "err",
-              "line": 2833
+              "line": 2862
             },
             {
               "in": "cancel_task",
               "kind": "err",
-              "line": 2843
+              "line": 2872
             },
             {
               "in": "cancel_task",
               "kind": "match-err",
-              "line": 2867
+              "line": 2896
             },
             {
               "in": "run_watchdog",
               "kind": "match-err",
-              "line": 3027
+              "line": 3056
             },
             {
               "in": "run_watchdog",
               "kind": "match-err",
-              "line": 3041
+              "line": 3070
             }
           ],
-          "hash": "c6ea9af9ee70a4ad5be7c050f75013893e3005c1c784095ee6854ae656fcb7fc",
+          "hash": "42a661c8e72c6465578bcd1ee7f474af1aebe736c831083d33a4e741ff55bcba",
           "importsFiles": [
             "crates/offrig-core/src/account.rs",
             "crates/offrig-core/src/balances.rs",
@@ -7099,7 +7106,7 @@
             {
               "calls": [
                 {
-                  "line": 127,
+                  "line": 140,
                   "name": "unknown_code",
                   "target": {
                     "file": "crates/offrig-core/src/balances.rs"
@@ -7114,7 +7121,7 @@
             {
               "calls": [
                 {
-                  "line": 174,
+                  "line": 194,
                   "name": "date_utc",
                   "target": {
                     "file": "crates/offrig-core/src/cost.rs"
@@ -7129,7 +7136,7 @@
             {
               "calls": [
                 {
-                  "line": 187,
+                  "line": 207,
                   "name": "is_stale",
                   "target": {
                     "file": "crates/offrig-core/src/store.rs"
@@ -7145,7 +7152,7 @@
               "calls": [
                 {
                   "branch": "let Err(e) = spawn()",
-                  "line": 457,
+                  "line": 484,
                   "name": "record_error",
                   "target": {
                     "file": "crates/offrig-core/src/watchdog.rs"
@@ -7160,7 +7167,7 @@
             {
               "calls": [
                 {
-                  "line": 522,
+                  "line": 549,
                   "name": "date_utc",
                   "target": {
                     "file": "crates/offrig-core/src/cost.rs"
@@ -7191,14 +7198,14 @@
             {
               "calls": [
                 {
-                  "line": 3006,
+                  "line": 3035,
                   "name": "now_unix",
                   "target": {
                     "file": "crates/offrig-core/src/cost.rs"
                   }
                 },
                 {
-                  "line": 522,
+                  "line": 549,
                   "name": "date_utc",
                   "target": {
                     "file": "crates/offrig-core/src/cost.rs"
@@ -7214,7 +7221,7 @@
             {
               "calls": [
                 {
-                  "line": 3012,
+                  "line": 3041,
                   "name": "open",
                   "receiver": "Store",
                   "target": {
@@ -7222,7 +7229,7 @@
                   }
                 },
                 {
-                  "line": 3022,
+                  "line": 3051,
                   "name": "load",
                   "receiver": "Config",
                   "target": {
@@ -7230,7 +7237,7 @@
                   }
                 },
                 {
-                  "line": 3006,
+                  "line": 3035,
                   "name": "now_unix",
                   "target": {
                     "file": "crates/offrig-core/src/cost.rs"
@@ -7238,7 +7245,7 @@
                   "via": "wlog"
                 },
                 {
-                  "line": 522,
+                  "line": 549,
                   "name": "date_utc",
                   "target": {
                     "file": "crates/offrig-core/src/cost.rs"
@@ -7246,7 +7253,7 @@
                   "via": "when"
                 },
                 {
-                  "line": 3025,
+                  "line": 3054,
                   "name": "from_env",
                   "receiver": "RunPod",
                   "target": {
@@ -7254,28 +7261,28 @@
                   }
                 },
                 {
-                  "line": 3028,
+                  "line": 3057,
                   "name": "chain",
                   "target": {
                     "file": "crates/offrig-core/src/error.rs"
                   }
                 },
                 {
-                  "line": 3029,
+                  "line": 3058,
                   "name": "record_error",
                   "target": {
                     "file": "crates/offrig-core/src/watchdog.rs"
                   }
                 },
                 {
-                  "line": 3034,
+                  "line": 3063,
                   "name": "step_with_config",
                   "target": {
                     "file": "crates/offrig-core/src/watchdog.rs"
                   }
                 },
                 {
-                  "line": 3044,
+                  "line": 3073,
                   "name": "chain",
                   "target": {
                     "file": "crates/offrig-core/src/error.rs"
@@ -7290,7 +7297,7 @@
             {
               "calls": [
                 {
-                  "line": 3058,
+                  "line": 3087,
                   "name": "new",
                   "receiver": "LaneCtx",
                   "target": {
@@ -7298,21 +7305,21 @@
                   }
                 },
                 {
-                  "line": 3060,
+                  "line": 3089,
                   "name": "resolve",
                   "target": {
                     "file": "crates/offrig-core/src/sidecar_port.rs"
                   }
                 },
                 {
-                  "line": 3062,
+                  "line": 3091,
                   "name": "probe",
                   "target": {
                     "file": "crates/offrig-core/src/sidecar_port.rs"
                   }
                 },
                 {
-                  "line": 3062,
+                  "line": 3091,
                   "name": "taken_message",
                   "target": {
                     "file": "crates/offrig-core/src/sidecar_port.rs"
@@ -7328,7 +7335,7 @@
               "calls": [
                 {
                   "branch": "let Some(plan_id) = watchdog_plan()",
-                  "line": 3012,
+                  "line": 3041,
                   "name": "open",
                   "receiver": "Store",
                   "target": {
@@ -7338,7 +7345,7 @@
                 },
                 {
                   "branch": "let Some(plan_id) = watchdog_plan()",
-                  "line": 3022,
+                  "line": 3051,
                   "name": "load",
                   "receiver": "Config",
                   "target": {
@@ -7348,7 +7355,7 @@
                 },
                 {
                   "branch": "let Some(plan_id) = watchdog_plan()",
-                  "line": 3006,
+                  "line": 3035,
                   "name": "now_unix",
                   "target": {
                     "file": "crates/offrig-core/src/cost.rs"
@@ -7357,7 +7364,7 @@
                 },
                 {
                   "branch": "let Some(plan_id) = watchdog_plan()",
-                  "line": 522,
+                  "line": 549,
                   "name": "date_utc",
                   "target": {
                     "file": "crates/offrig-core/src/cost.rs"
@@ -7366,7 +7373,7 @@
                 },
                 {
                   "branch": "let Some(plan_id) = watchdog_plan()",
-                  "line": 3025,
+                  "line": 3054,
                   "name": "from_env",
                   "receiver": "RunPod",
                   "target": {
@@ -7376,7 +7383,7 @@
                 },
                 {
                   "branch": "let Some(plan_id) = watchdog_plan()",
-                  "line": 3028,
+                  "line": 3057,
                   "name": "chain",
                   "target": {
                     "file": "crates/offrig-core/src/error.rs"
@@ -7394,7 +7401,7 @@
                       }
                     }
                   ],
-                  "line": 3029,
+                  "line": 3058,
                   "name": "record_error",
                   "target": {
                     "file": "crates/offrig-core/src/watchdog.rs"
@@ -7443,7 +7450,7 @@
                       "via": "spend_when_gone"
                     }
                   ],
-                  "line": 3034,
+                  "line": 3063,
                   "name": "step_with_config",
                   "target": {
                     "file": "crates/offrig-core/src/watchdog.rs"
@@ -7452,7 +7459,7 @@
                 },
                 {
                   "branch": "let Some(plan_id) = watchdog_plan()",
-                  "line": 3044,
+                  "line": 3073,
                   "name": "chain",
                   "target": {
                     "file": "crates/offrig-core/src/error.rs"
@@ -7460,7 +7467,7 @@
                   "via": "run_watchdog"
                 },
                 {
-                  "line": 3082,
+                  "line": 3111,
                   "name": "load",
                   "receiver": "Config",
                   "target": {
@@ -7468,7 +7475,7 @@
                   }
                 },
                 {
-                  "line": 3083,
+                  "line": 3112,
                   "name": "open_default",
                   "receiver": "Registry",
                   "target": {
@@ -7477,7 +7484,7 @@
                 },
                 {
                   "branch": "std::env::args().any(|a| a == \"--sidecar-port\")",
-                  "line": 3058,
+                  "line": 3087,
                   "name": "new",
                   "receiver": "LaneCtx",
                   "target": {
@@ -7515,7 +7522,7 @@
                       }
                     }
                   ],
-                  "line": 3060,
+                  "line": 3089,
                   "name": "resolve",
                   "target": {
                     "file": "crates/offrig-core/src/sidecar_port.rs"
@@ -7524,7 +7531,7 @@
                 },
                 {
                   "branch": "std::env::args().any(|a| a == \"--sidecar-port\")",
-                  "line": 3062,
+                  "line": 3091,
                   "name": "probe",
                   "target": {
                     "file": "crates/offrig-core/src/sidecar_port.rs"
@@ -7533,7 +7540,7 @@
                 },
                 {
                   "branch": "std::env::args().any(|a| a == \"--sidecar-port\")",
-                  "line": 3062,
+                  "line": 3091,
                   "name": "taken_message",
                   "target": {
                     "file": "crates/offrig-core/src/sidecar_port.rs"
@@ -7542,7 +7549,7 @@
                 },
                 {
                   "branch": "let Some(plan_id) = flag_plan(\"--runner\")",
-                  "line": 3089,
+                  "line": 3118,
                   "name": "new",
                   "receiver": "LaneCtx",
                   "target": {
@@ -7650,14 +7657,14 @@
                     }
                   ],
                   "innerTruncated": true,
-                  "line": 3091,
+                  "line": 3120,
                   "name": "run",
                   "target": {
                     "file": "crates/offrig-mcp/src/runner.rs"
                   }
                 },
                 {
-                  "line": 3094,
+                  "line": 3123,
                   "name": "new",
                   "receiver": "LaneCtx",
                   "target": {
@@ -8428,7 +8435,7 @@
           "testsInside": true
         },
         {
-          "hash": "130ec2a3c0d7a74bddb8d540c50fba513bc68d2b7628e963fb4bc6f826766cd3",
+          "hash": "09ee8947b6f73c98fcff84bff8d55f9fc49dcc4a71179806ac19783a6ab15ef4",
           "importOrder": [
             "crates/offrig-mcp/tests/common/mod.rs",
             "crates/offrig-core/src/store.rs",
@@ -8495,7 +8502,7 @@
           "testsInside": true
         },
         {
-          "hash": "1bb8a6e3879fd0da6e57fd9c849239f3024854df4471fb2f452c2d3292e61f21",
+          "hash": "a04472740fe72ca2cc6dc48161bb94ac3059a95abd3323805205185527626866",
           "importOrder": [
             "crates/offrig-mcp/tests/common/mod.rs",
             "crates/offrig-core/src/lanes.rs",
@@ -8747,7 +8754,7 @@
           "path": ".gitattributes"
         },
         {
-          "hash": "f623c0c0823fd985b2c72533f4b199caf9f7e167b944758c5b244f8d4eb2b25c",
+          "hash": "7ad321a93798fa6d509953e384a40088e1b1e49be5e035906645993316089df0",
           "path": ".github/workflows/ci.yml"
         },
         {
@@ -8763,19 +8770,19 @@
           "path": ".gitignore"
         },
         {
-          "hash": "4ca9847e163e812e0000290eb42113c4606e219b99b6ccce16b8cb2023c891c1",
+          "hash": "b60316b05d18cea07961e29924a8125a937c72cc48c164bcaa2aecb39a5ab1e2",
           "path": ".polyglot-pins.json"
         },
         {
-          "hash": "d2196413f96dfa65b0202f152913d63ca958d42f3ca83567b4cd3649fe544d5b",
+          "hash": "d4c511f51cf5eed9f17820090407105989ba0895add17a73ee29c782764ec5c2",
           "path": "CHANGELOG.md"
         },
         {
-          "hash": "828ad3e82df904e77d524a39408a4300781522214cbd06296e363622e90fe840",
+          "hash": "2a5abf76f7ddb79eafb0e9f05597a61c43b09d34eb11716c8f16c2d859fc3742",
           "path": "Cargo.lock"
         },
         {
-          "hash": "c7b8ad137c1b7f92bf61337cb943ef3b29743ea8688430489f2f74f123620296",
+          "hash": "1bed307677ce0c2296799dfe6e05e6c1ef2254c51875eb4a228c39272778e808",
           "path": "Cargo.toml"
         },
         {
@@ -8783,23 +8790,23 @@
           "path": "LICENSE"
         },
         {
-          "hash": "e106468bdb0f8717375065288bb81d09f3265c3bc62a170dd5afceec7cd96394",
+          "hash": "98681f9fa56dca4512008462b18f5619d3256bfc373292dbb73707028059516a",
           "path": "README.es.md"
         },
         {
-          "hash": "2e5cf4b23a4731cbc15895cd6df5bfed34aca8ae71ffac416c3fed4144f696ba",
+          "hash": "11bd0bfe9cbebaca385f6f12e99050ee9e2d17ba1056ebb2cd2964ba8a7f4e65",
           "path": "README.fr.md"
         },
         {
-          "hash": "edec3a7d5c9384b1bd3714e48eb9622941e20cf66d8d29c4cb7058f5f58c9cf5",
+          "hash": "52d02903ac12ff51e40f77a8b32077b4f88e90223371099432701f890d8bf932",
           "path": "README.hi.md"
         },
         {
-          "hash": "fa9d69a0b65c0ca6c03bef065379fc316468c7492da5e1789e088829b33ef4fe",
+          "hash": "1d7e8c297988454eab07055dff288b289e534931aae8b2d1e1f24ce07abccbab",
           "path": "README.it.md"
         },
         {
-          "hash": "720ea429fca8c688823166b10872be71c482ef7f7261d009ede1953553432587",
+          "hash": "a5f44a370458242d7d260f760d1943b97452def638db16cf46c858ddd8df246b",
           "path": "README.ja.md"
         },
         {
@@ -8807,11 +8814,11 @@
           "path": "README.md"
         },
         {
-          "hash": "ef802fa60f7d320969c5cbb81213e4ec65162053274550f011cf5e4223d7e078",
+          "hash": "c56fee6fe4e0ced4be0610cdfa6843bec7cbd9001cb2d2c82e73eb869a20ffdb",
           "path": "README.pt-BR.md"
         },
         {
-          "hash": "c62f52ab343ded0f28c00f2402ffa5a4e08dcea4929e859a256e6f0274d538ae",
+          "hash": "850250b215196307b7f46a66a02efed8fef773b07e3f72da8ef57158a5765d14",
           "path": "README.zh.md"
         },
         {
@@ -10307,9 +10314,9 @@
       "to": "offrig-core"
     }
   ],
-  "engine": "1.26.0",
+  "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "d8511484c084bcfc5433ced4527f32eb7440a76a",
+    "commit": "01d943fad260c4639d917241fa1377fb31f4ee19",
     "tracked": 168
   },
   "landings": [
@@ -10593,7 +10600,71 @@
       "writers": []
     }
   ],
+  "manifests": [
+    {
+      "name": "site",
+      "path": "site/package.json",
+      "private": true,
+      "role": "installed",
+      "roleFrom": "door Deploy site to GitHub Pages, job build, step Install site dependencies: npm ci in site",
+      "version": "0.0.1"
+    }
+  ],
   "overlaps": [],
+  "packageDependencies": [
+    {
+      "field": "dependencies",
+      "kind": "registry",
+      "manifest": "site/package.json",
+      "name": "@astrojs/starlight",
+      "purl": "pkg:npm/%40astrojs/starlight",
+      "range": "^0.42.0",
+      "version": "0.42.5",
+      "versionFrom": "site/package-lock.json"
+    },
+    {
+      "field": "dependencies",
+      "kind": "registry",
+      "manifest": "site/package.json",
+      "name": "@mcptoolshop/site-theme",
+      "purl": "pkg:npm/%40mcptoolshop/site-theme",
+      "range": "^2.2.0",
+      "version": "2.2.0",
+      "versionFrom": "site/package-lock.json"
+    },
+    {
+      "field": "dependencies",
+      "kind": "registry",
+      "manifest": "site/package.json",
+      "name": "@tailwindcss/vite",
+      "purl": "pkg:npm/%40tailwindcss/vite",
+      "range": "^4.2.0",
+      "version": "4.3.3",
+      "versionFrom": "site/package-lock.json"
+    },
+    {
+      "field": "dependencies",
+      "kind": "registry",
+      "manifest": "site/package.json",
+      "name": "astro",
+      "purl": "pkg:npm/astro",
+      "range": "^7.3.1",
+      "version": "7.4.14",
+      "versionFrom": "site/package-lock.json"
+    },
+    {
+      "field": "dependencies",
+      "kind": "registry",
+      "manifest": "site/package.json",
+      "name": "tailwindcss",
+      "purl": "pkg:npm/tailwindcss",
+      "range": "^4.2.0",
+      "version": "4.3.3",
+      "versionFrom": "site/package-lock.json"
+    }
+  ],
+  "packageFacts": 1,
+  "packagesPublished": [],
   "submodules": [],
   "symlinks": [],
   "testFiles": 88,
@@ -10608,10 +10679,62 @@
     },
     {
       "hash": "219daa62450d0763b25fc3d5f4aab12376488245015d1e06a9995c0d999631ed",
+      "importNames": [
+        {
+          "form": "import",
+          "line": 2,
+          "names": [
+            {
+              "name": "defineConfig"
+            }
+          ],
+          "purl": "pkg:npm/astro",
+          "specifier": "astro/config",
+          "typeOnly": false
+        },
+        {
+          "form": "import",
+          "line": 3,
+          "names": [
+            {
+              "name": "default"
+            }
+          ],
+          "purl": "pkg:npm/%40astrojs/starlight",
+          "specifier": "@astrojs/starlight",
+          "typeOnly": false
+        },
+        {
+          "form": "import",
+          "line": 4,
+          "names": [
+            {
+              "name": "default"
+            }
+          ],
+          "purl": "pkg:npm/%40tailwindcss/vite",
+          "specifier": "@tailwindcss/vite",
+          "typeOnly": false
+        }
+      ],
+      "packages": [
+        {
+          "manifest": "site/package.json",
+          "purl": "pkg:npm/%40astrojs/starlight"
+        },
+        {
+          "manifest": "site/package.json",
+          "purl": "pkg:npm/%40tailwindcss/vite"
+        },
+        {
+          "manifest": "site/package.json",
+          "purl": "pkg:npm/astro"
+        }
+      ],
       "path": "site/astro.config.mjs"
     },
     {
-      "hash": "c983db3c96e08e70c9a5a2125bfcf1c797466fe321714fac12807bff8af512d7",
+      "hash": "829029959d1e8228643b7c9b288338a407e4ec0e008730139e30686b24cb618a",
       "path": "site/package-lock.json"
     },
     {
@@ -10629,6 +10752,38 @@
     {
       "constantOnly": true,
       "hash": "ee756dfba4122d2acc94a39b2555d9f200fff56a87a8c0b10f9cd01df26a8b62",
+      "importNames": [
+        {
+          "form": "import",
+          "line": 2,
+          "names": [
+            {
+              "name": "docsLoader"
+            }
+          ],
+          "purl": "pkg:npm/%40astrojs/starlight",
+          "specifier": "@astrojs/starlight/loaders",
+          "typeOnly": false
+        },
+        {
+          "form": "import",
+          "line": 3,
+          "names": [
+            {
+              "name": "docsSchema"
+            }
+          ],
+          "purl": "pkg:npm/%40astrojs/starlight",
+          "specifier": "@astrojs/starlight/schema",
+          "typeOnly": false
+        }
+      ],
+      "packages": [
+        {
+          "manifest": "site/package.json",
+          "purl": "pkg:npm/%40astrojs/starlight"
+        }
+      ],
       "path": "site/src/content.config.ts"
     },
     {
@@ -10665,6 +10820,92 @@
     },
     {
       "hash": "4fb84a646c4d833c33f4058e1ed1775849e855c65e5adb7e45d2a633674bd603",
+      "importNames": [
+        {
+          "form": "import",
+          "line": 3,
+          "names": [
+            {
+              "name": "default"
+            }
+          ],
+          "purl": "pkg:npm/%40mcptoolshop/site-theme",
+          "specifier": "@mcptoolshop/site-theme/components/BaseLayout.astro",
+          "typeOnly": false
+        },
+        {
+          "form": "import",
+          "line": 4,
+          "names": [
+            {
+              "name": "default"
+            }
+          ],
+          "purl": "pkg:npm/%40mcptoolshop/site-theme",
+          "specifier": "@mcptoolshop/site-theme/components/Hero.astro",
+          "typeOnly": false
+        },
+        {
+          "form": "import",
+          "line": 5,
+          "names": [
+            {
+              "name": "default"
+            }
+          ],
+          "purl": "pkg:npm/%40mcptoolshop/site-theme",
+          "specifier": "@mcptoolshop/site-theme/components/Section.astro",
+          "typeOnly": false
+        },
+        {
+          "form": "import",
+          "line": 6,
+          "names": [
+            {
+              "name": "default"
+            }
+          ],
+          "purl": "pkg:npm/%40mcptoolshop/site-theme",
+          "specifier": "@mcptoolshop/site-theme/components/FeatureGrid.astro",
+          "typeOnly": false
+        },
+        {
+          "form": "import",
+          "line": 7,
+          "names": [
+            {
+              "name": "default"
+            }
+          ],
+          "purl": "pkg:npm/%40mcptoolshop/site-theme",
+          "specifier": "@mcptoolshop/site-theme/components/DataTable.astro",
+          "typeOnly": false
+        },
+        {
+          "form": "import",
+          "line": 8,
+          "names": [
+            {
+              "name": "default"
+            }
+          ],
+          "purl": "pkg:npm/%40mcptoolshop/site-theme",
+          "specifier": "@mcptoolshop/site-theme/components/CodeCardGrid.astro",
+          "typeOnly": false
+        },
+        {
+          "form": "import",
+          "line": 9,
+          "names": [
+            {
+              "name": "default"
+            }
+          ],
+          "purl": "pkg:npm/%40mcptoolshop/site-theme",
+          "specifier": "@mcptoolshop/site-theme/components/ApiList.astro",
+          "typeOnly": false
+        }
+      ],
       "importOrder": [
         "site/src/styles/global.css",
         "site/src/site-config.ts"
@@ -10673,11 +10914,38 @@
         "site/src/site-config.ts",
         "site/src/styles/global.css"
       ],
+      "packages": [
+        {
+          "manifest": "site/package.json",
+          "purl": "pkg:npm/%40mcptoolshop/site-theme"
+        }
+      ],
       "path": "site/src/pages/index.astro"
     },
     {
       "constantOnly": true,
       "hash": "9dc6c91c93b29fd94b1a2a039da581a46b207e2193280f5bd4e52aae109e3324",
+      "importNames": [
+        {
+          "form": "import",
+          "line": 1,
+          "names": [
+            {
+              "name": "SiteConfig",
+              "type": true
+            }
+          ],
+          "purl": "pkg:npm/%40mcptoolshop/site-theme",
+          "specifier": "@mcptoolshop/site-theme",
+          "typeOnly": true
+        }
+      ],
+      "packages": [
+        {
+          "manifest": "site/package.json",
+          "purl": "pkg:npm/%40mcptoolshop/site-theme"
+        }
+      ],
       "path": "site/src/site-config.ts"
     },
     {
