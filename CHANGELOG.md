@@ -6,6 +6,8 @@ All notable changes to offrig are documented here. The format is based on
 
 ## [Unreleased]
 
+- docs(core): reason about the RunPod request rate across parallel lanes against the 2026-10-27 global limit, and note the account-balance GraphQL call stays until early 2027 (#66)
+
 ## [1.4.2] - 2026-12-01
 
 - fix(core,cli,mcp): retry RunPod 429 on all calls (#66) and show budget floor + 4-decimal spend (#35) (#81)
