@@ -1,6 +1,6 @@
 # offrig: how it works
 
-Mapped at 2026-12-07 from commit c0ca2aa by Atlas 1.28.0.
+Mapped at 2026-12-07 from commit 5c9b12a by Atlas 1.28.0.
 
 ## What this is
 
@@ -8,7 +8,7 @@ Runs big models on RunPod and wires them into Zed through an SSH tunnel, so they
 
 7 parts, mostly Rust (94 files), Python (3), CSS (2), TypeScript (2), Astro (1), JavaScript (1), PowerShell (1) and shell (1). Work enters through 11 doors; ci and release each reach 5 parts, and ci is followed because a pull request goes through it. It deploys a site to GitHub Pages. People run offrig, offrig-app and offrig-mcp. config_and_manifest, runpod_api and verify_and_redaction are commands built from fuzz (nothing ships them).
 
-## What changed since 2026-12-07 (2bd3cbd)
+## What changed since 2026-12-07 (c0ca2aa)
 
 Nothing structural changed since 2026-12-07; 1 file changed content.
 

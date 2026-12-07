@@ -67,8 +67,8 @@
       }
     ],
     "since": {
-      "commit": "2bd3cbdb0a5e5ba1e39c1ebacd4ca350a6b07d4b",
-      "generatedAt": "2026-12-07T18:10:35.171Z"
+      "commit": "c0ca2aa2311bd7b089e051318b0f9978ada26444",
+      "generatedAt": "2026-12-07T18:13:01.751Z"
     },
     "unchanged": true
   },
@@ -109,7 +109,7 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 12 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "c0ca2aa2311bd7b089e051318b0f9978ada26444",
+  "commit": "5c9b12ad4e8f426b4cd6161b4e844accaa2f20e1",
   "defaultBranch": "main",
   "derived": "7 parts, mostly Rust (94 files), Python (3), CSS (2), TypeScript (2), Astro (1), JavaScript (1), PowerShell (1) and shell (1). Work enters through 11 doors; ci and release each reach 5 parts, and ci is followed because a pull request goes through it. It deploys a site to GitHub Pages. People run offrig, offrig-app and offrig-mcp. config_and_manifest, runpod_api and verify_and_redaction are commands built from fuzz (nothing ships them).",
   "doors": [
@@ -606,7 +606,7 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-07T18:13:01.751Z",
+  "generatedAt": "2026-12-07T18:29:39.687Z",
   "limits": [
     "14 writes and 8 reads use paths built at run time and are not named here.",
     "11 writes and 13 reads go to a path their caller passes, not to this repository.",
