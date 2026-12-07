@@ -79,7 +79,11 @@
           "path": "tools/embed-serve/embed_serve.py"
         },
         {
-          "hash": "551cd3c8977df6f592bbee230f70e6ba23d68cb844e2d71c424f0e6955edceae",
+          "hash": "c73de1d29d96573e64418d452323a88c872535d342483f02706affc23d6f64d7",
+          "path": "tools/embed-serve/requirements-ci.txt"
+        },
+        {
+          "hash": "5cf7c50e25c023ca877290780831bf3bb1168da456ed2f077c274b44d68e556f",
           "path": "tools/embed-serve/requirements.txt"
         },
         {
@@ -103,6 +107,71 @@
         "unittest"
       ],
       "testedBy": 1,
+      "unresolvedSites": 0
+    },
+    {
+      "dynamicReads": 0,
+      "dynamicSpawns": 0,
+      "dynamicSpawnsInTests": 0,
+      "dynamicWrites": 0,
+      "entryPoints": [
+        "fuzz/fuzz_targets/config_and_manifest.rs",
+        "fuzz/fuzz_targets/runpod_api.rs",
+        "fuzz/fuzz_targets/verify_and_redaction.rs"
+      ],
+      "externals": 0,
+      "files": [
+        {
+          "hash": "f62d203a4c5809d99028254b0985bb6ee0212aa2d9c6700a52443f796dff2943",
+          "path": "fuzz/.gitignore"
+        },
+        {
+          "hash": "af101aef58003e0f68e6a0604ae460850c9e26805e7ff9f3eb20b931182bcd6e",
+          "path": "fuzz/Cargo.toml"
+        },
+        {
+          "hash": "84fa400af5db90afa40cf209a682a6e917c188bdc1a5cc9524964e462bd3a150",
+          "path": "fuzz/README.md"
+        },
+        {
+          "hash": "acbe27220eb49899957674156e9d76e65ee6898892559a1c1a10aa9222ca314a",
+          "importsFiles": [
+            "crates/offrig-core/src/config.rs",
+            "crates/offrig-core/src/lanes.rs",
+            "crates/offrig-core/src/remote.rs",
+            "crates/offrig-core/src/sidecar_port.rs"
+          ],
+          "path": "fuzz/fuzz_targets/config_and_manifest.rs"
+        },
+        {
+          "hash": "8e664fe0f0470107fb1c2f5c51f363242b73b9bd21389ba183e8c2c8ab2e010f",
+          "importsFiles": [
+            "crates/offrig-core/src/cost.rs",
+            "crates/offrig-core/src/remote.rs",
+            "crates/offrig-core/src/runpod.rs"
+          ],
+          "path": "fuzz/fuzz_targets/runpod_api.rs"
+        },
+        {
+          "hash": "66ca56fc3133c6a1a418193d7989d6174e7dadd8b049bbbc330998cffbbeed84",
+          "importsFiles": [
+            "crates/offrig-core/src/ollama.rs",
+            "crates/offrig-core/src/sshconfig.rs",
+            "crates/offrig-core/src/trace.rs",
+            "crates/offrig-core/src/verify.rs",
+            "crates/offrig-core/src/zed.rs"
+          ],
+          "path": "fuzz/fuzz_targets/verify_and_redaction.rs"
+        }
+      ],
+      "globs": [
+        "fuzz/**"
+      ],
+      "importConfidence": "full",
+      "name": "fuzz",
+      "origin": "authored",
+      "role": "code",
+      "testedBy": 0,
       "unresolvedSites": 0
     },
     {
@@ -4073,60 +4142,60 @@
             {
               "in": "create_pod_until",
               "kind": "err",
-              "line": 661
+              "line": 676
             },
             {
               "in": "create_pod_until",
               "kind": "match-err",
-              "line": 672
+              "line": 687
             },
             {
               "in": "create_pod_until",
               "kind": "match-err",
-              "line": 713
+              "line": 728
             },
             {
               "in": "create_pod_until",
               "kind": "match-err",
-              "line": 717
+              "line": 732
             },
             {
               "in": "create_pod_until",
               "kind": "err",
-              "line": 717
+              "line": 732
             },
             {
               "in": "create_pod_until",
               "kind": "err",
-              "line": 720
+              "line": 735
             },
             {
               "in": "post_pod",
               "kind": "match-err",
-              "line": 768
+              "line": 783
             },
             {
               "in": "post_pod",
               "kind": "err",
-              "line": 775
+              "line": 790
             },
             {
               "in": "post_pod",
               "kind": "err",
-              "line": 778
+              "line": 793
             },
             {
               "in": "graphql",
               "kind": "err",
-              "line": 873
+              "line": 888
             },
             {
               "in": "read_body",
               "kind": "err",
-              "line": 1183
+              "line": 1198
             }
           ],
-          "hash": "da354469fdf6f585bde71179dee514d5f6e179de0fbb275ad71ff813f3d2401b",
+          "hash": "f0f44c9ad80cc1e257ab081ab43341e0494f016c4805da39781d539738e31692",
           "importOrder": [
             "crates/offrig-core/src/error.rs",
             "crates/offrig-core/src/trace.rs",
@@ -4142,7 +4211,7 @@
             {
               "calls": [
                 {
-                  "line": 1038,
+                  "line": 1053,
                   "name": "decode",
                   "receiver": "Error",
                   "target": {
@@ -4158,7 +4227,7 @@
             {
               "calls": [
                 {
-                  "line": 1180,
+                  "line": 1195,
                   "name": "http",
                   "receiver": "Error",
                   "target": {
@@ -4167,7 +4236,7 @@
                 },
                 {
                   "branch": "!(200..300).contains(&status)",
-                  "line": 1182,
+                  "line": 1197,
                   "name": "debug",
                   "target": {
                     "file": "crates/offrig-core/src/trace.rs"
@@ -4182,7 +4251,7 @@
             {
               "calls": [
                 {
-                  "line": 1180,
+                  "line": 1195,
                   "name": "http",
                   "receiver": "Error",
                   "target": {
@@ -4192,7 +4261,7 @@
                 },
                 {
                   "branch": "!(200..300).contains(&status)",
-                  "line": 1182,
+                  "line": 1197,
                   "name": "debug",
                   "target": {
                     "file": "crates/offrig-core/src/trace.rs"
@@ -4208,7 +4277,7 @@
             {
               "calls": [
                 {
-                  "line": 1233,
+                  "line": 1248,
                   "name": "decode",
                   "receiver": "Error",
                   "target": {
@@ -4217,7 +4286,7 @@
                 },
                 {
                   "branch": "let Some(arr) = v.as_array()",
-                  "line": 1236,
+                  "line": 1251,
                   "name": "decode",
                   "receiver": "Error",
                   "target": {
@@ -4225,7 +4294,7 @@
                   }
                 },
                 {
-                  "line": 1254,
+                  "line": 1269,
                   "name": "decode",
                   "receiver": "Error",
                   "target": {
@@ -4242,7 +4311,7 @@
             {
               "calls": [
                 {
-                  "line": 1254,
+                  "line": 1269,
                   "name": "decode",
                   "receiver": "Error",
                   "target": {
@@ -4258,7 +4327,7 @@
             {
               "calls": [
                 {
-                  "line": 1180,
+                  "line": 1195,
                   "name": "http",
                   "receiver": "Error",
                   "target": {
@@ -4268,7 +4337,7 @@
                 },
                 {
                   "branch": "!(200..300).contains(&status)",
-                  "line": 1182,
+                  "line": 1197,
                   "name": "debug",
                   "target": {
                     "file": "crates/offrig-core/src/trace.rs"
@@ -4276,7 +4345,7 @@
                   "via": "read_body"
                 },
                 {
-                  "line": 1270,
+                  "line": 1285,
                   "name": "decode",
                   "receiver": "Error",
                   "target": {
@@ -4292,7 +4361,7 @@
             {
               "calls": [
                 {
-                  "line": 1180,
+                  "line": 1195,
                   "name": "http",
                   "receiver": "Error",
                   "target": {
@@ -4302,7 +4371,7 @@
                 },
                 {
                   "branch": "!(200..300).contains(&status)",
-                  "line": 1182,
+                  "line": 1197,
                   "name": "debug",
                   "target": {
                     "file": "crates/offrig-core/src/trace.rs"
@@ -6220,6 +6289,25 @@
           "path": "crates/offrig-core/tests/fixtures/calibrate-gold.jsonl"
         },
         {
+          "hash": "bbb3b450dc45e3b6e3b10977250d47a778df79b6261c6adcc2dbf0a0157615eb",
+          "importsFiles": [
+            "crates/offrig-core/src/config.rs",
+            "crates/offrig-core/src/cost.rs",
+            "crates/offrig-core/src/lanes.rs",
+            "crates/offrig-core/src/ollama.rs",
+            "crates/offrig-core/src/remote.rs",
+            "crates/offrig-core/src/runpod.rs",
+            "crates/offrig-core/src/sidecar_port.rs",
+            "crates/offrig-core/src/sshconfig.rs",
+            "crates/offrig-core/src/trace.rs",
+            "crates/offrig-core/src/verify.rs",
+            "crates/offrig-core/src/zed.rs"
+          ],
+          "library": "crates/offrig-core/src/lib.rs",
+          "path": "crates/offrig-core/tests/fuzz_corpus.rs",
+          "testsInside": true
+        },
+        {
           "hash": "b85e591ed9bde2214ae9a0d5cb80c13982b46cd1be17db00eddd6ef5b631cd6d",
           "importOrder": [
             "crates/offrig-core/tests/support/mod.rs",
@@ -6444,7 +6532,7 @@
       "testRunners": [
         "cargo test"
       ],
-      "testedBy": 70,
+      "testedBy": 71,
       "unresolvedSites": 0
     },
     {
@@ -7707,187 +7795,182 @@
             {
               "in": "run_launch_with",
               "kind": "match-err",
-              "line": 271
+              "line": 277
             },
             {
               "in": "host_reading",
               "kind": "match-err",
-              "line": 391
+              "line": 397
             },
             {
               "in": "ensure_owned",
               "kind": "err",
-              "line": 487
+              "line": 493
             },
             {
               "in": "terminate_unclaimed_pod",
               "kind": "match-err",
-              "line": 562
+              "line": 568
             },
             {
               "in": "terminate_unclaimed_pod",
               "kind": "match-err",
-              "line": 569
+              "line": 575
             },
             {
               "in": "claim_or_terminate_with",
               "kind": "match-err",
-              "line": 603
+              "line": 609
             },
             {
               "in": "claim_or_terminate_with",
               "kind": "err",
-              "line": 617
+              "line": 623
             },
             {
               "in": "claim_or_terminate_with",
               "kind": "err",
-              "line": 630
+              "line": 636
             },
             {
               "in": "claim_or_terminate_with",
               "kind": "match-err",
-              "line": 632
+              "line": 638
             },
             {
               "in": "claim_or_terminate_with",
               "kind": "err",
-              "line": 647
+              "line": 653
             },
             {
               "in": "probe_existing_plan_pod",
               "kind": "match-err",
-              "line": 726
+              "line": 732
             },
             {
               "in": "probe_existing_plan_pod",
               "kind": "match-err",
-              "line": 736
+              "line": 742
             },
             {
               "in": "probe_existing_plan_pod",
               "kind": "err",
-              "line": 738
+              "line": 744
             },
             {
               "in": "launch",
               "kind": "err",
-              "line": 775
+              "line": 781
             },
             {
               "in": "launch",
               "kind": "err",
-              "line": 888
+              "line": 894
             },
             {
               "in": "launch",
               "kind": "match-err",
-              "line": 921
+              "line": 927
             },
             {
               "in": "launch",
               "kind": "err",
-              "line": 923
+              "line": 929
             },
             {
               "in": "launch",
               "kind": "err",
-              "line": 976
+              "line": 982
             },
             {
               "in": "launch",
               "kind": "match-err",
-              "line": 1003
+              "line": 1009
             },
             {
               "in": "launch",
               "kind": "match-err",
-              "line": 1042
+              "line": 1048
             },
             {
               "in": "launch",
               "kind": "match-err",
-              "line": 1063
+              "line": 1069
             },
             {
               "in": "launch",
               "kind": "match-err",
-              "line": 1080
+              "line": 1086
             },
             {
               "in": "launch",
               "kind": "err",
-              "line": 1080
+              "line": 1086
             },
             {
               "in": "launch",
               "kind": "match-err",
-              "line": 1085
+              "line": 1091
             },
             {
               "in": "launch",
               "kind": "match-err",
-              "line": 1103
+              "line": 1109
             },
             {
               "in": "launch",
               "kind": "match-err",
-              "line": 1107
+              "line": 1113
             },
             {
               "in": "launch",
               "kind": "err",
-              "line": 1120
+              "line": 1126
             },
             {
               "in": "ask",
               "kind": "err",
-              "line": 1164
+              "line": 1170
             },
             {
               "in": "ask",
               "kind": "err",
-              "line": 1172
+              "line": 1178
             },
             {
               "in": "shutdown_with_override",
               "kind": "err",
-              "line": 1271
+              "line": 1277
             },
             {
               "in": "shutdown_with_override",
               "kind": "match-err",
-              "line": 1305
+              "line": 1311
             },
             {
               "in": "shutdown_with_override",
               "kind": "match-err",
-              "line": 1308
+              "line": 1314
             },
             {
               "in": "shutdown_with_override",
               "kind": "match-err",
-              "line": 1325
+              "line": 1331
             },
             {
               "in": "shutdown_with_override",
               "kind": "match-err",
-              "line": 1329
+              "line": 1335
             },
             {
               "in": "shutdown_with_override",
               "kind": "err",
-              "line": 1329
+              "line": 1335
             },
             {
               "in": "ensure_plan_pod",
               "kind": "err",
-              "line": 1401
-            },
-            {
-              "in": "resolve_job_target",
-              "kind": "err",
-              "line": 1423
+              "line": 1407
             },
             {
               "in": "resolve_job_target",
@@ -7902,40 +7985,45 @@
             {
               "in": "resolve_job_target",
               "kind": "err",
-              "line": 1449
+              "line": 1441
             },
             {
               "in": "resolve_job_target",
               "kind": "err",
-              "line": 1458
+              "line": 1455
+            },
+            {
+              "in": "resolve_job_target",
+              "kind": "err",
+              "line": 1464
             },
             {
               "in": "lane_busy",
               "kind": "err",
-              "line": 1521
+              "line": 1527
             },
             {
               "in": "lane_busy",
               "kind": "err",
-              "line": 1531
+              "line": 1537
             },
             {
               "in": "lane_busy",
               "kind": "err",
-              "line": 1569
+              "line": 1575
             },
             {
               "in": "job_exec",
               "kind": "match-err",
-              "line": 1618
+              "line": 1624
             },
             {
               "in": "job_exec",
               "kind": "err",
-              "line": 1669
+              "line": 1675
             }
           ],
-          "hash": "5d8ad744ac1c500a3b1cebae297d18fdb777cf8688e37849c702ef2a4d7e9279",
+          "hash": "9274dc42e3eb4f79f7ac94b5887db25920c0a4a02f3f874ce0a7d2ee8c048160",
           "importOrder": [
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/cost.rs",
@@ -8754,16 +8842,24 @@
           "path": ".gitattributes"
         },
         {
-          "hash": "7ad321a93798fa6d509953e384a40088e1b1e49be5e035906645993316089df0",
+          "hash": "d1f8be7d3f5da69c37160375a62d074ea97d36bd74ac8cba05d81719f303d5ad",
+          "path": ".github/dependabot.yml"
+        },
+        {
+          "hash": "759c84cb117f06181bfaef532924763702c96bd37cd23faec193a1385c8db646",
           "path": ".github/workflows/ci.yml"
         },
         {
-          "hash": "fe1db5f18ca42c6e2363f0860db9c117b03a6bff39b375189f7c9d2f1882b4a1",
+          "hash": "857e0a1a5c9f49f7a181ecb70d809694d7080960764fa509766decc0a2109e46",
           "path": ".github/workflows/pages.yml"
         },
         {
-          "hash": "182f6533ee8ecfb977a672f38a091baf3b90c2a2b96b9f6520a69caff4df243c",
+          "hash": "488404df8818bc1359dd65f707158e75ea33fc399bf06f488e6bd0c426985c74",
           "path": ".github/workflows/release.yml"
+        },
+        {
+          "hash": "7ae40aa551a80bf19ec23096917c409d708a5548a6232fde8dc255d5a1c14754",
+          "path": ".github/workflows/scorecard.yml"
         },
         {
           "hash": "209f5fde88632ee289d4556cf69ee592e0dc56231c54ab7de036abed8ea7b9ca",
@@ -8774,15 +8870,15 @@
           "path": ".polyglot-pins.json"
         },
         {
-          "hash": "d4c511f51cf5eed9f17820090407105989ba0895add17a73ee29c782764ec5c2",
+          "hash": "45903e6753f19d13499c18ba2b680c667d1dacfd0386f86c69be0ca814b743e9",
           "path": "CHANGELOG.md"
         },
         {
-          "hash": "2a5abf76f7ddb79eafb0e9f05597a61c43b09d34eb11716c8f16c2d859fc3742",
+          "hash": "4144ceaa6e48bbae993167f45a8eae3067295b732c9d7a78c9b35778444b0033",
           "path": "Cargo.lock"
         },
         {
-          "hash": "1bed307677ce0c2296799dfe6e05e6c1ef2254c51875eb4a228c39272778e808",
+          "hash": "51b30835fa6b53e4cceb974b8dce3f42e29a626b8524a2d015b28e77b55953a8",
           "path": "Cargo.toml"
         },
         {
@@ -8810,7 +8906,7 @@
           "path": "README.ja.md"
         },
         {
-          "hash": "75c27c37e22270b7ac5b98de25308a40dacdede7036fe5b9c8cef9ee6ecde730",
+          "hash": "a792aab7bc27eb452e7b15ecb80f59c2f9407203f8b6351a38228d2b9c88c559",
           "path": "README.md"
         },
         {
@@ -9060,7 +9156,7 @@
         {
           "boundary": "offrig-core",
           "depth": 0,
-          "files": 50
+          "files": 51
         },
         {
           "boundary": "offrig-mcp",
@@ -9405,6 +9501,13 @@
         {
           "job": "rust",
           "matched": true,
+          "path": "crates/offrig-core/tests/fuzz_corpus.rs",
+          "runKind": "executes",
+          "via": "cargo clippy"
+        },
+        {
+          "job": "rust",
+          "matched": true,
           "path": "crates/offrig-core/tests/index_http.rs",
           "runKind": "executes",
           "via": "cargo clippy"
@@ -9656,7 +9759,7 @@
           "via": "unittest"
         }
       ],
-      "runsCount": 83,
+      "runsCount": 84,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -9672,7 +9775,7 @@
       "tests": [
         {
           "coverage": true,
-          "files": 82,
+          "files": 83,
           "job": "rust",
           "runner": "cargo test",
           "step": "Test with coverage"
@@ -9710,9 +9813,11 @@
             "atlas/**",
             "crates/**",
             "deny.toml",
+            "fuzz/**",
             "osv-scanner.toml",
             "rust-toolchain.toml",
             "rustfmt.toml",
+            "site/package-lock.json",
             "tools/**"
           ]
         },
@@ -9941,6 +10046,16 @@
           "dir": "",
           "job": "draft-release",
           "programs": [
+            "cp",
+            "echo",
+            "ls"
+          ],
+          "step": "Stage Sigstore attestation bundle for release"
+        },
+        {
+          "dir": "",
+          "job": "draft-release",
+          "programs": [
             "1",
             "2",
             "echo",
@@ -9997,8 +10112,10 @@
       ],
       "name": "release",
       "permissions": [
+        "attestations:write",
         "contents:read",
-        "contents:write"
+        "contents:write",
+        "id-token:write"
       ],
       "pushes": false,
       "reach": [
@@ -10094,11 +10211,81 @@
       ],
       "uses": [
         "Swatinem/rust-cache",
+        "actions/attest-build-provenance",
         "actions/checkout",
         "actions/download-artifact",
         "actions/upload-artifact"
       ],
       "usesWorkflowToken": true
+    },
+    {
+      "checksCount": 0,
+      "commands": [],
+      "elsewhere": [],
+      "file": ".github/workflows/scorecard.yml",
+      "jobs": [
+        {
+          "basis": "declared",
+          "name": "analysis",
+          "runsOn": [
+            {
+              "labels": [
+                "ubuntu-latest"
+              ],
+              "platform": {
+                "cpu": "x64",
+                "libc": "glibc",
+                "os": "linux"
+              }
+            }
+          ]
+        }
+      ],
+      "landings": [],
+      "mentions": [],
+      "name": "OpenSSF Scorecard",
+      "permissions": [
+        "actions:read",
+        "contents:read",
+        "id-token:write",
+        "security-events:write"
+      ],
+      "pushes": false,
+      "reach": [],
+      "readers": [],
+      "runs": [],
+      "runsCount": 0,
+      "secrets": [],
+      "sends": {
+        "deploysPages": false,
+        "dispatchesTo": [],
+        "opensIssues": false,
+        "opensIssuesOnFailure": false,
+        "opensPullRequests": false,
+        "publishes": false,
+        "publishesTo": [],
+        "releases": false
+      },
+      "stages": [],
+      "triggers": [
+        {
+          "event": "branch_protection_rule"
+        },
+        {
+          "cron": "29 21 * * 0",
+          "event": "schedule"
+        },
+        {
+          "event": "workflow_dispatch"
+        }
+      ],
+      "uses": [
+        "actions/checkout",
+        "actions/upload-artifact",
+        "github/codeql-action/upload-sarif",
+        "ossf/scorecard-action"
+      ],
+      "usesWorkflowToken": false
     },
     {
       "checksCount": 0,
@@ -10295,9 +10482,170 @@
       "triggers": [],
       "uses": [],
       "usesWorkflowToken": false
+    },
+    {
+      "checksCount": 0,
+      "commands": [],
+      "elsewhere": [],
+      "file": "fuzz/Cargo.toml",
+      "kind": "command",
+      "landings": [],
+      "mentions": [],
+      "name": "config_and_manifest",
+      "permissions": [],
+      "pushes": false,
+      "reach": [
+        {
+          "boundary": "fuzz",
+          "depth": 0,
+          "files": 1
+        },
+        {
+          "boundary": "offrig-core",
+          "depth": 1,
+          "enters": {
+            "file": "crates/offrig-core/src/config.rs",
+            "from": "fuzz/fuzz_targets/config_and_manifest.rs"
+          },
+          "files": 35
+        }
+      ],
+      "readers": [],
+      "runs": [
+        {
+          "path": "fuzz/fuzz_targets/config_and_manifest.rs",
+          "runKind": "executes"
+        }
+      ],
+      "runsCount": 1,
+      "secrets": [],
+      "sends": {
+        "deploysPages": false,
+        "dispatchesTo": [],
+        "opensIssues": false,
+        "opensIssuesOnFailure": false,
+        "opensPullRequests": false,
+        "publishes": false,
+        "publishesTo": [],
+        "releases": false
+      },
+      "stages": [],
+      "triggers": [],
+      "unshipped": true,
+      "uses": [],
+      "usesWorkflowToken": false
+    },
+    {
+      "checksCount": 0,
+      "commands": [],
+      "elsewhere": [],
+      "file": "fuzz/Cargo.toml",
+      "kind": "command",
+      "landings": [],
+      "mentions": [],
+      "name": "runpod_api",
+      "permissions": [],
+      "pushes": false,
+      "reach": [
+        {
+          "boundary": "fuzz",
+          "depth": 0,
+          "files": 1
+        },
+        {
+          "boundary": "offrig-core",
+          "depth": 1,
+          "enters": {
+            "file": "crates/offrig-core/src/cost.rs",
+            "from": "fuzz/fuzz_targets/runpod_api.rs"
+          },
+          "files": 35
+        }
+      ],
+      "readers": [],
+      "runs": [
+        {
+          "path": "fuzz/fuzz_targets/runpod_api.rs",
+          "runKind": "executes"
+        }
+      ],
+      "runsCount": 1,
+      "secrets": [],
+      "sends": {
+        "deploysPages": false,
+        "dispatchesTo": [],
+        "opensIssues": false,
+        "opensIssuesOnFailure": false,
+        "opensPullRequests": false,
+        "publishes": false,
+        "publishesTo": [],
+        "releases": false
+      },
+      "stages": [],
+      "triggers": [],
+      "unshipped": true,
+      "uses": [],
+      "usesWorkflowToken": false
+    },
+    {
+      "checksCount": 0,
+      "commands": [],
+      "elsewhere": [],
+      "file": "fuzz/Cargo.toml",
+      "kind": "command",
+      "landings": [],
+      "mentions": [],
+      "name": "verify_and_redaction",
+      "permissions": [],
+      "pushes": false,
+      "reach": [
+        {
+          "boundary": "fuzz",
+          "depth": 0,
+          "files": 1
+        },
+        {
+          "boundary": "offrig-core",
+          "depth": 1,
+          "enters": {
+            "file": "crates/offrig-core/src/ollama.rs",
+            "from": "fuzz/fuzz_targets/verify_and_redaction.rs"
+          },
+          "files": 35
+        }
+      ],
+      "readers": [],
+      "runs": [
+        {
+          "path": "fuzz/fuzz_targets/verify_and_redaction.rs",
+          "runKind": "executes"
+        }
+      ],
+      "runsCount": 1,
+      "secrets": [],
+      "sends": {
+        "deploysPages": false,
+        "dispatchesTo": [],
+        "opensIssues": false,
+        "opensIssuesOnFailure": false,
+        "opensPullRequests": false,
+        "publishes": false,
+        "publishesTo": [],
+        "releases": false
+      },
+      "stages": [],
+      "triggers": [],
+      "unshipped": true,
+      "uses": [],
+      "usesWorkflowToken": false
     }
   ],
   "edges": [
+    {
+      "from": "fuzz",
+      "kind": "file",
+      "to": "offrig-core"
+    },
     {
       "from": "offrig-app",
       "kind": "file",
@@ -10316,8 +10664,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "01d943fad260c4639d917241fa1377fb31f4ee19",
-    "tracked": 168
+    "commit": "5c9b12ad4e8f426b4cd6161b4e844accaa2f20e1",
+    "tracked": 178
   },
   "landings": [
     {
@@ -10420,6 +10768,11 @@
       "readers": [
         {
           "by": "Cargo.toml",
+          "call": "configuration",
+          "confidence": "config"
+        },
+        {
+          "by": "fuzz/Cargo.toml",
           "call": "configuration",
           "confidence": "config"
         }
@@ -10580,6 +10933,39 @@
     {
       "readers": [
         {
+          "by": "fuzz/Cargo.toml",
+          "call": "configuration",
+          "confidence": "config"
+        }
+      ],
+      "target": "fuzz/fuzz_targets/config_and_manifest.rs",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "fuzz/Cargo.toml",
+          "call": "configuration",
+          "confidence": "config"
+        }
+      ],
+      "target": "fuzz/fuzz_targets/runpod_api.rs",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "fuzz/Cargo.toml",
+          "call": "configuration",
+          "confidence": "config"
+        }
+      ],
+      "target": "fuzz/fuzz_targets/verify_and_redaction.rs",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
           "by": "site/astro.config.mjs",
           "call": "content-collection",
           "confidence": "ast"
@@ -10667,7 +11053,7 @@
   "packagesPublished": [],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 88,
+  "testFiles": 89,
   "unassigned": [
     {
       "hash": "dcbf41d0fdd670bfc18f0839c46cdb4f4eb14f2e432acd0ce80d9ccc098b9eef",

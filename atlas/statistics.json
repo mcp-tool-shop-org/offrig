@@ -32,6 +32,22 @@
       "cohesionDropped": false,
       "confidence": "low",
       "highWater": null,
+      "name": "fuzz",
+      "qualifyingSourceCommits": 1,
+      "rebaseline": null
+    },
+    {
+      "breakage": {
+        "coChangesOnly": [],
+        "collapsed": false,
+        "confidence": "low",
+        "importsAndCoChanges": [],
+        "importsOnly": []
+      },
+      "cohesion": null,
+      "cohesionDropped": false,
+      "confidence": "low",
+      "highWater": null,
       "name": "offrig-app",
       "qualifyingSourceCommits": 11,
       "rebaseline": null
@@ -63,16 +79,17 @@
           "offrig-cli"
         ],
         "importsOnly": [
+          "fuzz",
           "offrig-app",
           "offrig-mcp"
         ]
       },
-      "cohesion": 0.588235,
+      "cohesion": 0.416667,
       "cohesionDropped": false,
       "confidence": "full",
       "highWater": null,
       "name": "offrig-core",
-      "qualifyingSourceCommits": 66,
+      "qualifyingSourceCommits": 68,
       "rebaseline": null
     },
     {
@@ -122,19 +139,34 @@
         "path": ".gitattributes"
       },
       {
-        "commits": 6,
-        "lines": 142,
-        "path": ".github/workflows/ci.yml"
-      },
-      {
-        "commits": 1,
-        "lines": 50,
-        "path": ".github/workflows/pages.yml"
+        "commits": 2,
+        "lines": 2,
+        "path": ".github/CODEOWNERS"
       },
       {
         "commits": 2,
-        "lines": 137,
+        "lines": 41,
+        "path": ".github/dependabot.yml"
+      },
+      {
+        "commits": 9,
+        "lines": 175,
+        "path": ".github/workflows/ci.yml"
+      },
+      {
+        "commits": 2,
+        "lines": 68,
+        "path": ".github/workflows/pages.yml"
+      },
+      {
+        "commits": 3,
+        "lines": 177,
         "path": ".github/workflows/release.yml"
+      },
+      {
+        "commits": 1,
+        "lines": 57,
+        "path": ".github/workflows/scorecard.yml"
       },
       {
         "commits": 3,
@@ -147,18 +179,18 @@
         "path": ".polyglot-pins.json"
       },
       {
-        "commits": 65,
-        "lines": 1176,
+        "commits": 68,
+        "lines": 1191,
         "path": "CHANGELOG.md"
       },
       {
-        "commits": 24,
-        "lines": 5607,
+        "commits": 26,
+        "lines": 5632,
         "path": "Cargo.lock"
       },
       {
-        "commits": 14,
-        "lines": 72,
+        "commits": 15,
+        "lines": 77,
         "path": "Cargo.toml"
       },
       {
@@ -192,8 +224,8 @@
         "path": "README.ja.md"
       },
       {
-        "commits": 40,
-        "lines": 1090,
+        "commits": 41,
+        "lines": 1091,
         "path": "README.md"
       },
       {
@@ -222,28 +254,28 @@
         "path": "SHIP_GATE.md"
       },
       {
-        "commits": 35,
-        "lines": 986,
+        "commits": 40,
+        "lines": 1081,
         "path": "atlas/README.md"
       },
       {
-        "commits": 5,
-        "lines": 29,
+        "commits": 6,
+        "lines": 33,
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 35,
-        "lines": 4267,
+        "commits": 40,
+        "lines": 4732,
         "path": "atlas/page.json"
       },
       {
-        "commits": 35,
-        "lines": 6351,
+        "commits": 40,
+        "lines": 7031,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 35,
-        "lines": 23074,
+        "commits": 40,
+        "lines": 24250,
         "path": "atlas/structure.json"
       },
       {
@@ -527,8 +559,8 @@
         "path": "crates/offrig-core/src/runner.rs"
       },
       {
-        "commits": 11,
-        "lines": 1441,
+        "commits": 12,
+        "lines": 1456,
         "path": "crates/offrig-core/src/runpod.rs"
       },
       {
@@ -605,6 +637,11 @@
         "commits": 1,
         "lines": 10,
         "path": "crates/offrig-core/tests/fixtures/calibrate-gold.jsonl"
+      },
+      {
+        "commits": 1,
+        "lines": 203,
+        "path": "crates/offrig-core/tests/fuzz_corpus.rs"
       },
       {
         "commits": 3,
@@ -968,6 +1005,36 @@
       },
       {
         "commits": 1,
+        "lines": 5,
+        "path": "fuzz/.gitignore"
+      },
+      {
+        "commits": 1,
+        "lines": 37,
+        "path": "fuzz/Cargo.toml"
+      },
+      {
+        "commits": 1,
+        "lines": 19,
+        "path": "fuzz/README.md"
+      },
+      {
+        "commits": 1,
+        "lines": 35,
+        "path": "fuzz/fuzz_targets/config_and_manifest.rs"
+      },
+      {
+        "commits": 1,
+        "lines": 32,
+        "path": "fuzz/fuzz_targets/runpod_api.rs"
+      },
+      {
+        "commits": 1,
+        "lines": 61,
+        "path": "fuzz/fuzz_targets/verify_and_redaction.rs"
+      },
+      {
+        "commits": 1,
         "lines": 8,
         "path": "offrig-app}/Cargo.toml"
       },
@@ -1208,7 +1275,12 @@
       },
       {
         "commits": 1,
-        "lines": 50,
+        "lines": 121,
+        "path": "tools/embed-serve/requirements-ci.txt"
+      },
+      {
+        "commits": 2,
+        "lines": 60,
         "path": "tools/embed-serve/requirements.txt"
       },
       {
@@ -1222,9 +1294,9 @@
     "level": "low",
     "reason": "fewer than 25 source files reach 10 revisions in the window"
   },
-  "generatedAt": "2026-12-05T18:41:04.544Z",
+  "generatedAt": "2026-12-07T18:29:39.687Z",
   "generatedFrom": {
-    "commit": "01d943fad260c4639d917241fa1377fb31f4ee19"
+    "commit": "5c9b12ad4e8f426b4cd6161b4e844accaa2f20e1"
   },
   "packageImports": {
     "filesWithLeftOutImports": 0,
@@ -1236,18 +1308,11 @@
   },
   "pairs": [
     {
-      "a": "CHANGELOG.md",
-      "b": "README.md",
-      "either": 64,
-      "shared": 33,
-      "strength": 0.515625
-    },
-    {
       "a": "Cargo.lock",
       "b": "Cargo.toml",
-      "either": 25,
-      "shared": 13,
-      "strength": 0.52
+      "either": 27,
+      "shared": 14,
+      "strength": 0.518519
     },
     {
       "a": "README.es.md",
@@ -1399,43 +1464,43 @@
     {
       "a": "atlas/README.md",
       "b": "atlas/page.json",
-      "either": 33,
-      "shared": 33,
+      "either": 38,
+      "shared": 38,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/statistics.json",
-      "either": 33,
-      "shared": 33,
+      "either": 38,
+      "shared": 38,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/structure.json",
-      "either": 33,
-      "shared": 33,
+      "either": 38,
+      "shared": 38,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/statistics.json",
-      "either": 33,
-      "shared": 33,
+      "either": 38,
+      "shared": 38,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/structure.json",
-      "either": 33,
-      "shared": 33,
+      "either": 38,
+      "shared": 38,
       "strength": 1
     },
     {
       "a": "atlas/statistics.json",
       "b": "atlas/structure.json",
-      "either": 33,
-      "shared": 33,
+      "either": 38,
+      "shared": 38,
       "strength": 1
     },
     {
@@ -1453,13 +1518,6 @@
       "strength": 0.5
     },
     {
-      "a": "crates/offrig-core/src/runpod.rs",
-      "b": "crates/offrig-core/src/stage.rs",
-      "either": 10,
-      "shared": 5,
-      "strength": 0.5
-    },
-    {
       "a": "crates/offrig-core/src/verify.rs",
       "b": "docs/verifier-design.md",
       "either": 8,
@@ -1468,7 +1526,7 @@
     }
   ],
   "parameters": {
-    "appliedChangesetLimit": 43.25,
+    "appliedChangesetLimit": 45.75,
     "changeset": 50,
     "changesetFraction": 0.25,
     "cohesionDrop": 0.2,
@@ -1477,16 +1535,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "revision-depth",
-    "headDate": "2026-12-05T13:17:48-05:00",
-    "inScopeFiles": 173,
+    "headDate": "2026-12-07T13:13:04-05:00",
+    "inScopeFiles": 183,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 96,
+    "qualifyingCommits": 103,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-06-08T18:17:48.000Z",
+    "since": "2026-06-10T18:13:04.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",

@@ -1,30 +1,34 @@
 # offrig: how it works
 
-Mapped at 2026-12-05 from commit 01d943f by Atlas 1.28.0.
+Mapped at 2026-12-07 from commit 5c9b12a by Atlas 1.28.0.
 
 ## What this is
 
 Runs big models on RunPod and wires them into Zed through an SSH tunnel, so they never run on the local GPU. A Rust core library with a CLI and an egui desktop app on top. (written by a person)
 
-6 parts, mostly Rust (90 files), Python (3), CSS (2), TypeScript (2), Astro (1), JavaScript (1), PowerShell (1) and shell (1). Work enters through 7 doors; ci and release each reach 5 parts, and ci is followed because a pull request goes through it. It deploys a site to GitHub Pages. People run offrig, offrig-app and offrig-mcp.
+7 parts, mostly Rust (94 files), Python (3), CSS (2), TypeScript (2), Astro (1), JavaScript (1), PowerShell (1) and shell (1). Work enters through 11 doors; ci and release each reach 5 parts, and ci is followed because a pull request goes through it. It deploys a site to GitHub Pages. People run offrig, offrig-app and offrig-mcp. config_and_manifest, runpod_api and verify_and_redaction are commands built from fuzz (nothing ships them).
 
-## What changed since 2026-11-27 (d851148)
+## What changed since 2026-12-07 (c0ca2aa)
 
-Nothing structural changed since 2026-11-27; 22 files changed content.
+Nothing structural changed since 2026-12-07; 1 file changed content.
 
 ## What comes in
 
-1. **ci.** On a pull request; on a push to main touching 10 paths; or by hand. Runs crates/offrig-app/build.rs, crates/offrig-app/src/app.rs, crates/offrig-app/src/app/ and 81 more; checks crates/offrig-core/examples/fake_ssh.rs and crates/offrig-core/src/lib.rs.
+1. **ci.** On a pull request; on a push to main touching 12 paths; or by hand. Runs crates/offrig-app/build.rs, crates/offrig-app/src/app.rs, crates/offrig-app/src/app/ and 82 more; checks crates/offrig-core/examples/fake_ssh.rs and crates/offrig-core/src/lib.rs.
 2. **release.** When a tag matching `v*` is pushed; or by hand. Runs crates/offrig-app/build.rs; checks README.md, crates/offrig-app/src/main.rs, crates/offrig-cli/src/main.rs and 1 more.
 3. **Deploy site to GitHub Pages.** On a push to main touching 2 paths; or by hand. Runs site/astro.config.mjs and site/src/.
-4. **offrig** (a command people run). Runs crates/offrig-cli/src/main.rs.
-5. **offrig-app** (a command people run). Runs crates/offrig-app/src/main.rs.
-6. **offrig-mcp** (a command people run). Runs crates/offrig-mcp/src/main.rs.
-7. **fake_ssh** (a command people run with `cargo run --example fake_ssh`). Runs crates/offrig-core/examples/fake_ssh.rs.
+4. **OpenSSF Scorecard.** On a `branch_protection_rule` event; on a schedule (`29 21 * * 0`), Sunday at 21:29 UTC; or by hand. Runs no file this map can see.
+5. **config_and_manifest** (a command built from fuzz, which nothing ships). Runs fuzz/fuzz_targets/config_and_manifest.rs.
+6. **offrig** (a command people run). Runs crates/offrig-cli/src/main.rs.
+7. **offrig-app** (a command people run). Runs crates/offrig-app/src/main.rs.
+8. **offrig-mcp** (a command people run). Runs crates/offrig-mcp/src/main.rs.
+9. **runpod_api** (a command built from fuzz, which nothing ships). Runs fuzz/fuzz_targets/runpod_api.rs.
+10. **verify_and_redaction** (a command built from fuzz, which nothing ships). Runs fuzz/fuzz_targets/verify_and_redaction.rs.
+11. **fake_ssh** (a command people run with `cargo run --example fake_ssh`). Runs crates/offrig-core/examples/fake_ssh.rs.
 
 ## What happens through ci
 
-1. The workflow runs tools/embed-serve/ in embed-serve, 5 files in offrig-app, 6 files in offrig-cli, 47 files in offrig-core, and 24 files in offrig-mcp; it checks crates/offrig-core/examples/fake_ssh.rs and crates/offrig-core/src/lib.rs in offrig-core.
+1. The workflow runs tools/embed-serve/ in embed-serve, 5 files in offrig-app, 6 files in offrig-cli, 48 files in offrig-core, and 24 files in offrig-mcp; it checks crates/offrig-core/examples/fake_ssh.rs and crates/offrig-core/src/lib.rs in offrig-core.
 2. It uploads coverage to Codecov.
 
 ## Who reads the results
@@ -37,17 +41,26 @@ ci writes nothing this map can see.
 
 **Deploy site to GitHub Pages** runs site/astro.config.mjs and site/src/, and deploys the site.
 
+**OpenSSF Scorecard** runs no file this map can see and uploads a SARIF report to code scanning.
+
+**config_and_manifest** (a command built from fuzz, which nothing ships) runs fuzz/fuzz_targets/config_and_manifest.rs and reaches offrig-core.
+
 **offrig** (a command people run) runs crates/offrig-cli/src/main.rs and reaches offrig-core.
 
 **offrig-app** (a command people run) runs crates/offrig-app/src/main.rs and reaches offrig-core.
 
 **offrig-mcp** (a command people run) runs crates/offrig-mcp/src/main.rs and reaches offrig-core.
 
+**runpod_api** (a command built from fuzz, which nothing ships) runs fuzz/fuzz_targets/runpod_api.rs and reaches offrig-core.
+
+**verify_and_redaction** (a command built from fuzz, which nothing ships) runs fuzz/fuzz_targets/verify_and_redaction.rs and reaches offrig-core.
+
 **fake_ssh** (a command people run with `cargo run --example fake_ssh`) runs crates/offrig-core/examples/fake_ssh.rs.
 
 ## What breaks what
 
-- **offrig-core** is imported by 3 parts (offrig-app, offrig-cli, offrig-mcp) and sits on the path of 6 doors.
+- **offrig-core** is imported by 4 parts (fuzz, offrig-app, offrig-cli, offrig-mcp) and sits on the path of 9 doors.
+- **fuzz** is imported by no other part and sits on the path of 3 doors.
 - **offrig-app** is imported by no other part and sits on the path of 3 doors.
 - **offrig-cli** is imported by no other part and sits on the path of 3 doors.
 - **offrig-mcp** is imported by no other part and sits on the path of 3 doors.
@@ -56,7 +69,6 @@ ci writes nothing this map can see.
 
 - **crates/offrig-cli/src/verify_cmd.rs** and **crates/offrig-core/src/calibrate_run.rs** changed together in 7 of 10 commits, and the offrig-cli part imports the offrig-core part.
 - **crates/offrig-core/src/calibrate_run.rs** and **crates/offrig-core/src/verify.rs** changed together in 5 of 10 commits, inside the offrig-core part.
-- **crates/offrig-core/src/runpod.rs** and **crates/offrig-core/src/stage.rs** changed together in 5 of 10 commits, inside the offrig-core part.
 
 Confidence is low: fewer than 25 source files reach 10 revisions in the window.
 
@@ -64,7 +76,7 @@ Window: 180 days; a pair counts from 3 shared commits, since 12 source files rea
 
 ## What no test touches
 
-Every code part is touched by at least one test.
+- **fuzz** is imported by no test.
 
 offrig-app is tested only by the unit tests in its own files.
 
@@ -90,9 +102,7 @@ People write root; 14 writes with paths built at run time may land here.
 
 ## Where to start
 
-crates/offrig-cli/src/main.rs → crates/offrig-core/src/trace.rs
-
-Read those in order to follow one run of offrig end to end. This path follows offrig (a command people run) from its entry, since ci runs only tests, scripts that import no code here and checks.
+Start at fuzz/fuzz_targets/config_and_manifest.rs, which leads on to crates/offrig-core/src/config.rs, crates/offrig-core/src/lanes.rs, crates/offrig-core/src/remote.rs and crates/offrig-core/src/sidecar_port.rs; this map records no order among them, so the path ends there. This path follows config_and_manifest (a command built from fuzz, which nothing ships) from its entry, since ci runs only tests, scripts that import no code here and checks.
 
 ## What this map cannot see
 

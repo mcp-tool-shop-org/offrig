@@ -6,6 +6,17 @@ All notable changes to offrig are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.4.3] - 2026-12-07
+
+### Security
+
+- **Zero OSV advisories across all lockfiles:** upgraded `certifi` (`2026.7.22 -> 2026.11.20`), `filelock` (`4.2.0 -> 4.3.3`), `pillow` (`12.3.0 -> 13.0.0`), and `setuptools` (`84.0.0 -> 84.2.1`) in `tools/embed-serve/requirements.txt` (clearing all 89 Scorecard OSV advisories), updated yanked crates (`async-executor`, `clipboard-win`, `pin-project-lite`) in `Cargo.lock`, and expanded the CI OSV scan to cover `Cargo.lock`, `site/package-lock.json`, `tools/embed-serve/requirements.txt`, and `tools/embed-serve/requirements-ci.txt`.
+- **SHA-pinned workflows & hash-pinned CI Python install:** pinned all GitHub Actions across `ci.yml`, `pages.yml`, and `release.yml` to 40-character commit SHAs, enforced top-level `permissions: {}` with minimal job-level scopes on every workflow, and hash-pinned `coverage==7.18.0` via `tools/embed-serve/requirements-ci.txt` (`--require-hashes`).
+- **Signed release provenance:** added `actions/attest-build-provenance` (SLSA build provenance) to `.github/workflows/release.yml` and attached `offrig-<version>.sigstore.json` alongside `SHA256SUMS` on GitHub Releases.
+- **Continuous fuzzing & dependency hygiene:** added standalone `cargo-fuzz` (`libfuzzer-sys`) targets in `fuzz/` exercising `offrig-core` config/manifest, RunPod API/SSH output, and verifier/Zed/SSH/redaction parsers plus deterministic seed-corpus tests in `crates/offrig-core/tests/fuzz_corpus.rs`; added `.github/dependabot.yml` (`open-pull-requests-limit: 0`, security-updates-only across `github-actions`, `cargo`, `pip`, `npm`).
+
+### Documentation
+
 - docs(core): reason about the RunPod request rate across parallel lanes against the 2026-10-27 global limit, and note the account-balance GraphQL call stays until early 2027 (#66)
 
 ## [1.4.2] - 2026-12-01

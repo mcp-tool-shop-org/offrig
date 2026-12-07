@@ -107,6 +107,12 @@ impl Progress<'_> {
 
     fn event(&mut self, e: Event) {
         match e {
+            // `engine_hung` and `engine_unresponsive` carry their diagnostic fields
+            // (`log_tail`/`engine_log_tail`, `since_startup_secs`/`error`, `next_action`)
+            // on the returned `Error`, which `run_launch` writes atomically right after.
+            // Publishing the bare step early lets `offrig_job` pollers observe
+            // `step == "engine_hung"` with `next_action: null`.
+            Event::Step(ref s) if s == "engine_hung" || s == "engine_unresponsive" => {}
             Event::Step(s) | Event::Warn(s) => self.step(s),
             Event::Pod(p) => {
                 self.v["ssh"] = json!(p.ssh_endpoint().map(|(h, port)| format!("{h}:{port}")));
