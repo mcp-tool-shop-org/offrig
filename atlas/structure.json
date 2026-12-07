@@ -8906,7 +8906,7 @@
           "path": "README.ja.md"
         },
         {
-          "hash": "75c27c37e22270b7ac5b98de25308a40dacdede7036fe5b9c8cef9ee6ecde730",
+          "hash": "a792aab7bc27eb452e7b15ecb80f59c2f9407203f8b6351a38228d2b9c88c559",
           "path": "README.md"
         },
         {
@@ -10664,7 +10664,7 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "2bd3cbdb0a5e5ba1e39c1ebacd4ca350a6b07d4b",
+    "commit": "c0ca2aa2311bd7b089e051318b0f9978ada26444",
     "tracked": 178
   },
   "landings": [
