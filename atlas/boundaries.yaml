@@ -20,6 +20,10 @@ boundaries:
     globs:
       - tools/embed-serve/**
     role: code
+  - name: fuzz
+    globs:
+      - fuzz/**
+    role: code
   - name: root
     globs:
       - "*"

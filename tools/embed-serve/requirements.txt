@@ -2,15 +2,15 @@
 # torch is the CPU build from the PyTorch CPU index; the +cpu pin refuses any CUDA build.
 # pillow and torchvision are needed although only text is embedded: the model's processor imports both on load.
 #   python -m venv .venv && .venv/Scripts/python -m pip install -r requirements.txt   (Linux: .venv/bin/python)
-# Locked from a fresh environment on 2026-10-15; these are the versions the benchmark that chose the model ran.
+# Locked from a fresh environment on 2026-10-15; security-bumped certifi, filelock, pillow, setuptools on 2026-12-07.
 --extra-index-url https://download.pytorch.org/whl/cpu
 annotated-doc==0.0.5
 anyio==4.15.1
-certifi==2026.7.22
+certifi==2026.11.20
 click==8.5.0
 cloudpickle==3.1.2
 colorama==0.4.6 ; sys_platform == "win32"
-filelock==4.2.0
+filelock==4.3.3
 fsspec==2026.9.0
 h11==0.16.0
 hf-xet==1.7.0
@@ -28,7 +28,7 @@ narwhals==2.27.1
 networkx==3.7
 numpy==2.5.4
 packaging==26.3
-pillow==12.3.0
+pillow==13.0.0
 pygments==2.21.0
 pyyaml==6.0.3
 regex==2026.9.29
@@ -37,7 +37,7 @@ safetensors==0.8.0
 scikit-learn==1.9.1
 scipy==1.18.1
 sentence-transformers==6.1.0
-setuptools==84.0.0
+setuptools==84.2.1
 shellingham==1.5.4
 sympy==1.14.0
 threadpoolctl==3.7.0

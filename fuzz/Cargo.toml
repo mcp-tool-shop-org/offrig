@@ -1,0 +1,37 @@
+[package]
+name = "offrig-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+offrig-core = { path = "../crates/offrig-core" }
+serde_json = "1.0"
+toml = "1.1"
+
+[[bin]]
+name = "config_and_manifest"
+path = "fuzz_targets/config_and_manifest.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "runpod_api"
+path = "fuzz_targets/runpod_api.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "verify_and_redaction"
+path = "fuzz_targets/verify_and_redaction.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
