@@ -1,6 +1,6 @@
 # offrig: how it works
 
-Mapped at 2026-12-07 from commit 3778316 by Atlas 1.28.0.
+Mapped at 2026-12-07 from commit 44a5543 by Atlas 1.28.0.
 
 ## What this is
 
@@ -8,19 +8,9 @@ Runs big models on RunPod and wires them into Zed through an SSH tunnel, so they
 
 7 parts, mostly Rust (94 files), Python (3), CSS (2), TypeScript (2), Astro (1), JavaScript (1), PowerShell (1) and shell (1). Work enters through 11 doors; ci and release each reach 5 parts, and ci is followed because a pull request goes through it. It deploys a site to GitHub Pages. People run offrig, offrig-app and offrig-mcp. config_and_manifest, runpod_api and verify_and_redaction are commands built from fuzz (nothing ships them).
 
-## What changed since 2026-12-05 (01d943f)
+## What changed since 2026-12-07 (3778316)
 
-- fuzz now imports offrig-core.
-- ci's push trigger now also names `fuzz/**` and `site/package-lock.json`.
-- ci now also runs crates/offrig-core/tests/fuzz_corpus.rs.
-- OpenSSF Scorecard (.github/workflows/scorecard.yml) is a new door. It starts on a `branch_protection_rule` event; on a schedule (`29 21 * * 0`), Sunday at 21:29 UTC; or by hand. It runs no file this map can see.
-- And 3 more changes to doors.
-- crates/offrig-core/ is now also read by fuzz/Cargo.toml.
-- fuzz/fuzz_targets/config_and_manifest.rs is now read by fuzz/Cargo.toml.
-- fuzz/fuzz_targets/runpod_api.rs is now read by fuzz/Cargo.toml.
-- And 1 more new writer or reader of a place.
-- fuzz is a new part, drawn from `fuzz/**`.
-- 11 files added and 8 changed content, across 4 parts.
+Nothing structural changed since 2026-12-07; 1 file changed content.
 
 ## What comes in
 

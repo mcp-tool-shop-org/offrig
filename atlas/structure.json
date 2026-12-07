@@ -8850,7 +8850,7 @@
           "path": ".github/dependabot.yml"
         },
         {
-          "hash": "352386326e8544cbcaf55136d48e09ec71f8915179e9e436c8bb0b7552464c10",
+          "hash": "759c84cb117f06181bfaef532924763702c96bd37cd23faec193a1385c8db646",
           "path": ".github/workflows/ci.yml"
         },
         {
@@ -10668,7 +10668,7 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "377831672f2e9e275c56e5910a660183b8f00369",
+    "commit": "44a5543a3fcd369a9cb722ac4e54d93b5e5f4880",
     "tracked": 179
   },
   "landings": [

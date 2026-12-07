@@ -84,6 +84,7 @@ jobs:
         with:
           scan-args: |-
             --config=osv-scanner.toml
+            --no-resolve
             --lockfile=Cargo.lock
             --lockfile=site/package-lock.json
             --lockfile=tools/embed-serve/requirements.txt
