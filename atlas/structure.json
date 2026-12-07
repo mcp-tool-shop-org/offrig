@@ -8842,11 +8842,7 @@
           "path": ".gitattributes"
         },
         {
-          "hash": "d65efc4949a7a49bd537641c6ed86d4240b50f38a622a45128c5afe36d7eab9b",
-          "path": ".github/CODEOWNERS"
-        },
-        {
-          "hash": "bf4eaed6277b8943be522f9e8090641e83ff4ed9f602e316e9d51aaf29155f83",
+          "hash": "d1f8be7d3f5da69c37160375a62d074ea97d36bd74ac8cba05d81719f303d5ad",
           "path": ".github/dependabot.yml"
         },
         {
@@ -8874,7 +8870,7 @@
           "path": ".polyglot-pins.json"
         },
         {
-          "hash": "f1e46e74c533e12c90e216e0796f18bbb07d170edc95ad4229c302927f1a8497",
+          "hash": "45903e6753f19d13499c18ba2b680c667d1dacfd0386f86c69be0ca814b743e9",
           "path": "CHANGELOG.md"
         },
         {
@@ -10668,8 +10664,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "44a5543a3fcd369a9cb722ac4e54d93b5e5f4880",
-    "tracked": 179
+    "commit": "2bd3cbdb0a5e5ba1e39c1ebacd4ca350a6b07d4b",
+    "tracked": 178
   },
   "landings": [
     {
