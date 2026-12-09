@@ -6,6 +6,12 @@ All notable changes to offrig are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.4.4] - 2026-12-08
+
+### Documentation & Security
+
+- **OpenSSF Best Practices Passing (`#17692`):** added the OpenSSF Best Practices Passing badge to `README.md` (`#89`) alongside the OpenSSF Scorecard security hardening, SHA-pinned workflows, OSV/fuzzing gates, and supply-chain pinning baseline.
+
 ## [1.4.3] - 2026-12-07
 
 ### Security
