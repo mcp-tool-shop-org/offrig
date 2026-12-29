@@ -193,7 +193,7 @@ impl Scope {
         }
     }
 
-    fn collect(
+    pub(crate) fn collect(
         &self,
         projects: Result<Vec<String>>,
         lane_projects: Result<Vec<(String, lanes::Lane)>>,
@@ -297,25 +297,106 @@ impl AccountTotals {
     }
 }
 
+/// Read a provider's budget from an already-open read-only store, retrying once on `Busy`.
+pub(crate) fn budget_for_retry(
+    store: &Store,
+    provider: Provider,
+) -> std::result::Result<Budget, ReadSkip> {
+    match store
+        .budget_for(provider)
+        .map_err(|e| ReadSkip::of_error(&e))
+    {
+        Err(ReadSkip::Busy) => {
+            std::thread::sleep(Duration::from_millis(150));
+            store
+                .budget_for(provider)
+                .map_err(|e| ReadSkip::of_error(&e))
+        }
+        other => other,
+    }
+}
+
 /// One project's budget for a provider, read from its own store without changing it.
 /// A busy store is retried once.
 fn read_project(key: &str, provider: Provider) -> std::result::Result<Budget, ReadSkip> {
     let db = Path::new(key).join(".offrig").join("offrig.db");
-    let mut attempt = 0;
-    loop {
-        let got = Store::probe_read_only(&db).and_then(|store| {
-            store
-                .budget_for(provider)
-                .map_err(|e| ReadSkip::of_error(&e))
-        });
-        match got {
-            Err(ReadSkip::Busy) if attempt == 0 => {
-                attempt += 1;
-                std::thread::sleep(Duration::from_millis(150));
+    let store = Store::probe_read_only(&db)?;
+    budget_for_retry(&store, provider)
+}
+
+/// Sum both providers' caps, committed, and spent over `keys` in a single pass, opening
+/// each non-current project's store at most once. `current` passes `(project_key, [runpod,
+/// openrouter])` already read from the caller's open store so no store lock need be held.
+pub fn account_totals_all(
+    keys: &[String],
+    current: Option<(&str, [Budget; 2])>,
+) -> [AccountTotals; 2] {
+    account_totals_all_with(keys, current, Store::open_read_only_classified)
+}
+
+/// As [`account_totals_all`], with the read-only store opener injected for testing.
+pub fn account_totals_all_with<F>(
+    keys: &[String],
+    current: Option<(&str, [Budget; 2])>,
+    mut open: F,
+) -> [AccountTotals; 2]
+where
+    F: FnMut(&Path) -> std::result::Result<Store, (ReadSkip, Error)>,
+{
+    let mut totals = [
+        AccountTotals {
+            provider: Provider::RunPod,
+            projects: 0,
+            caps: 0.0,
+            committed: 0.0,
+            spent: 0.0,
+            unspent: 0.0,
+            skipped: Vec::new(),
+        },
+        AccountTotals {
+            provider: Provider::OpenRouter,
+            projects: 0,
+            caps: 0.0,
+            committed: 0.0,
+            spent: 0.0,
+            unspent: 0.0,
+            skipped: Vec::new(),
+        },
+    ];
+    let record =
+        |t: &mut AccountTotals, key: &str, got: std::result::Result<Budget, ReadSkip>| match got {
+            Ok(b) => {
+                t.projects += 1;
+                t.caps += b.cap;
+                t.committed += b.committed;
+                t.spent += b.spent;
+                t.unspent += b.remaining;
             }
-            other => return other,
+            Err(why) => t.skipped.push((folder_name(key), why)),
+        };
+    for key in keys {
+        if let Some((ck, cur)) = &current
+            && ck == key
+        {
+            record(&mut totals[0], key, Ok(cur[0]));
+            record(&mut totals[1], key, Ok(cur[1]));
+            continue;
+        }
+        let db = Path::new(key).join(".offrig").join("offrig.db");
+        match open(&db) {
+            Ok(store) => {
+                let rp = budget_for_retry(&store, Provider::RunPod);
+                let or = budget_for_retry(&store, Provider::OpenRouter);
+                record(&mut totals[0], key, rp);
+                record(&mut totals[1], key, or);
+            }
+            Err((skip, _)) => {
+                record(&mut totals[0], key, Err(skip));
+                record(&mut totals[1], key, Err(skip));
+            }
         }
     }
+    totals
 }
 
 /// Sum the provider's cap, committed and spent over `keys`. The `current` project (its
@@ -953,5 +1034,62 @@ mod tests {
         // The per-project cap still refuses first.
         let big = guard(&sc, Balance::Known(500.0));
         assert!(store.commit_completion_with_account(c(60.0), &big).is_err());
+    }
+
+    #[test]
+    fn account_totals_all_opens_each_sibling_db_once_and_matches_two_pass() {
+        let root = tmp("single-pass");
+        let a = project(&root, "a", 30.0, 10.0);
+        let b = project(&root, "b", 20.0, 0.0);
+        {
+            let sb = Store::open(&db(&b)).expect("sb");
+            sb.set_provider_cap(Provider::OpenRouter, 12.0).expect("or");
+        }
+        // Project c has valid RunPod cap and corrupt OpenRouter cap: both providers read in one open.
+        let c = project(&root, "c", 15.0, 0.0);
+        {
+            let sc = Store::open(&db(&c)).expect("sc");
+            sc.set_setting("budget_cap.openrouter", "garbage")
+                .expect("corrupt or");
+        }
+        let missing = root.join("missing");
+        let keys = vec![
+            project_key(&a),
+            project_key(&b),
+            project_key(&c),
+            project_key(&missing),
+        ];
+        let cur = Store::open(&db(&a)).expect("cur");
+        let cur_budgets = [
+            cur.budget_for(Provider::RunPod).expect("rp"),
+            cur.budget_for(Provider::OpenRouter).expect("or"),
+        ];
+        let expected_rp = account_totals(Provider::RunPod, &keys, Some((&keys[0], &cur)));
+        let expected_or = account_totals(Provider::OpenRouter, &keys, Some((&keys[0], &cur)));
+
+        let mut open_counts: std::collections::BTreeMap<String, usize> =
+            std::collections::BTreeMap::new();
+        let got = account_totals_all_with(&keys, Some((&keys[0], cur_budgets)), |path| {
+            *open_counts.entry(project_key(path)).or_insert(0) += 1;
+            Store::open_read_only_classified(path)
+        });
+        assert_eq!(got[0], expected_rp);
+        assert_eq!(got[1], expected_or);
+        // Current project DB is never opened again; every other project DB is opened once.
+        assert_eq!(open_counts.get(&project_key(&db(&a))), None);
+        assert_eq!(open_counts.get(&project_key(&db(&b))), Some(&1));
+        assert_eq!(open_counts.get(&project_key(&db(&c))), Some(&1));
+        assert_eq!(open_counts.get(&project_key(&db(&missing))), Some(&1));
+
+        // Real default helper matches too.
+        let cur_budgets2 = [
+            cur.budget_for(Provider::RunPod).expect("rp"),
+            cur.budget_for(Provider::OpenRouter).expect("or"),
+        ];
+        assert_eq!(
+            account_totals_all(&keys, Some((&keys[0], cur_budgets2))),
+            [expected_rp, expected_or]
+        );
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

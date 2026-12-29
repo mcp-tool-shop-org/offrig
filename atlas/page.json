@@ -51,26 +51,41 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 0,
+      "added": 1,
       "assigned": 0,
-      "changed": 1,
+      "changed": 13,
       "moved": 0,
-      "parts": 1,
+      "parts": 4,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
+        "kind": "door",
+        "sentence": "ci now also runs crates/offrig-mcp/tests/stitch_hardening.rs.",
+        "subjects": [
+          ".github/workflows/ci.yml",
+          "crates/offrig-mcp/tests/stitch_hardening.rs"
+        ]
+      },
+      {
+        "kind": "sequence",
+        "sentence": "crates/offrig-core/src/siblings.rs now starts at `scan_status`; it started at `read_plan`.",
+        "subjects": [
+          "crates/offrig-core/src/siblings.rs"
+        ]
+      },
+      {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2026-12-07; 1 file changed content.",
+        "sentence": "1 file added and 13 changed content, across 4 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "c0ca2aa2311bd7b089e051318b0f9978ada26444",
-      "generatedAt": "2026-12-07T18:13:01.751Z"
+      "commit": "5c9b12ad4e8f426b4cd6161b4e844accaa2f20e1",
+      "generatedAt": "2026-12-07T18:29:39.687Z"
     },
-    "unchanged": true
+    "unchanged": false
   },
   "changesTogether": [
     {
@@ -109,9 +124,9 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 12 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "5c9b12ad4e8f426b4cd6161b4e844accaa2f20e1",
+  "commit": "5f5735f63976b7616aa7d50658ff9c0359a2124c",
   "defaultBranch": "main",
-  "derived": "7 parts, mostly Rust (94 files), Python (3), CSS (2), TypeScript (2), Astro (1), JavaScript (1), PowerShell (1) and shell (1). Work enters through 11 doors; ci and release each reach 5 parts, and ci is followed because a pull request goes through it. It deploys a site to GitHub Pages. People run offrig, offrig-app and offrig-mcp. config_and_manifest, runpod_api and verify_and_redaction are commands built from fuzz (nothing ships them).",
+  "derived": "7 parts, mostly Rust (95 files), Python (3), CSS (2), TypeScript (2), Astro (1), JavaScript (1), PowerShell (1) and shell (1). Work enters through 11 doors; ci and release each reach 5 parts, and ci is followed because a pull request goes through it. It deploys a site to GitHub Pages. People run offrig, offrig-app and offrig-mcp. config_and_manifest, runpod_api and verify_and_redaction are commands built from fuzz (nothing ships them).",
   "doors": [
     {
       "checks": [
@@ -149,7 +164,7 @@
         {
           "boundary": "offrig-mcp",
           "depth": 0,
-          "files": 26
+          "files": 27
         }
       ],
       "runs": [
@@ -232,12 +247,13 @@
         "crates/offrig-mcp/tests/sibling_pods.rs",
         "crates/offrig-mcp/tests/sidecar_port.rs",
         "crates/offrig-mcp/tests/stdio.rs",
+        "crates/offrig-mcp/tests/stitch_hardening.rs",
         "crates/offrig-mcp/tests/tasks_skills.rs",
         "crates/offrig-mcp/tests/tool_hints.rs",
         "tools/embed-serve/"
       ],
-      "runsCount": 82,
-      "runsMore": 82,
+      "runsCount": 83,
+      "runsMore": 83,
       "sends": [
         "uploads coverage to Codecov"
       ],
@@ -606,7 +622,7 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-07T18:29:39.687Z",
+  "generatedAt": "2026-12-29T21:00:15.408Z",
   "limits": [
     "14 writes and 8 reads use paths built at run time and are not named here.",
     "11 writes and 13 reads go to a path their caller passes, not to this repository.",
@@ -644,14 +660,14 @@
   },
   "summary": "Runs big models on RunPod and wires them into Zed through an SSH tunnel, so they never run on the local GPU. A Rust core library with a CLI and an egui desktop app on top.",
   "summaryFrom": "person",
-  "testFiles": 89,
+  "testFiles": 90,
   "testedBy": {
     "embed-serve": 1,
     "fuzz": 0,
     "offrig-app": 4,
     "offrig-cli": 6,
-    "offrig-core": 71,
-    "offrig-mcp": 24
+    "offrig-core": 72,
+    "offrig-mcp": 25
   },
   "testedCodeParts": 6,
   "testedInside": [

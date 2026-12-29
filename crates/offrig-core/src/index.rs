@@ -13,6 +13,8 @@
 //! never the shared Ollama on 11434 and never a GPU. Search by meaning never silently degrades: a
 //! missing model or a different model is an error that says what to run.
 
+use std::cmp::Ordering;
+use std::collections::BinaryHeap;
 use std::path::{Path, PathBuf};
 
 use sha2::{Digest, Sha256};
@@ -441,8 +443,8 @@ pub fn dequantize(q: &[i8], scale: f32) -> Vec<f32> {
 
 pub fn cosine(a: &[f32], b: &[f32]) -> f32 {
     let dot: f32 = a.iter().zip(b).map(|(x, y)| x * y).sum();
-    let na: f32 = a.iter().map(|x| x * x).sum::<f32>().sqrt();
-    let nb: f32 = b.iter().map(|x| x * x).sum::<f32>().sqrt();
+    let na: f32 = l2_norm(a);
+    let nb: f32 = l2_norm(b);
     if na == 0.0 || nb == 0.0 {
         0.0
     } else {
@@ -450,9 +452,85 @@ pub fn cosine(a: &[f32], b: &[f32]) -> f32 {
     }
 }
 
-/// Cosine of a float query against a stored int8 vector, dequantised.
+/// L2 norm of a float vector, precomputed once per query before scanning embeddings.
+pub fn l2_norm(v: &[f32]) -> f32 {
+    v.iter().map(|x| x * x).sum::<f32>().sqrt()
+}
+
+/// Cosine of a float query (with precomputed L2 norm `query_norm`) against a stored
+/// int8-quantized vector slice `&[u8]` and its `scale`, with zero heap allocations.
+pub fn cosine_q_bytes_with_norm(query: &[f32], query_norm: f32, bytes: &[u8], scale: f32) -> f32 {
+    if query_norm == 0.0 || scale == 0.0 {
+        return 0.0;
+    }
+    let mut dot = 0.0_f32;
+    let mut nb_sq = 0.0_f32;
+    for (&x, &b) in query.iter().zip(bytes) {
+        let y = f32::from(b as i8) * scale;
+        dot += x * y;
+        nb_sq += y * y;
+    }
+    let nb = nb_sq.sqrt();
+    if nb == 0.0 {
+        0.0
+    } else {
+        dot / (query_norm * nb)
+    }
+}
+
+/// Cosine of a float query against a stored int8 vector, computed directly without
+/// allocating a temporary `Vec<f32>`.
 pub fn cosine_q(query: &[f32], q: &[i8], scale: f32) -> f32 {
-    cosine(query, &dequantize(q, scale))
+    let query_norm = l2_norm(query);
+    if query_norm == 0.0 || scale == 0.0 {
+        return 0.0;
+    }
+    let mut dot = 0.0_f32;
+    let mut nb_sq = 0.0_f32;
+    for (&x, &b) in query.iter().zip(q) {
+        let y = f32::from(b) * scale;
+        dot += x * y;
+        nb_sq += y * y;
+    }
+    let nb = nb_sq.sqrt();
+    if nb == 0.0 {
+        0.0
+    } else {
+        dot / (query_norm * nb)
+    }
+}
+
+/// Bounded top-K heap entry ordered so the WORST candidate sits at the top of a
+/// max-`BinaryHeap` (lowest score, or latest scan sequence on equal scores). That
+/// preserves exact stable-sort tie-breaking parity with `sort_by(|a, b| b.total_cmp(&a))`.
+#[derive(Debug, Clone, Copy)]
+struct TopKEntry {
+    score: f32,
+    seq: usize,
+    id: i64,
+}
+
+impl PartialEq for TopKEntry {
+    fn eq(&self, other: &Self) -> bool {
+        self.score.total_cmp(&other.score) == Ordering::Equal && self.seq == other.seq
+    }
+}
+
+impl Eq for TopKEntry {}
+
+impl Ord for TopKEntry {
+    fn cmp(&self, other: &Self) -> Ordering {
+        other
+            .score
+            .total_cmp(&self.score)
+            .then_with(|| self.seq.cmp(&other.seq))
+    }
+}
+
+impl PartialOrd for TopKEntry {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
 }
 
 /// Reciprocal rank fusion: each list adds `1 / (k + rank)` (rank from 1) to an id's
@@ -528,24 +606,36 @@ pub fn query_vector(store: &Store, ollama: &Ollama, text: &str) -> Result<Vec<f3
     Ok(v)
 }
 
+/// Top-`RANKER_DEPTH` chunk ids by dense cosine similarity, streamed row-by-row with
+/// a precomputed query norm, zero per-chunk allocations, and a bounded top-K heap.
+pub fn top_dense(store: &Store, qvec: &[f32], kind: Option<&str>) -> Result<Vec<i64>> {
+    let query_norm = l2_norm(qvec);
+    let mut heap: BinaryHeap<TopKEntry> = BinaryHeap::with_capacity(RANKER_DEPTH);
+    let mut seq = 0usize;
+    store.visit_embeddings(kind, |id, scale, bytes| {
+        if bytes.len() != qvec.len() {
+            return;
+        }
+        let score = cosine_q_bytes_with_norm(qvec, query_norm, bytes, scale);
+        let entry = TopKEntry { score, seq, id };
+        seq += 1;
+        if heap.len() < RANKER_DEPTH {
+            heap.push(entry);
+        } else if let Some(mut worst) = heap.peek_mut()
+            && entry < *worst
+        {
+            *worst = entry;
+        }
+    })?;
+    let mut top = heap.into_vec();
+    top.sort_by(|a, b| b.score.total_cmp(&a.score).then_with(|| a.seq.cmp(&b.seq)));
+    Ok(top.into_iter().map(|e| e.id).collect())
+}
+
 /// Chunk ids by hybrid ranking: BM25 top 50 and cosine top 50 fused by RRF, top 20 kept.
 pub fn fuse(store: &Store, text: &str, qvec: &[f32], kind: Option<&str>) -> Result<Vec<i64>> {
     let keyword = store.fts_chunks(text, kind, RANKER_DEPTH)?;
-    let mut scored: Vec<(i64, f32)> = store
-        .embedding_rows(kind)?
-        .into_iter()
-        .filter(|(_, _, bytes)| bytes.len() == qvec.len())
-        .map(|(id, scale, bytes)| {
-            let q: Vec<i8> = bytes.iter().map(|b| *b as i8).collect();
-            (id, cosine_q(qvec, &q, scale))
-        })
-        .collect();
-    scored.sort_by(|a, b| b.1.total_cmp(&a.1));
-    let dense: Vec<i64> = scored
-        .into_iter()
-        .take(RANKER_DEPTH)
-        .map(|(i, _)| i)
-        .collect();
+    let dense = top_dense(store, qvec, kind)?;
     Ok(rrf(&[keyword, dense], RRF_K, FUSED_KEEP)
         .into_iter()
         .map(|(id, _)| id)
@@ -973,6 +1063,142 @@ mod tests {
         assert!(
             e.contains("768") && e.contains("offrig index --rebuild"),
             "{e}"
+        );
+    }
+
+    #[test]
+    fn cosine_q_helpers_match_zero_vectors_and_exact_scores() {
+        assert_eq!(cosine_q(&[0.0, 0.0], &[10, 20], 0.1), 0.0);
+        assert_eq!(cosine_q(&[1.0, 0.0], &[10, 20], 0.0), 0.0);
+        assert_eq!(cosine_q(&[1.0, 0.0], &[0, 0], 0.5), 0.0);
+        assert_eq!(
+            cosine_q_bytes_with_norm(&[0.0, 0.0], 0.0, &[10, 20], 0.1),
+            0.0
+        );
+        assert_eq!(
+            cosine_q_bytes_with_norm(&[1.0, 0.0], 1.0, &[10, 20], 0.0),
+            0.0
+        );
+        assert_eq!(
+            cosine_q_bytes_with_norm(&[1.0, 0.0], 1.0, &[0, 0], 0.5),
+            0.0
+        );
+        let a = TopKEntry {
+            score: 0.5,
+            seq: 1,
+            id: 10,
+        };
+        let b = TopKEntry {
+            score: 0.5,
+            seq: 1,
+            id: 10,
+        };
+        assert_eq!(a, b);
+    }
+
+    #[test]
+    fn streaming_hybrid_search_matches_bruteforce_over_10000_chunks() {
+        const TOTAL: usize = 10_000;
+        const DIM: usize = 64;
+        let s = Store::open_in_memory().expect("store");
+
+        let chunks: Vec<NewChunk> = (0..TOTAL)
+            .map(|i| NewChunk {
+                ordinal: i as i64,
+                title: format!("chunk-{i}"),
+                body: if i % 250 == 0 {
+                    format!("alpha benchmark target chunk {i}")
+                } else {
+                    format!("background passage number {i}")
+                },
+            })
+            .collect();
+        let ids = s
+            .replace_source("bench.md", "doc", "bench-sha", &chunks)
+            .expect("insert 10k chunks");
+        assert_eq!(ids.len(), TOTAL);
+
+        // Deterministic pseudo-random embeddings including exact ties and zero vectors.
+        let mut rows: Vec<(i64, Vec<i8>, f32)> = Vec::with_capacity(TOTAL);
+        let mut state: u64 = 0x9E37_79B9_7F4A_7C15;
+        let mut next_f32 = || -> f32 {
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            let bits = ((state >> 40) as u32) as f32 / ((1u32 << 24) as f32);
+            bits * 2.0 - 1.0
+        };
+        let query: Vec<f32> = (0..DIM).map(|_| next_f32()).collect();
+        let tie_vec: Vec<f32> = (0..DIM).map(|_| next_f32()).collect();
+        let (tie_q, tie_scale) = quantize(&tie_vec);
+        for (idx, &id) in ids.iter().enumerate() {
+            if idx == 123 || idx == 456 {
+                // Identical vectors to verify exact stable tie-breaking.
+                rows.push((id, tie_q.clone(), tie_scale));
+            } else if idx == 789 {
+                // Zero vector edge case.
+                rows.push((id, vec![0i8; DIM], 0.0));
+            } else if idx == 999 {
+                // Mismatched dimension row: must be skipped identically.
+                rows.push((id, vec![1i8; DIM / 2], 0.1));
+            } else {
+                let raw: Vec<f32> = (0..DIM).map(|_| next_f32()).collect();
+                let (q, scale) = quantize(&raw);
+                rows.push((id, q, scale));
+            }
+        }
+        s.put_embeddings("bench-model", DIM, &rows)
+            .expect("put 10k embeddings");
+
+        // Brute-force reference: load all rows, dequantize, full sort, take top 50.
+        let t_ref = std::time::Instant::now();
+        let mut ref_scored: Vec<(i64, f32)> = s
+            .embedding_rows(Some("doc"))
+            .expect("embedding_rows")
+            .into_iter()
+            .filter(|(_, _, bytes)| bytes.len() == query.len())
+            .map(|(id, scale, bytes)| {
+                let q: Vec<i8> = bytes.iter().map(|b| *b as i8).collect();
+                (id, cosine(&query, &dequantize(&q, scale)))
+            })
+            .collect();
+        ref_scored.sort_by(|a, b| b.1.total_cmp(&a.1));
+        let ref_dense: Vec<i64> = ref_scored
+            .into_iter()
+            .take(RANKER_DEPTH)
+            .map(|(id, _)| id)
+            .collect();
+        let ref_elapsed = t_ref.elapsed();
+        let ref_keyword = s
+            .fts_chunks("alpha target", Some("doc"), RANKER_DEPTH)
+            .expect("fts");
+        let ref_fused: Vec<i64> = rrf(&[ref_keyword, ref_dense.clone()], RRF_K, FUSED_KEEP)
+            .into_iter()
+            .map(|(id, _)| id)
+            .collect();
+
+        // Streaming top-K path + full fuse.
+        let t0 = std::time::Instant::now();
+        let got_dense = top_dense(&s, &query, Some("doc")).expect("top_dense");
+        let dense_elapsed = t0.elapsed();
+        let got_fused = fuse(&s, "alpha target", &query, Some("doc")).expect("fuse");
+        eprintln!(
+            "10k_benchmark: streaming_top_dense={dense_elapsed:?} bruteforce_ref={ref_elapsed:?}"
+        );
+
+        assert_eq!(got_dense.len(), RANKER_DEPTH);
+        assert_eq!(
+            got_dense, ref_dense,
+            "exact top-50 dense parity over 10k chunks"
+        );
+        assert_eq!(
+            got_fused, ref_fused,
+            "exact fused RRF parity over 10k chunks"
+        );
+        // Generous upper bound that holds even under debug + llvm-cov instrumentation.
+        assert!(
+            dense_elapsed < std::time::Duration::from_secs(5),
+            "10k streaming scan took too long: {dense_elapsed:?}"
         );
     }
 }

@@ -96,8 +96,12 @@ pub fn report(
                 .map(|c| account::registry_note_text(c).to_string()),
         );
         let me = project_key(&scope.current);
-        for (p, bal) in Provider::ALL.into_iter().zip(&balances_seen) {
-            let t = account::account_totals(p, &keys, Some((&me, store)));
+        let cur_budgets = [
+            store.budget_for(Provider::RunPod)?,
+            store.budget_for(Provider::OpenRouter)?,
+        ];
+        let totals = account::account_totals_all(&keys, Some((&me, cur_budgets)));
+        for (t, bal) in totals.iter().zip(&balances_seen) {
             lines.push(t.line(bal));
             warnings.extend(t.warning(bal));
             for n in t.notes() {
@@ -141,8 +145,16 @@ pub fn report_json(
     let mut account = serde_json::Map::new();
     let (keys, registry_notes) = scope.map_or_else(|| (Vec::new(), Vec::new()), Scope::known);
     let me = scope.map(|s| project_key(&s.current));
-    for p in Provider::ALL {
-        let b = store.budget_for(p)?;
+    let cur_budgets = [
+        store.budget_for(Provider::RunPod)?,
+        store.budget_for(Provider::OpenRouter)?,
+    ];
+    let all_totals = match (scope, &me) {
+        (Some(_), Some(me)) => Some(account::account_totals_all(&keys, Some((me, cur_budgets)))),
+        _ => None,
+    };
+    for (idx, p) in Provider::ALL.into_iter().enumerate() {
+        let b = &cur_budgets[idx];
         let bal = balance(p);
         providers.insert(
             p.as_str().into(),
@@ -158,9 +170,9 @@ pub fn report_json(
                 "warning": balances::cap_exceeds_balance(p, b.cap, &bal),
             }),
         );
-        let a = match (scope, &me) {
-            (Some(_), Some(me)) => {
-                let t = account::account_totals(p, &keys, Some((me, store)));
+        let a = match &all_totals {
+            Some(totals) => {
+                let t = &totals[idx];
                 let mut anotes = registry_notes.clone();
                 anotes.extend(t.note_codes());
                 json!({
@@ -174,7 +186,7 @@ pub fn report_json(
                     "notes": anotes,
                 })
             }
-            _ => json!({
+            None => json!({
                 "caps": null, "projects": null, "committed": null, "unspent": null,
                 "balance": bal.known().map_or(Value::Null, num),
                 "balance_note": bal.code(), "warning": null,

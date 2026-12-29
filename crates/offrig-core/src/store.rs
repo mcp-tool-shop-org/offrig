@@ -928,13 +928,22 @@ impl Store {
         Self::open_ro_retry(path).map_err(|(_, e)| e)
     }
 
+    /// As [`Store::open_read_only`], but returns both the privacy-safe [`ReadSkip`] code
+    /// and the full [`Error`] when the store cannot be opened.
+    pub fn open_read_only_classified(path: &Path) -> std::result::Result<Self, (ReadSkip, Error)> {
+        if !path.is_file() {
+            return Err((
+                ReadSkip::NoStore,
+                Error::Refused("no offrig store at that project".into()),
+            ));
+        }
+        Self::open_ro_retry(path)
+    }
+
     /// As [`Store::open_read_only`], but a failure is classified for output that must not
     /// carry text or paths.
     pub fn probe_read_only(path: &Path) -> std::result::Result<Self, ReadSkip> {
-        if !path.is_file() {
-            return Err(ReadSkip::NoStore);
-        }
-        Self::open_ro_retry(path).map_err(|(skip, _)| skip)
+        Self::open_read_only_classified(path).map_err(|(skip, _)| skip)
     }
 
     fn open_ro_retry(path: &Path) -> std::result::Result<Self, (ReadSkip, Error)> {
@@ -1554,6 +1563,20 @@ impl Store {
 
     /// Every stored vector `(chunk id, scale, int8 bytes)`, optionally of one chunk kind.
     pub fn embedding_rows(&self, kind: Option<&str>) -> Result<Vec<(i64, f32, Vec<u8>)>> {
+        let mut out = Vec::new();
+        self.visit_embeddings(kind, |id, scale, bytes| {
+            out.push((id, scale, bytes.to_vec()));
+        })?;
+        Ok(out)
+    }
+
+    /// Stream every stored embedding `(chunk id, scale, int8 bytes)` row-by-row from
+    /// SQLite without loading all BLOBs into memory or allocating a `Vec` per row.
+    pub fn visit_embeddings(
+        &self,
+        kind: Option<&str>,
+        mut visit: impl FnMut(i64, f32, &[u8]),
+    ) -> Result<()> {
         let mut st = self
             .conn
             .prepare(
@@ -1561,12 +1584,17 @@ impl Store {
                  WHERE (?1 IS NULL OR c.kind = ?1)",
             )
             .map_err(db("preparing the vector read"))?;
-        st.query_map(params![kind], |r| {
-            Ok((r.get(0)?, r.get::<_, f64>(1)? as f32, r.get(2)?))
-        })
-        .map_err(db("reading vectors"))?
-        .collect::<rusqlite::Result<Vec<_>>>()
-        .map_err(db("reading vectors"))
+        let mut rows = st.query(params![kind]).map_err(db("reading vectors"))?;
+        while let Some(row) = rows.next().map_err(db("reading vectors"))? {
+            let id: i64 = row.get(0).map_err(db("reading vectors"))?;
+            let scale = row.get::<_, f64>(1).map_err(db("reading vectors"))? as f32;
+            let bytes = row
+                .get_ref(2)
+                .and_then(|v| Ok(v.as_blob()?))
+                .map_err(db("reading vectors"))?;
+            visit(id, scale, bytes);
+        }
+        Ok(())
     }
 
     /// The chunks with these ids, in the order asked; ids that no longer exist are
@@ -4385,6 +4413,12 @@ mod tests {
         assert!(s.unembedded(10).expect("todo").is_empty());
         assert_eq!(s.embedding_rows(Some("doc")).expect("rows").len(), 1);
         assert!(s.embedding_rows(Some("code")).expect("rows").is_empty());
+        let mut visited = Vec::new();
+        s.visit_embeddings(Some("doc"), |id, scale, bytes| {
+            visited.push((id, scale, bytes.to_vec()));
+        })
+        .expect("visit");
+        assert_eq!(visited, vec![(ids[0], 0.01_f32, vec![127u8, 0u8])]);
         let st = s.index_stats().expect("stats");
         assert_eq!(
             (st.model.as_deref(), st.dim, st.embedded),

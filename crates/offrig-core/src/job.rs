@@ -2,7 +2,7 @@
 //! detached on the pod (`setsid nohup`), so it survives this app, the side-car or the
 //! ssh session closing; its log and exit status stay in `/workspace/offrig/jobs/`.
 
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
@@ -314,9 +314,90 @@ pub fn fetch_log(alias: &str, name: &str, local: &Path) -> Result<u64> {
         .map_err(|e| Error::io(format!("reading {}", local.display()), e))
 }
 
-/// The scp arguments for one copy. scp runs in the local file's parent directory and
-/// names it by file name, so a Windows drive letter (`E:`) is never read as a host.
-pub fn scp_args(alias: &str, local_name: &str, remote: &str, upload: bool) -> Vec<String> {
+fn has_windows_drive_prefix(s: &str) -> bool {
+    let b = s.as_bytes();
+    b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && (b[2] == b'\\' || b[2] == b'/')
+}
+
+fn validate_ssh_alias(alias: &str) -> Result<()> {
+    let ok = !alias.is_empty()
+        && !alias.starts_with('-')
+        && !alias
+            .chars()
+            .any(|c| c.is_whitespace() || matches!(c, ':' | '\0' | '\r' | '\n'));
+    if ok {
+        Ok(())
+    } else {
+        Err(Error::Refused(format!(
+            "ssh alias {alias:?} is not safe to pass to scp"
+        )))
+    }
+}
+
+/// Validate a local path operand for `scp` and return the safe operand string.
+///
+/// Rejects empty paths, leading `-` (option injection), `..` segments, control
+/// characters, and remote-host `:` syntax (supporting a legitimate Windows drive
+/// prefix like `C:\...` when `allow_windows_drive` is true). Relative paths are
+/// prefixed with `./` (unless already prefixed) so `scp` never parses them as
+/// flags or `host:path`.
+pub fn validate_scp_local(local: &str, allow_windows_drive: bool) -> Result<String> {
+    if local.is_empty() || local.chars().any(|c| matches!(c, '\0' | '\r' | '\n')) {
+        return Err(Error::Refused(format!(
+            "local path {local:?} is not valid for scp"
+        )));
+    }
+    if local.starts_with('-') {
+        return Err(Error::Refused(format!(
+            "local path {local:?} must not start with '-'"
+        )));
+    }
+    let is_win_drive = allow_windows_drive && has_windows_drive_prefix(local);
+    let rest = if is_win_drive { &local[2..] } else { local };
+    if rest.contains(':') {
+        return Err(Error::Refused(format!(
+            "local path {local:?} must not contain ':'"
+        )));
+    }
+    let mut last_seg = None;
+    for seg in rest.split(['/', '\\']) {
+        if seg == ".." {
+            return Err(Error::Refused(format!(
+                "local path {local:?} must not contain '..'"
+            )));
+        }
+        if !seg.is_empty() {
+            last_seg = Some(seg);
+        }
+    }
+    let Some(file_name) = last_seg.filter(|s| *s != ".") else {
+        return Err(Error::Refused(format!(
+            "local path {local:?} has no file name"
+        )));
+    };
+    if file_name.starts_with('-') {
+        return Err(Error::Refused(format!(
+            "local file name {file_name:?} must not start with '-'"
+        )));
+    }
+    if is_win_drive
+        || local.starts_with('/')
+        || local.starts_with('\\')
+        || local.starts_with("./")
+        || local.starts_with(".\\")
+    {
+        Ok(local.to_string())
+    } else {
+        Ok(format!("./{local}"))
+    }
+}
+
+/// The scp arguments for one copy. Always inserts `--` before path operands, rejects
+/// option- or host-injecting local paths, and prefixes relative local paths with `./`.
+pub fn scp_args(alias: &str, local_name: &str, remote: &str, upload: bool) -> Result<Vec<String>> {
+    validate_ssh_alias(alias)?;
+    let local_arg = validate_scp_local(local_name, cfg!(windows))?;
+    let remote = pod_path(remote)?;
     let mut a = vec![
         "-r".to_string(),
         "-q".to_string(),
@@ -324,19 +405,57 @@ pub fn scp_args(alias: &str, local_name: &str, remote: &str, upload: bool) -> Ve
         "BatchMode=yes".to_string(),
         "-o".to_string(),
         "ConnectTimeout=15".to_string(),
+        "--".to_string(),
     ];
     let pod = format!("{alias}:{remote}");
     if upload {
-        a.push(local_name.to_string());
+        a.push(local_arg);
         a.push(pod);
     } else {
         a.push(pod);
-        a.push(local_name.to_string());
+        a.push(local_arg);
     }
-    a
+    Ok(a)
 }
 
-fn split_local(local: &Path) -> Result<(std::path::PathBuf, String)> {
+/// Verify that a local host path can safely be split and passed to `scp`.
+pub fn validate_local_path(local: &Path) -> Result<()> {
+    let (_, name) = split_local(local)?;
+    let _ = validate_scp_local(&name, false)?;
+    Ok(())
+}
+
+fn split_local(local: &Path) -> Result<(PathBuf, String)> {
+    let mut has_prefix = false;
+    for comp in local.components() {
+        match comp {
+            Component::ParentDir => {
+                return Err(Error::Refused(format!(
+                    "local path {} must not contain '..'",
+                    local.display()
+                )));
+            }
+            Component::Prefix(_) => {
+                has_prefix = true;
+            }
+            Component::Normal(seg) => {
+                let s = seg.to_string_lossy();
+                if s.contains(':') || s.chars().any(|c| matches!(c, '\0' | '\r' | '\n')) {
+                    return Err(Error::Refused(format!(
+                        "local path {} contains an invalid character",
+                        local.display()
+                    )));
+                }
+            }
+            Component::RootDir | Component::CurDir => {}
+        }
+    }
+    if has_prefix && !local.is_absolute() {
+        return Err(Error::Refused(format!(
+            "local path {} must not use a drive-relative prefix",
+            local.display()
+        )));
+    }
     let abs = if local.is_absolute() {
         local.to_path_buf()
     } else {
@@ -349,6 +468,7 @@ fn split_local(local: &Path) -> Result<(std::path::PathBuf, String)> {
         .and_then(|n| n.to_str())
         .ok_or_else(|| Error::Refused(format!("{} has no file name", abs.display())))?
         .to_string();
+    let _ = validate_scp_local(&name, false)?;
     let parent = abs
         .parent()
         .ok_or_else(|| Error::Refused(format!("{} has no parent directory", abs.display())))?
@@ -374,6 +494,7 @@ fn ensure_local_dir(dir: &Path) -> Result<()> {
 fn scp(alias: &str, local: &Path, remote: &str, upload: bool) -> Result<String> {
     let remote = pod_path(remote)?;
     let (dir, name) = split_local(local)?;
+    let args = scp_args(alias, &name, &remote, upload)?;
     if upload && !dir.join(&name).exists() {
         return Err(Error::Refused(format!(
             "{} does not exist",
@@ -399,8 +520,7 @@ fn scp(alias: &str, local: &Path, remote: &str, upload: bool) -> Result<String> 
         }
     }
     let mut cmd = Command::new("scp");
-    cmd.current_dir(&dir)
-        .args(scp_args(alias, &name, &remote, upload));
+    cmd.current_dir(&dir).args(&args);
     let what = if upload { "scp up" } else { "scp down" };
     let out = proc::run_with_timeout(&mut cmd, COPY_TIMEOUT, what)?;
     if out.success() {
@@ -614,17 +734,21 @@ mod tests {
             "prompts.json",
             "/workspace/job/prompts.json",
             true,
-        );
+        )
+        .expect("safe upload args");
         assert_eq!(
-            &up[up.len() - 2..],
-            ["prompts.json", "offrig:/workspace/job/prompts.json"]
+            &up[up.len() - 3..],
+            ["--", "./prompts.json", "offrig:/workspace/job/prompts.json"]
         );
         assert!(up.contains(&"BatchMode=yes".to_string()));
-        let down = scp_args("offrig", "out", "/workspace/job/out", false);
+        let down = scp_args("offrig", "out", "/workspace/job/out", false).expect("safe down args");
         assert_eq!(
-            &down[down.len() - 2..],
-            ["offrig:/workspace/job/out", "out"]
+            &down[down.len() - 3..],
+            ["--", "offrig:/workspace/job/out", "./out"]
         );
+        let already = scp_args("offrig", "./sub/out.bin", "/workspace/job/out.bin", true)
+            .expect("already prefixed");
+        assert_eq!(already[already.len() - 2], "./sub/out.bin");
         // An absolute path on this platform splits into the directory scp runs in and a
         // bare file name, so nothing before the name (a drive letter) reaches scp.
         let base = std::env::temp_dir().join("offrig-job-test");
@@ -637,6 +761,112 @@ mod tests {
             assert_eq!(name, "geometry.json");
             assert_eq!(dir, Path::new("E:/AI/x"));
         }
+    }
+
+    #[test]
+    fn scp_rejects_option_injection_host_syntax_and_traversal_across_platforms() {
+        for bad in [
+            "",
+            ".",
+            "..",
+            "-oProxyCommand=echo",
+            "--foo",
+            "sub/-oProxyCommand=echo",
+            "evilhost:payload",
+            "sub/evilhost:payload",
+            "../escape",
+            "a/../b",
+            "bad\nfile",
+            "bad\0file",
+        ] {
+            let err = scp_args("offrig", bad, "/workspace/job/x", true)
+                .expect_err(&format!("upload must reject {bad:?}"));
+            assert!(matches!(err, Error::Refused(_)), "{bad:?}: {err}");
+            let err = scp_args("offrig", bad, "/workspace/job/x", false)
+                .expect_err(&format!("download must reject {bad:?}"));
+            assert!(matches!(err, Error::Refused(_)), "{bad:?}: {err}");
+        }
+
+        // Bad ssh aliases are also rejected.
+        for bad_alias in ["", "-oProxyCommand=echo", "a b", "host:22", "bad\nalias"] {
+            assert!(matches!(
+                scp_args(bad_alias, "ok.txt", "/workspace/job/x", true),
+                Err(Error::Refused(_))
+            ));
+        }
+
+        // Cross-platform validation check for Windows drive paths vs Unix remote-host syntax.
+        assert_eq!(
+            validate_scp_local(r"C:\proj\data.txt", true).expect("win drive allowed on windows"),
+            r"C:\proj\data.txt"
+        );
+        assert_eq!(
+            validate_scp_local("E:/AI/x/geometry.json", true).expect("win slash drive allowed"),
+            "E:/AI/x/geometry.json"
+        );
+        assert_eq!(
+            validate_scp_local("/tmp/proj/data.txt", false).expect("unix abs allowed"),
+            "/tmp/proj/data.txt"
+        );
+        assert_eq!(
+            validate_scp_local("nested/data.txt", false).expect("rel prefixed"),
+            "./nested/data.txt"
+        );
+        assert!(
+            validate_scp_local(r"C:\proj\data.txt", false).is_err(),
+            "colon in path is host syntax on Unix"
+        );
+        assert!(
+            validate_scp_local("C:relative.txt", true).is_err(),
+            "drive-relative path is rejected on Windows"
+        );
+        assert!(
+            validate_scp_local(r"C:\proj\evil:stream", true).is_err(),
+            "secondary colon is rejected even with Windows drive prefix"
+        );
+        assert!(
+            validate_scp_local(r"C:\proj\-oProxyCommand=echo", true).is_err(),
+            "leading dash in filename is rejected even with Windows drive prefix"
+        );
+        assert!(
+            validate_scp_local(r"C:\proj\..\escape", true).is_err(),
+            "parent traversal is rejected even with Windows drive prefix"
+        );
+
+        // put/get/fetch_log refuse malicious filenames before touching directories or spawning scp.
+        let base = std::env::temp_dir().join(format!("offrig-job-inject-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&base).expect("dir");
+        for marker in [
+            "-oProxyCommand=echo",
+            "--foo",
+            "evilhost:payload",
+            "../escape",
+        ] {
+            let p = base.join("never-made").join(marker);
+            assert!(matches!(put("offrig", &p, "x"), Err(Error::Refused(_))));
+            assert!(matches!(get("offrig", "x", &p), Err(Error::Refused(_))));
+            assert!(matches!(
+                fetch_log("offrig", "train", &p),
+                Err(Error::Refused(_))
+            ));
+            assert!(
+                validate_local_path(&p).is_err(),
+                "{marker:?} must fail validate_local_path"
+            );
+        }
+        assert!(
+            !base.join("never-made").exists(),
+            "no parent directory created for rejected scp target"
+        );
+        #[cfg(windows)]
+        {
+            assert!(matches!(
+                validate_local_path(Path::new("C:relative.txt")),
+                Err(Error::Refused(_))
+            ));
+        }
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     #[test]

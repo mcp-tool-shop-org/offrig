@@ -1596,6 +1596,14 @@ pub struct ExecRequest<'a> {
 /// offrig_exec: start, follow or stop a command on the job pod, or run a short one and
 /// wait for it.
 pub fn job_exec(ctx: &LaneCtx, db: &Path, req: &ExecRequest<'_>) -> Result<Value> {
+    let confined_save_log = match req.save_log {
+        Some(local) => {
+            let confined = offrig_core::fsutil::confine_to_root(&ctx.project, local)?;
+            offrig_core::job::validate_local_path(&confined)?;
+            Some(confined)
+        }
+        None => None,
+    };
     let store = Store::open(db)?;
     let (plan_id, alias, lane) = job_pod(ctx, &store, req.plan_id)?;
     let reply = |v: Value| acted_on(ctx, plan_id, lane.clone(), v);
@@ -1653,7 +1661,7 @@ pub fn job_exec(ctx: &LaneCtx, db: &Path, req: &ExecRequest<'_>) -> Result<Value
             let name = need_name()?;
             let s = offrig_core::job::status(&alias, name, tail_lines)?;
             let mut v = json!({ "name": name, "status": s });
-            if let Some(local) = req.save_log {
+            if let Some(local) = confined_save_log.as_deref() {
                 // The whole log, as the job wrote it (progress bars included), so the
                 // tail above can stay short.
                 let bytes = offrig_core::job::fetch_log(&alias, name, local)?;
@@ -1687,12 +1695,15 @@ pub fn job_copy(
     remote: &str,
     plan_id: Option<i64>,
 ) -> Result<Value> {
+    let confined = offrig_core::fsutil::confine_to_root(&ctx.project, local)?;
+    offrig_core::job::validate_local_path(&confined)?;
+    let _ = offrig_core::job::pod_path(remote)?;
     let store = Store::open(db)?;
     let (plan_id, alias, lane) = job_pod(ctx, &store, plan_id)?;
     let pod_path = if upload {
-        offrig_core::job::put(&alias, local, remote)?
+        offrig_core::job::put(&alias, &confined, remote)?
     } else {
-        offrig_core::job::get(&alias, remote, local)?
+        offrig_core::job::get(&alias, remote, &confined)?
     };
     Ok(acted_on(
         ctx,
@@ -1700,7 +1711,7 @@ pub fn job_copy(
         lane,
         json!({
             "direction": if upload { "up" } else { "down" },
-            "local": local.display().to_string(),
+            "local": confined.display().to_string(),
             "pod": pod_path,
         }),
     ))
@@ -2665,5 +2676,46 @@ mod tests {
             "failed plan re-read after Refused must still fall through to delete pod"
         );
         let _ = handle.join();
+    }
+
+    #[test]
+    fn job_copy_and_job_exec_reject_unconfined_paths_and_scp_injection_before_store_or_runpod() {
+        let f = Fixture::new("confine-ops");
+        let db_path = f.ctx.project.join(".offrig").join("offrig.db");
+        let outside = f.dir.join("outside.txt");
+        std::fs::write(&outside, b"secret").expect("outside");
+
+        for bad in [
+            Path::new("../outside.txt"),
+            outside.as_path(),
+            Path::new("-oProxyCommand=echo"),
+            Path::new("--foo"),
+            Path::new("evilhost:payload"),
+        ] {
+            assert!(matches!(
+                job_copy(&f.ctx, &db_path, true, bad, "in.txt", None),
+                Err(Error::Refused(_))
+            ));
+            assert!(matches!(
+                job_copy(&f.ctx, &db_path, false, bad, "out.txt", None),
+                Err(Error::Refused(_))
+            ));
+            assert!(matches!(
+                job_exec(
+                    &f.ctx,
+                    &db_path,
+                    &ExecRequest {
+                        action: "status",
+                        name: Some("train"),
+                        command: None,
+                        tail_lines: 10,
+                        plan_id: None,
+                        timeout_secs: None,
+                        save_log: Some(bad),
+                    }
+                ),
+                Err(Error::Refused(_))
+            ));
+        }
     }
 }
