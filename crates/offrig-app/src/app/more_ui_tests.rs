@@ -5,7 +5,7 @@ use super::ui_tests::{harness, sent};
 use super::*;
 use crate::worker::tests::Rig;
 use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
 use offrig_core::ollama::TagDetails;
 use offrig_core::zed::DefaultModel;
 use std::sync::mpsc::Receiver;
@@ -184,9 +184,9 @@ fn errors_show_in_a_banner_and_in_the_log_until_dismissed() {
 #[test]
 fn runway_is_shown_for_every_balance() {
     for (balance, shown) in [
-        (1.2, "Runway 1.5 h"),
-        (3.2, "Runway 4.0 h"),
-        (80.0, "Runway 4.2 days"),
+        (1.2, "Runway 1.5 h [CRITICAL]"),
+        (3.2, "Runway 4.0 h [LOW]"),
+        (80.0, "Runway 4.2 days [OK]"),
     ] {
         let (mut h, _cmds) = harness(vec![Update::Account(Account {
             client_balance: balance,
@@ -202,7 +202,7 @@ fn runway_is_shown_for_every_balance() {
         spend_limit: None,
     })]);
     h.run();
-    h.get_by_label("Runway unlimited");
+    h.get_by_label("Runway unlimited [UNLIMITED]");
 }
 
 #[test]
@@ -261,9 +261,14 @@ fn the_gpu_market_lists_priced_offers_and_marks_the_profiles_cards() {
     assert!(h.query_by_label("A40").is_none(), "collapsed until opened");
     h.get_by_label("GPU market").click();
     h.run();
+    h.get_by_label("A100-SXM4-80GB [Active]");
     h.get_by_label("A40");
     h.get_by_label("48 GB");
     h.get_by_label("$0.49");
+    assert!(
+        h.query_by_label("A40 [Active]").is_none(),
+        "only active-profile GPUs carry the [Active] badge"
+    );
     assert!(
         h.query_by_label("RTX A2000").is_none(),
         "an offer with no free GPU is not listed"
@@ -277,18 +282,30 @@ fn auto_stop_accepts_five_minutes_or_more_and_can_be_switched_off() {
     h.get_by_label("Auto-stop").click();
     h.run();
     h.get_by_label("Terminate the pod after 30 minutes with every GPU idle.");
+    h.get_by_label("Enter a whole number of minutes (minimum 5).");
+    h.get_by_label("Set").scroll_to_me();
+    h.run();
 
     h.state_mut().ui.auto_stop_input = "3".into();
     h.run();
     h.get_by_label("Set").click();
     h.run();
     assert!(sent(&cmds).is_empty(), "under five minutes is refused");
+    let err_node = h.get_by_label("Error: Idle timeout must be at least 5 minutes.");
+    assert_eq!(
+        err_node.accesskit_node().live(),
+        egui::accesskit::Live::Assertive
+    );
 
     h.state_mut().ui.auto_stop_input = "45".into();
     h.run();
     h.get_by_label("Set").click();
     h.run();
     assert_eq!(sent(&cmds), [Cmd::SetAutoStop(Some(45))]);
+    assert!(
+        h.query_by_label_contains("Idle timeout must be at least")
+            .is_none()
+    );
 
     h.get_by_label("Off").click();
     h.run();
@@ -425,13 +442,13 @@ fn the_pods_models_can_be_tested_once_the_tunnel_is_open() {
     ]);
     h.run();
     h.get_by_label("podonly:1b  (1.5 GB, 1B Q4_0)");
-    h.get_by_label("Test").click();
+    h.get_by_label("Test podonly:1b").click();
     h.run();
     assert!(sent(&cmds).is_empty(), "the tunnel is closed");
 
     h.state_mut().st.apply(Update::Tunnel(true));
     h.run();
-    h.get_by_label("Test").click();
+    h.get_by_label("Test podonly:1b").click();
     h.run();
     assert_eq!(sent(&cmds), [Cmd::Check("podonly:1b".into())]);
 }
@@ -475,7 +492,11 @@ fn pulls_show_progress_or_their_failure() {
     h.run();
     h.get_by_label_contains("big:70b: 0.5 / 1.0 GB (pulling)");
     h.get_by_label("new:1b: starting");
-    h.get_by_label("bad:1b: disk full");
+    let failed = h.get_by_label("Failed — bad:1b: disk full");
+    assert_eq!(
+        failed.accesskit_node().live(),
+        egui::accesskit::Live::Assertive
+    );
     assert!(h.query_by_label_contains("gone:1b").is_none());
 }
 
@@ -582,13 +603,22 @@ fn escape_closes_the_dialogs() {
 }
 
 #[test]
-fn the_launch_dialog_without_a_config_has_only_a_heading() {
+fn the_launch_dialog_without_a_config_shows_an_explicit_close_button() {
     let (mut app, cmds, _tx) = test_app();
     app.ui.confirm_launch = true;
     let mut h = show(app);
     h.run();
     h.get_by_label("Launch pod?");
+    h.get_by_label("No active profile is selected.");
     assert!(h.query_by_label("Launch").is_none());
+    let close_btn = h.get_by_label("Close");
+    assert!(
+        close_btn.is_focused(),
+        "opening the no-profile modal moves focus to Close"
+    );
+    close_btn.click();
+    h.run();
+    assert!(h.query_by_label("Launch pod?").is_none());
     assert!(sent(&cmds).is_empty());
 }
 
@@ -772,4 +802,383 @@ fn the_eframe_app_draws_the_same_window() {
         );
     h.run();
     h.get_by_label("Profiles");
+}
+
+// --- accessibility, validation, focus, layout, and target sizing ------------------------------
+
+#[test]
+fn parse_auto_stop_minutes_validates_empty_non_numeric_and_minimum() {
+    assert!(
+        parse_auto_stop_minutes("")
+            .expect_err("empty")
+            .contains("at least 5")
+    );
+    assert!(
+        parse_auto_stop_minutes("   ")
+            .expect_err("whitespace")
+            .contains("at least 5")
+    );
+    assert!(
+        parse_auto_stop_minutes("abc")
+            .expect_err("non-numeric")
+            .contains("whole number")
+    );
+    assert!(
+        parse_auto_stop_minutes("-5")
+            .expect_err("negative")
+            .contains("whole number")
+    );
+    assert!(
+        parse_auto_stop_minutes("4")
+            .expect_err("sub-minimum")
+            .contains("at least 5")
+    );
+    assert_eq!(parse_auto_stop_minutes("5"), Ok(5));
+    assert_eq!(parse_auto_stop_minutes(" 45 "), Ok(45));
+}
+
+#[test]
+fn form_inputs_have_programmatic_labels_validation_and_enter_submission() {
+    use egui::accesskit::{Invalid, Live, Role};
+
+    // 1. Auto-stop input: labelled_by, validation errors (empty / non-numeric / < 5), Enter submit.
+    let (mut h, cmds) = harness(vec![]);
+    h.run();
+    h.get_by_label("Auto-stop").click();
+    h.run();
+
+    let auto_stop_input = h.get_by_label("Auto-stop minutes:");
+    assert_eq!(auto_stop_input.accesskit_node().role(), Role::TextInput);
+    assert!(
+        !auto_stop_input
+            .accesskit_node()
+            .data()
+            .described_by()
+            .is_empty(),
+        "auto-stop input is described by its constraint instruction"
+    );
+
+    // Submitting empty via Enter surfaces an assertive validation error and marks input invalid.
+    auto_stop_input.focus();
+    h.run();
+    h.key_press(egui::Key::Enter);
+    h.run();
+    let empty_err = h.get_by_label("Error: Enter an idle timeout of at least 5 minutes.");
+    assert_eq!(empty_err.accesskit_node().live(), Live::Assertive);
+    assert_eq!(
+        h.get_by_label("Auto-stop minutes:")
+            .accesskit_node()
+            .data()
+            .invalid(),
+        Some(Invalid::True)
+    );
+    assert!(sent(&cmds).is_empty());
+
+    // Non-numeric via Enter surfaces a whole-number validation error.
+    let input = h.get_by_label("Auto-stop minutes:");
+    input.focus();
+    input.type_text("abc");
+    h.run();
+    // Typing clears the previous error until re-submitted.
+    assert!(
+        h.query_by_label_contains("Enter an idle timeout").is_none(),
+        "editing clears stale validation errors"
+    );
+    h.key_press(egui::Key::Enter);
+    h.run();
+    h.get_by_label("Error: Enter a whole number of minutes (at least 5).");
+    assert!(sent(&cmds).is_empty());
+
+    // Valid numeric submission via Enter sends SetAutoStop and clears error.
+    h.state_mut().ui.auto_stop_input = "20".into();
+    h.run();
+    h.get_by_label("Auto-stop minutes:").focus();
+    h.run();
+    h.key_press(egui::Key::Enter);
+    h.run();
+    assert_eq!(sent(&cmds), [Cmd::SetAutoStop(Some(20))]);
+    assert!(h.query_by_label_contains("Error:").is_none());
+
+    // 2. Pull model input (labelled_by + Enter submit) and Zed ComboBox (labelled_by).
+    let (mut h, cmds) = harness(vec![Update::Pods(vec![pod_with(serde_json::json!({}))])]);
+    h.run();
+    let pull_input = h.get_by_label("Pull model:");
+    assert_eq!(pull_input.accesskit_node().role(), Role::TextInput);
+    pull_input.focus();
+    pull_input.type_text("qwen3:32b");
+    h.run();
+    h.key_press(egui::Key::Enter);
+    h.run();
+    assert_eq!(sent(&cmds), [Cmd::Pull("qwen3:32b".into())]);
+    assert!(h.state().ui.pull_input.is_empty());
+
+    let zed_combo = h.get_by_label("Default Zed model");
+    assert_eq!(zed_combo.accesskit_node().role(), Role::ComboBox);
+}
+
+#[test]
+fn modals_manage_keyboard_focus_and_restore_trigger_on_close() {
+    // Launch modal: open -> Cancel focused -> Escape -> Launch pod focused again.
+    let (mut h, _cmds) = harness(vec![]);
+    h.run();
+    h.get_by_label("Launch pod").click();
+    h.run();
+    assert!(
+        h.get_by_label("Cancel").is_focused(),
+        "opening Launch modal moves focus to Cancel"
+    );
+    h.key_press(egui::Key::Escape);
+    h.run();
+    assert!(h.query_by_label("Launch pod?").is_none());
+    assert!(
+        h.get_by_label("Launch pod").is_focused(),
+        "closing Launch modal with Escape restores focus to Launch pod"
+    );
+
+    // Clicking Cancel also restores focus to Launch pod.
+    h.get_by_label("Launch pod").click();
+    h.run();
+    h.get_by_label("Cancel").click();
+    h.run();
+    assert!(
+        h.get_by_label("Launch pod").is_focused(),
+        "clicking Cancel restores focus to Launch pod"
+    );
+
+    // Shutdown modal: open -> Cancel focused -> Escape -> Shut down focused again.
+    let (mut h, _cmds) = harness(vec![Update::Pods(vec![pod_with(serde_json::json!({}))])]);
+    h.run();
+    h.get_by_label("Shut down").click();
+    h.run();
+    assert!(
+        h.get_by_label("Cancel").is_focused(),
+        "opening Shut down modal moves focus to Cancel"
+    );
+    h.key_press(egui::Key::Escape);
+    h.run();
+    assert!(h.query_by_label("Shut down the pod?").is_none());
+    assert!(
+        h.get_by_label("Shut down").is_focused(),
+        "closing Shut down modal restores focus to Shut down"
+    );
+}
+
+#[test]
+fn interactive_controls_meet_minimum_target_height_in_light_and_dark_themes() {
+    use crate::theme::MIN_TARGET_HEIGHT;
+
+    for theme in [egui::Theme::Dark, egui::Theme::Light] {
+        let tag = Tag {
+            name: "podonly:1b".into(),
+            size: 1_500_000_000,
+            details: TagDetails {
+                parameter_size: "1B".into(),
+                quantization_level: "Q4_0".into(),
+            },
+            ..Default::default()
+        };
+        let (mut h, _cmds) = harness(vec![
+            Update::Pods(vec![pod_with(serde_json::json!({}))]),
+            Update::PodModels(vec![tag]),
+            Update::Error("transient failure".into()),
+            Update::Busy(Some("Launching the pod".into())),
+        ]);
+        h.ctx.set_theme(theme);
+        h.run_steps(3);
+        h.get_by_label("Auto-stop").click();
+        h.run_steps(3);
+
+        for label in [
+            "Refresh",
+            "Cancel launch",
+            "Dismiss",
+            "Set",
+            "Off",
+            "Open tunnel",
+            "Open /workspace in Zed",
+            "Shut down",
+            "Test podonly:1b",
+            "Pull",
+            "Write Zed provider",
+            "Remove from Zed",
+            "Run checks",
+        ] {
+            let rect = h.get_by_label(label).rect();
+            assert!(
+                rect.height() >= MIN_TARGET_HEIGHT,
+                "{theme:?} control {label:?} height {} < {MIN_TARGET_HEIGHT}",
+                rect.height()
+            );
+        }
+
+        // Modal buttons also meet >= 24 px height.
+        h.get_by_label("Shut down").click();
+        h.run_steps(3);
+        for label in ["Terminate", "Cancel"] {
+            let rect = h.get_by_label(label).rect();
+            assert!(
+                rect.height() >= MIN_TARGET_HEIGHT,
+                "{theme:?} modal control {label:?} height {} < {MIN_TARGET_HEIGHT}",
+                rect.height()
+            );
+        }
+    }
+}
+
+#[test]
+fn non_color_status_distinct_test_buttons_spinner_and_live_regions() {
+    use egui::accesskit::{Live, Role};
+    use egui_kittest::kittest::By;
+
+    let model_a = Tag {
+        name: "alpha:7b".into(),
+        size: 4_000_000_000,
+        details: TagDetails {
+            parameter_size: "7B".into(),
+            quantization_level: "Q4_K_M".into(),
+        },
+        ..Default::default()
+    };
+    let model_b = Tag {
+        name: "beta:70b".into(),
+        size: 40_000_000_000,
+        details: TagDetails {
+            parameter_size: "70B".into(),
+            quantization_level: "Q4_K_M".into(),
+        },
+        ..Default::default()
+    };
+
+    let (mut h, cmds) = harness(vec![
+        Update::Pods(vec![pod_with(serde_json::json!({}))]),
+        Update::Tunnel(true),
+        Update::PodModels(vec![model_a, model_b]),
+        Update::Guard(vec![
+            Check {
+                name: "Local check",
+                ok: true,
+                detail: "ok".into(),
+            },
+            Check {
+                name: "Remote check",
+                ok: false,
+                detail: "bad".into(),
+            },
+        ]),
+        Update::Check(ChatCheck {
+            model: "alpha:7b".into(),
+            reply: "ok".into(),
+            streamed_chunks: 2,
+            tool_call: Some("read_file".into()),
+            seconds: 0.9,
+        }),
+        Update::Error("api down".into()),
+        Update::Watchdog(vec![offrig_core::watchdog::UnguardedPlan {
+            project: "demo".into(),
+            lane: None,
+            plan_id: 9,
+            profile: "medium".into(),
+            pod_id: Some("p9".into()),
+            error: "key missing".into(),
+        }]),
+    ]);
+    h.run();
+
+    // Repeated Test buttons have model-specific accessible names.
+    h.get_by_label("Test alpha:7b").click();
+    h.run();
+    h.get_by_label("Test beta:70b").click();
+    h.run();
+    assert_eq!(
+        sent(&cmds),
+        [Cmd::Check("alpha:7b".into()), Cmd::Check("beta:70b".into())]
+    );
+
+    // Guard check badges have text equivalents instead of bare glyphs.
+    h.get_by_label("Pass");
+    h.get_by_label("Fail");
+
+    // Live regions on async error banner, watchdog alert, and chat check output.
+    assert_eq!(
+        h.get_by_label("Error: api down").accesskit_node().live(),
+        Live::Assertive
+    );
+    assert_eq!(
+        h.get_by_label_contains("Watchdog not guarding: demo plan 9")
+            .accesskit_node()
+            .live(),
+        Live::Assertive
+    );
+    assert_eq!(
+        h.get_by_label_contains("alpha:7b: answered in")
+            .accesskit_node()
+            .live(),
+        Live::Polite
+    );
+
+    // Spinner carries an accessible label and busy status uses Live::Polite.
+    h.state_mut()
+        .st
+        .apply(Update::Busy(Some("Launching the pod".into())));
+    h.run_steps(3);
+    let spinner = h.get(By::new().role(Role::ProgressIndicator));
+    assert_eq!(
+        spinner.accesskit_node().label().as_deref(),
+        Some("In progress: Launching the pod")
+    );
+    assert_eq!(
+        h.get_by_label("Launching the pod").accesskit_node().live(),
+        Live::Polite
+    );
+}
+
+#[test]
+fn narrow_and_short_viewports_wrap_controls_without_clipping_and_scroll_profiles() {
+    let long_err = "RunPod returned 503 Service Unavailable while refreshing pod state across the regional gateway endpoint after automatic backoff retries exhausted";
+    let (mut app, _cmds, _tx) = test_app();
+    app.st.apply(Update::Config(Box::default()));
+    app.st.apply(Update::Account(Account {
+        client_balance: 1.2,
+        current_spend_per_hr: 0.8,
+        spend_limit: None,
+    }));
+    app.st.apply(Update::Offers(
+        1,
+        vec![offer("NVIDIA A100-SXM4-80GB", 80, Some(1.59))],
+    ));
+    app.st.apply(Update::Busy(Some("Launching the pod".into())));
+    app.st.apply(Update::Error(long_err.into()));
+
+    let viewport_w = 640.0;
+    let viewport_h = 560.0;
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(viewport_w, viewport_h))
+        .build_ui_state(|ui, app: &mut App| app.draw(ui), app);
+    h.run_steps(3);
+
+    // Top bar and error banner controls wrap and stay inside the 640 px viewport.
+    for label in ["Refresh", "Cancel launch", "Dismiss"] {
+        let r = h.get_by_label(label).rect();
+        assert!(
+            r.left() >= 0.0 && r.right() <= viewport_w + 1.0,
+            "{label} clipped horizontally at {viewport_w}px: {r:?}"
+        );
+    }
+
+    // Scroll left profiles panel to Auto-stop and expand it; Set & Off stay inside 360 px.
+    let auto_stop = h.get_by_label("Auto-stop");
+    auto_stop.scroll_to_me();
+    h.run_steps(3);
+    h.get_by_label("Auto-stop").click();
+    h.run_steps(3);
+    h.get_by_label("Off").scroll_to_me();
+    h.run_steps(3);
+
+    for label in ["Set", "Off"] {
+        let r = h.get_by_label(label).rect();
+        assert!(
+            r.left() >= 0.0 && r.right() <= 360.0 + 1.0,
+            "left-panel {label} overflowed 360px panel: {r:?}"
+        );
+    }
 }
