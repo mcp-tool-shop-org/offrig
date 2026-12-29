@@ -17,12 +17,105 @@ use offrig_core::runpod::{Account, GpuOffer, Pod};
 use offrig_core::spec;
 use offrig_core::watchdog::UnguardedPlan;
 
+use crate::theme::{self, Palette, destructive_button};
 use crate::worker::{self, Cmd, Outbox, Update, ZedStatus};
 
 const LOG_CAP: usize = 400;
-const OK: Color32 = Color32::from_rgb(80, 200, 120);
-const BAD: Color32 = Color32::from_rgb(230, 90, 80);
-const WARN: Color32 = Color32::from_rgb(230, 180, 60);
+pub const MIN_AUTO_STOP_MINUTES: u32 = 5;
+
+/// Non-color severity tier for remaining account runway.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RunwayTier {
+    Critical,
+    Low,
+    Ok,
+    Unlimited,
+}
+
+impl RunwayTier {
+    pub fn from_hours(runway: Option<f64>) -> Self {
+        match runway {
+            None => Self::Unlimited,
+            Some(h) if h < 2.0 => Self::Critical,
+            Some(h) if h < 8.0 => Self::Low,
+            Some(_) => Self::Ok,
+        }
+    }
+
+    pub const fn badge(self) -> &'static str {
+        match self {
+            Self::Critical => "CRITICAL",
+            Self::Low => "LOW",
+            Self::Ok => "OK",
+            Self::Unlimited => "UNLIMITED",
+        }
+    }
+
+    pub const fn color(self, palette: Palette) -> Color32 {
+        match self {
+            Self::Critical => palette.bad,
+            Self::Low => palette.warn,
+            Self::Ok | Self::Unlimited => palette.ok,
+        }
+    }
+}
+
+/// Validate the auto-stop timeout input field.
+pub fn parse_auto_stop_minutes(raw: &str) -> Result<u32, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err(format!(
+            "Enter an idle timeout of at least {MIN_AUTO_STOP_MINUTES} minutes."
+        ));
+    }
+    match trimmed.parse::<u32>() {
+        Ok(m) if m >= MIN_AUTO_STOP_MINUTES => Ok(m),
+        Ok(_) => Err(format!(
+            "Idle timeout must be at least {MIN_AUTO_STOP_MINUTES} minutes."
+        )),
+        Err(_) => Err(format!(
+            "Enter a whole number of minutes (at least {MIN_AUTO_STOP_MINUTES})."
+        )),
+    }
+}
+
+fn set_accessible_label(resp: &egui::Response, label: impl Into<Box<str>>) {
+    let label = label.into();
+    resp.ctx.accesskit_node_builder(resp.id, |node| {
+        node.set_label(label);
+    });
+}
+
+fn set_accessible_value(resp: &egui::Response, value: impl Into<Box<str>>) {
+    let value = value.into();
+    resp.ctx.accesskit_node_builder(resp.id, |node| {
+        node.set_value(value);
+    });
+}
+
+fn mark_live(resp: &egui::Response, live: egui::accesskit::Live) {
+    resp.ctx.accesskit_node_builder(resp.id, |node| {
+        node.set_live(live);
+    });
+}
+
+fn mark_described_by(resp: &egui::Response, id: egui::Id) {
+    resp.ctx.accesskit_node_builder(resp.id, |node| {
+        node.push_described_by(id.accesskit_id());
+    });
+}
+
+fn mark_invalid(ctx: &egui::Context, id: egui::Id) {
+    ctx.accesskit_node_builder(id, |node| {
+        node.set_invalid(egui::accesskit::Invalid::True);
+    });
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ActiveModal {
+    Launch,
+    Shutdown,
+}
 
 #[derive(Default)]
 pub struct State {
@@ -155,6 +248,10 @@ struct Ui {
     confirm_close: bool,
     allow_close: bool,
     auto_stop_input: String,
+    auto_stop_error: Option<String>,
+    active_modal: Option<ActiveModal>,
+    modal_return_focus: Option<egui::Id>,
+    pending_focus_restore: Option<egui::Id>,
 }
 
 pub struct App {
@@ -198,8 +295,20 @@ impl App {
     pub fn draw(&mut self, root: &mut egui::Ui) {
         self.drain();
         let ctx = root.ctx().clone();
+        ctx.all_styles_mut(theme::configure_style);
+        theme::configure_style(root.style_mut());
         ctx.request_repaint_after(Duration::from_secs(1));
         self.handle_close(&ctx);
+        if self.active_modal().is_none()
+            && let Some(return_id) = self.ui.pending_focus_restore
+        {
+            if ctx.memory(|m| m.top_modal_layer()).is_none() {
+                ctx.memory_mut(|m| m.request_focus(return_id));
+                self.ui.pending_focus_restore = None;
+            } else {
+                ctx.request_repaint();
+            }
+        }
         egui::Panel::top("top").show(root, |ui| self.top_bar(ui));
         egui::Panel::bottom("log")
             .resizable(true)
@@ -208,11 +317,27 @@ impl App {
         egui::Panel::left("profiles")
             .resizable(true)
             .default_size(360.0)
-            .show(root, |ui| self.profiles_panel(ui));
+            .show(root, |ui| {
+                egui::ScrollArea::vertical()
+                    .id_salt("profiles_scroll")
+                    .auto_shrink([false, false])
+                    .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible)
+                    .show(ui, |ui| self.profiles_panel(ui));
+            });
         egui::CentralPanel::default().show(root, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| self.pod_panel(ui));
         });
         self.modals(&ctx);
+    }
+
+    fn active_modal(&self) -> Option<ActiveModal> {
+        if self.ui.confirm_launch {
+            Some(ActiveModal::Launch)
+        } else if self.ui.confirm_shutdown || self.ui.confirm_close {
+            Some(ActiveModal::Shutdown)
+        } else {
+            None
+        }
     }
 
     fn handle_close(&mut self, ctx: &egui::Context) {
@@ -221,12 +346,14 @@ impl App {
             && !self.ui.allow_close
         {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.ui.modal_return_focus = ctx.memory(|m| m.focused());
             self.ui.confirm_close = true;
         }
     }
 
     fn top_bar(&mut self, ui: &mut egui::Ui) {
-        ui.horizontal(|ui| {
+        let palette = Palette::for_ui(ui);
+        ui.horizontal_wrapped(|ui| {
             ui.heading("offrig");
             ui.separator();
             match &self.st.account {
@@ -234,12 +361,11 @@ impl App {
                     ui.label(format!("Balance {}", money(a.client_balance)));
                     ui.label(format!("Spending {}/hr", money(a.current_spend_per_hr)));
                     let runway = a.runway_hours(0.0);
-                    let color = match runway {
-                        Some(h) if h < 2.0 => BAD,
-                        Some(h) if h < 8.0 => WARN,
-                        _ => OK,
-                    };
-                    ui.label(RichText::new(format!("Runway {}", hours(runway))).color(color));
+                    let tier = RunwayTier::from_hours(runway);
+                    ui.label(
+                        RichText::new(format!("Runway {} [{}]", hours(runway), tier.badge()))
+                            .color(tier.color(palette)),
+                    );
                 }
                 None => {
                     ui.label("Reading the account…");
@@ -247,39 +373,43 @@ impl App {
             }
             if let Some(b) = self.st.busy.clone() {
                 ui.separator();
-                ui.spinner();
-                ui.label(&b);
+                let spinner = ui.spinner();
+                let busy_label = ui.label(&b);
+                let spinner = spinner.labelled_by(busy_label.id);
+                set_accessible_label(&spinner, format!("In progress: {b}"));
+                mark_live(&busy_label, egui::accesskit::Live::Polite);
                 // Only a launch can be waiting for GPUs; nothing is rented yet then.
                 if b.starts_with("Launching") && ui.button("Cancel launch").clicked() {
                     self.cancel.store(true, Ordering::SeqCst);
                 }
             }
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button("Refresh").clicked() {
-                    self.send(Cmd::Refresh);
-                }
-            });
+            if ui.button("Refresh").clicked() {
+                self.send(Cmd::Refresh);
+            }
         });
         if let Some(e) = self.st.error.clone() {
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(format!("Error: {e}")).color(BAD));
-                if ui.small_button("Dismiss").clicked() {
+            ui.horizontal_wrapped(|ui| {
+                let err_resp = ui.label(RichText::new(format!("Error: {e}")).color(palette.bad));
+                mark_live(&err_resp, egui::accesskit::Live::Assertive);
+                if ui.button("Dismiss").clicked() {
                     self.st.error = None;
                 }
             });
         }
         for w in &self.st.watchdog {
-            ui.label(
+            let alert_resp = ui.label(
                 RichText::new(format!(
                     "Watchdog not guarding: {} plan {} ({}) — {}",
                     w.project, w.plan_id, w.profile, w.error
                 ))
-                .color(BAD),
+                .color(palette.bad),
             );
+            mark_live(&alert_resp, egui::accesskit::Live::Assertive);
         }
     }
 
     fn log_panel(&mut self, ui: &mut egui::Ui) {
+        let palette = Palette::for_ui(ui);
         ui.label(RichText::new("Activity").strong());
         egui::ScrollArea::vertical()
             .stick_to_bottom(true)
@@ -287,7 +417,7 @@ impl App {
             .show(ui, |ui| {
                 for line in &self.st.log {
                     let color = if line.starts_with("error:") {
-                        BAD
+                        palette.bad
                     } else {
                         ui.visuals().text_color()
                     };
@@ -297,6 +427,7 @@ impl App {
     }
 
     fn profiles_panel(&mut self, ui: &mut egui::Ui) {
+        let palette = Palette::for_ui(ui);
         ui.heading("Profiles");
         let Some(cfg) = self.st.cfg.clone() else {
             ui.label("Loading…");
@@ -368,7 +499,8 @@ impl App {
                 let fit = fits(&p, o);
                 ui.label(
                     RichText::new(format!(
-                        "{} GB VRAM: {}",
+                        "[{}] {} GB VRAM: {}",
+                        if fit { "OK" } else { "WARN" },
                         o.total_vram_gb(),
                         if fit {
                             "the largest model fits"
@@ -376,7 +508,7 @@ impl App {
                             "the largest model may not fit"
                         }
                     ))
-                    .color(if fit { OK } else { WARN }),
+                    .color(if fit { palette.ok } else { palette.warn }),
                 );
                 ui.label(format!(
                     "Runway with this pod: {}",
@@ -386,10 +518,10 @@ impl App {
             None => {
                 ui.label(
                     RichText::new(format!(
-                        "No listed GPU has {} free right now; RunPod may refuse the pod.",
+                        "Warning: No listed GPU has {} free right now; RunPod may refuse the pod.",
                         p.gpu_count
                     ))
-                    .color(WARN),
+                    .color(palette.warn),
                 );
             }
         }
@@ -402,15 +534,14 @@ impl App {
                 .error
                 .as_deref()
                 .is_some_and(|e| e.contains("missing API key"));
-        if ui
-            .add_enabled(
-                can_launch,
-                egui::Button::new(RichText::new("Launch pod").strong()),
-            )
-            .clicked()
-        {
+        let launch_btn = ui.add_enabled(
+            can_launch,
+            egui::Button::new(RichText::new("Launch pod").strong()),
+        );
+        if launch_btn.clicked() {
             self.ui.confirm_launch = true;
             self.ui.launch_override = false;
+            self.ui.modal_return_focus = Some(launch_btn.id);
         }
         ui.separator();
         ui.collapsing("GPU market", |ui| {
@@ -422,8 +553,13 @@ impl App {
                     ui.end_row();
                     for o in offers.iter().filter(|o| o.price_per_hr.is_some()) {
                         let listed = p.gpu_type_ids.contains(&o.id);
-                        let name = RichText::new(o.id.trim_start_matches("NVIDIA "));
-                        ui.label(if listed { name.strong() } else { name });
+                        let short_name = o.id.trim_start_matches("NVIDIA ");
+                        let name = if listed {
+                            RichText::new(format!("{short_name} [Active]")).strong()
+                        } else {
+                            RichText::new(short_name)
+                        };
+                        ui.label(name);
                         ui.label(format!("{} GB", o.total_vram_gb()));
                         ui.label(o.price_per_hr.map(money).unwrap_or_default());
                         ui.end_row();
@@ -437,23 +573,60 @@ impl App {
                 Some(m) => format!("Terminate the pod after {m} minutes with every GPU idle."),
                 None => "Off: the pod runs until you shut it down.".into(),
             });
-            ui.horizontal(|ui| {
-                ui.label("Minutes:");
-                ui.text_edit_singleline(&mut self.ui.auto_stop_input);
-                if ui.button("Set").clicked()
-                    && let Ok(m) = self.ui.auto_stop_input.trim().parse::<u32>()
-                    && m >= 5
-                {
-                    self.send(Cmd::SetAutoStop(Some(m)));
+            let hint_resp = ui.label(
+                RichText::new(format!(
+                    "Enter a whole number of minutes (minimum {MIN_AUTO_STOP_MINUTES})."
+                ))
+                .color(palette.secondary),
+            );
+            let mut edit_id = None;
+            ui.horizontal_wrapped(|ui| {
+                let label_resp = ui.label("Auto-stop minutes:");
+                let edit = ui
+                    .add(
+                        egui::TextEdit::singleline(&mut self.ui.auto_stop_input)
+                            .desired_width(88.0)
+                            .hint_text("e.g. 30"),
+                    )
+                    .labelled_by(label_resp.id);
+                mark_described_by(&edit, hint_resp.id);
+                edit_id = Some(edit.id);
+                if edit.changed() {
+                    self.ui.auto_stop_error = None;
+                }
+                let enter_submit =
+                    edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                if ui.button("Set").clicked() || enter_submit {
+                    match parse_auto_stop_minutes(&self.ui.auto_stop_input) {
+                        Ok(m) => {
+                            self.ui.auto_stop_error = None;
+                            self.send(Cmd::SetAutoStop(Some(m)));
+                        }
+                        Err(msg) => {
+                            self.ui.auto_stop_error = Some(msg);
+                        }
+                    }
                 }
                 if ui.button("Off").clicked() {
+                    self.ui.auto_stop_error = None;
                     self.send(Cmd::SetAutoStop(None));
                 }
             });
+            if let Some(err) = self.ui.auto_stop_error.clone() {
+                let err_resp = ui.label(RichText::new(format!("Error: {err}")).color(palette.bad));
+                mark_live(&err_resp, egui::accesskit::Live::Assertive);
+                if let Some(id) = edit_id {
+                    ui.ctx().accesskit_node_builder(id, |node| {
+                        node.push_described_by(err_resp.id.accesskit_id());
+                    });
+                    mark_invalid(ui.ctx(), id);
+                }
+            }
         });
     }
 
     fn pod_panel(&mut self, ui: &mut egui::Ui) {
+        let palette = Palette::for_ui(ui);
         let Some(pod) = self.st.current_pod().cloned() else {
             ui.heading("No pod running");
             ui.label("Pick a profile and launch it. Models then run on RunPod, and Zed reaches them only through offrig's tunnel.");
@@ -466,7 +639,8 @@ impl App {
             if !others.is_empty() {
                 ui.separator();
                 ui.label(
-                    RichText::new("Other pods on the account (offrig leaves these alone)").weak(),
+                    RichText::new("Other pods on the account (offrig leaves these alone)")
+                        .color(palette.secondary),
                 );
                 for p in others {
                     ui.label(format!(
@@ -510,9 +684,9 @@ impl App {
             ui.label("Tunnel");
             let port = self.st.cfg.as_ref().map_or(0, |c| c.tunnel_port);
             ui.label(if self.st.tunnel {
-                RichText::new(format!("open on 127.0.0.1:{port}")).color(OK)
+                RichText::new(format!("open on 127.0.0.1:{port}")).color(palette.ok)
             } else {
-                RichText::new("closed: Zed's pod models are unreachable").color(WARN)
+                RichText::new("closed: Zed's pod models are unreachable").color(palette.warn)
             });
             ui.end_row();
             if !self.st.gpus.is_empty() {
@@ -546,7 +720,7 @@ impl App {
                 ui.end_row();
             }
         });
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             let busy = self.st.busy.is_some();
             if self.st.tunnel {
                 if ui.button("Close tunnel").clicked() {
@@ -561,18 +735,20 @@ impl App {
             if ui.button("Open /workspace in Zed").clicked() {
                 self.send(Cmd::OpenZedRemote);
             }
-            if ui.button(RichText::new("Shut down").color(BAD)).clicked() {
+            let shutdown_btn = ui.add(destructive_button("Shut down", palette));
+            if shutdown_btn.clicked() {
                 self.ui.confirm_shutdown = true;
+                self.ui.modal_return_focus = Some(shutdown_btn.id);
             }
         });
 
         ui.separator();
         ui.heading("Models on the pod");
         if self.st.pod_models.is_empty() {
-            ui.label(RichText::new("Open the tunnel to list them.").weak());
+            ui.label(RichText::new("Open the tunnel to list them.").color(palette.secondary));
         }
         for m in self.st.pod_models.clone() {
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label(format!(
                     "{}  ({:.1} GB, {} {})",
                     m.name,
@@ -580,13 +756,12 @@ impl App {
                     m.details.parameter_size,
                     m.details.quantization_level
                 ));
-                if ui
-                    .add_enabled(
-                        self.st.busy.is_none() && self.st.tunnel,
-                        egui::Button::new("Test"),
-                    )
-                    .clicked()
-                {
+                let test_btn = ui.add_enabled(
+                    self.st.busy.is_none() && self.st.tunnel,
+                    egui::Button::new("Test"),
+                );
+                set_accessible_label(&test_btn, format!("Test {}", m.name));
+                if test_btn.clicked() {
                     self.send(Cmd::Check(m.name.clone()));
                 }
             });
@@ -609,30 +784,35 @@ impl App {
                     ui.label(format!("{model}: {status}"));
                 }
                 PullState::Failed(e) => {
-                    ui.label(RichText::new(format!("{model}: {e}")).color(BAD));
+                    let fail_resp = ui
+                        .label(RichText::new(format!("Failed — {model}: {e}")).color(palette.bad));
+                    mark_live(&fail_resp, egui::accesskit::Live::Assertive);
                 }
                 PullState::NotStarted | PullState::Done => {}
             }
         }
-        ui.horizontal(|ui| {
-            ui.label("Pull:");
-            ui.add(
-                egui::TextEdit::singleline(&mut self.ui.pull_input).hint_text("e.g. gpt-oss:120b"),
-            );
-            let name = self.ui.pull_input.trim().to_string();
-            if ui
-                .add_enabled(
-                    !name.is_empty() && self.st.busy.is_none(),
-                    egui::Button::new("Pull"),
+        ui.horizontal_wrapped(|ui| {
+            let pull_label = ui.label("Pull model:");
+            let pull_edit = ui
+                .add(
+                    egui::TextEdit::singleline(&mut self.ui.pull_input)
+                        .hint_text("e.g. gpt-oss:120b"),
                 )
-                .clicked()
-            {
+                .labelled_by(pull_label.id);
+            let name = self.ui.pull_input.trim().to_string();
+            let can_pull = !name.is_empty() && self.st.busy.is_none();
+            let enter_submit =
+                pull_edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            let clicked = ui
+                .add_enabled(can_pull, egui::Button::new("Pull"))
+                .clicked();
+            if can_pull && (clicked || enter_submit) {
                 self.send(Cmd::Pull(name));
                 self.ui.pull_input.clear();
             }
         });
         if let Some(c) = &self.st.check {
-            ui.label(
+            let check_resp = ui.label(
                 RichText::new(format!(
                     "{}: answered in {:.1}s over {} streamed chunks; tool call: {}",
                     c.model,
@@ -640,8 +820,13 @@ impl App {
                     c.streamed_chunks,
                     c.tool_call.as_deref().unwrap_or("none")
                 ))
-                .color(if c.tool_call.is_some() { OK } else { WARN }),
+                .color(if c.tool_call.is_some() {
+                    palette.ok
+                } else {
+                    palette.warn
+                }),
             );
+            mark_live(&check_resp, egui::accesskit::Live::Polite);
         }
 
         ui.separator();
@@ -652,7 +837,10 @@ impl App {
             .as_ref()
             .map_or("offrig".into(), |c| c.zed_provider.clone());
         if self.st.zed.provider_models.is_empty() {
-            ui.label(RichText::new("offrig's provider is not in Zed's settings yet.").color(WARN));
+            ui.label(
+                RichText::new("offrig's provider is not in Zed's settings yet.")
+                    .color(palette.warn),
+            );
         } else {
             ui.label(format!(
                 "Provider \"{provider}\" offers: {}",
@@ -664,18 +852,21 @@ impl App {
             None => "Zed has no default agent model set.".into(),
         });
         if !self.st.zed.key_env {
-            ui.label(RichText::new(format!(
-                "{} is not set yet; offrig sets it when it writes the provider. Restart Zed once afterwards.",
-                offrig_core::zed::api_key_env_name(&provider)
-            )).color(WARN));
+            ui.label(
+                RichText::new(format!(
+                    "{} is not set yet; offrig sets it when it writes the provider. Restart Zed once afterwards.",
+                    offrig_core::zed::api_key_env_name(&provider)
+                ))
+                .color(palette.warn),
+            );
         }
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             let names: Vec<String> = self
                 .st
                 .active_profile()
                 .map(|p| p.models.iter().map(|m| m.name.clone()).collect())
                 .unwrap_or_default();
-            egui::ComboBox::from_id_salt("default_model")
+            egui::ComboBox::new("default_model", "Default Zed model")
                 .selected_text(
                     self.ui
                         .default_model
@@ -705,7 +896,7 @@ impl App {
         });
 
         ui.separator();
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.heading("Never on this GPU");
             if ui
                 .add_enabled(self.st.busy.is_none(), egui::Button::new("Run checks"))
@@ -715,50 +906,83 @@ impl App {
             }
         });
         if self.st.guard.is_empty() {
-            ui.label(RichText::new("Not run yet.").weak());
+            ui.label(RichText::new("Not run yet.").color(palette.secondary));
         }
         for c in &self.st.guard {
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(if c.ok { "✔" } else { "✖" }).color(if c.ok {
-                    OK
+            ui.horizontal_wrapped(|ui| {
+                let (badge_text, a11y_text, color) = if c.ok {
+                    ("✔ Pass", "Pass", palette.ok)
                 } else {
-                    BAD
-                }));
+                    ("✖ Fail", "Fail", palette.bad)
+                };
+                let badge = ui.label(RichText::new(badge_text).color(color).strong());
+                set_accessible_value(&badge, a11y_text);
                 ui.label(RichText::new(c.name).strong());
-                ui.label(RichText::new(&c.detail).weak());
+                ui.label(RichText::new(&c.detail).color(palette.secondary));
             });
         }
     }
 
     fn modals(&mut self, ctx: &egui::Context) {
+        let opening = self.active_modal();
+        let just_opened = opening.is_some() && self.ui.active_modal != opening;
+
         if self.ui.confirm_launch {
             let p = self.st.active_profile().cloned();
             let offer = p.as_ref().and_then(|p| self.st.best_offer(p)).cloned();
             let r = egui::Modal::new(egui::Id::new("confirm_launch")).show(ctx, |ui| {
+                let palette = Palette::for_ui(ui);
                 ui.heading("Launch pod?");
-                let Some(p) = p else { return };
+                let Some(p) = p else {
+                    ui.label("No active profile is selected.");
+                    let close_btn = ui.button("Close");
+                    if just_opened {
+                        close_btn.request_focus();
+                    }
+                    if close_btn.clicked() {
+                        self.ui.confirm_launch = false;
+                    }
+                    return;
+                };
                 let price = offer.as_ref().and_then(|o| o.price_per_hr).unwrap_or(0.0);
                 let runway = self.st.runway_with(price);
                 ui.label(format!(
                     "{}: {} × {} at about {}/hr.",
                     p.name,
                     p.gpu_count,
-                    offer.as_ref().map_or("first free listed GPU", |o| o.id.as_str()),
+                    offer
+                        .as_ref()
+                        .map_or("first free listed GPU", |o| o.id.as_str()),
                     money(price)
                 ));
-                ui.label(format!("Downloads about {:.0} GB of models on the pod.", p.total_model_gb()));
+                ui.label(format!(
+                    "Downloads about {:.0} GB of models on the pod.",
+                    p.total_model_gb()
+                ));
                 ui.label(format!("Runway with this pod: {}.", hours(runway)));
                 let low = runway.is_some_and(|h| h < 1.0);
                 if low {
-                    ui.label(RichText::new("Under an hour of runway. At zero RunPod stops every pod on the account, including ones offrig does not manage.").color(BAD));
+                    ui.label(
+                        RichText::new(
+                            "Warning: Under an hour of runway. At zero RunPod stops every pod on the account, including ones offrig does not manage.",
+                        )
+                        .color(palette.bad),
+                    );
                     ui.checkbox(&mut self.ui.launch_override, "Launch anyway");
                 }
-                ui.horizontal(|ui| {
-                    if ui.add_enabled(!low || self.ui.launch_override, egui::Button::new("Launch")).clicked() {
+                ui.horizontal_wrapped(|ui| {
+                    if ui
+                        .add_enabled(!low || self.ui.launch_override, egui::Button::new("Launch"))
+                        .clicked()
+                    {
                         self.send(Cmd::Launch);
                         self.ui.confirm_launch = false;
                     }
-                    if ui.button("Cancel").clicked() {
+                    let cancel_btn = ui.button("Cancel");
+                    if just_opened {
+                        cancel_btn.request_focus();
+                    }
+                    if cancel_btn.clicked() {
                         self.ui.confirm_launch = false;
                     }
                 });
@@ -771,12 +995,18 @@ impl App {
             let closing = self.ui.confirm_close;
             let pod = self.st.current_pod().cloned();
             let r = egui::Modal::new(egui::Id::new("confirm_shutdown")).show(ctx, |ui| {
+                let palette = Palette::for_ui(ui);
                 let Some(pod) = pod else {
                     ui.label("The pod is already gone.");
-                    if ui.button("OK").clicked() {
+                    let ok_btn = ui.button("OK");
+                    if just_opened {
+                        ok_btn.request_focus();
+                    }
+                    if ok_btn.clicked() {
                         self.ui.confirm_shutdown = false;
                         if closing {
                             self.ui.allow_close = true;
+                            self.ui.confirm_close = false;
                             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                         }
                     }
@@ -797,8 +1027,8 @@ impl App {
                 } else {
                     "Terminating deletes the pod disk and the models pulled onto it."
                 });
-                ui.horizontal(|ui| {
-                    if ui.button(RichText::new("Terminate").color(BAD)).clicked() {
+                ui.horizontal_wrapped(|ui| {
+                    if ui.add(destructive_button("Terminate", palette)).clicked() {
                         // Close the tunnel on purpose first, so the supervisor does
                         // not try to reopen it to a pod that is going away.
                         self.send(Cmd::CloseTunnel);
@@ -815,7 +1045,11 @@ impl App {
                         self.ui.confirm_close = false;
                         ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                     }
-                    if ui.button("Cancel").clicked() {
+                    let cancel_btn = ui.button("Cancel");
+                    if just_opened {
+                        cancel_btn.request_focus();
+                    }
+                    if cancel_btn.clicked() {
                         self.ui.confirm_shutdown = false;
                         self.ui.confirm_close = false;
                     }
@@ -826,6 +1060,16 @@ impl App {
                 self.ui.confirm_close = false;
             }
         }
+
+        let still_open = self.active_modal();
+        if self.ui.active_modal.is_some()
+            && still_open.is_none()
+            && let Some(return_id) = self.ui.modal_return_focus.take()
+        {
+            self.ui.pending_focus_restore = Some(return_id);
+            ctx.request_repaint();
+        }
+        self.ui.active_modal = still_open;
     }
 }
 
