@@ -8870,15 +8870,15 @@
           "path": ".polyglot-pins.json"
         },
         {
-          "hash": "45903e6753f19d13499c18ba2b680c667d1dacfd0386f86c69be0ca814b743e9",
+          "hash": "7cf014fa8779442ac8c314f0256a30cd38ddc8b16b99c200e5d17c430f73c8aa",
           "path": "CHANGELOG.md"
         },
         {
-          "hash": "4144ceaa6e48bbae993167f45a8eae3067295b732c9d7a78c9b35778444b0033",
+          "hash": "b74ef1cfeb96910605b22f20044b3e10778eeef48feaf74e00e8b1fc0455975a",
           "path": "Cargo.lock"
         },
         {
-          "hash": "51b30835fa6b53e4cceb974b8dce3f42e29a626b8524a2d015b28e77b55953a8",
+          "hash": "04429a5c1c2a1eaeabe30076f76e4747b35131137732380de523166e47df7869",
           "path": "Cargo.toml"
         },
         {
@@ -8906,7 +8906,7 @@
           "path": "README.ja.md"
         },
         {
-          "hash": "a792aab7bc27eb452e7b15ecb80f59c2f9407203f8b6351a38228d2b9c88c559",
+          "hash": "b7fc37efe466af30fc785d0bf576858bbc475397c43075338805c839b134d6cd",
           "path": "README.md"
         },
         {
@@ -10664,8 +10664,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "5c9b12ad4e8f426b4cd6161b4e844accaa2f20e1",
-    "tracked": 178
+    "commit": "5f5735f63976b7616aa7d50658ff9c0359a2124c",
+    "tracked": 180
   },
   "landings": [
     {
@@ -10966,6 +10966,17 @@
     {
       "readers": [
         {
+          "by": "site/scripts/verify-a11y.mjs",
+          "call": "readFileSync",
+          "confidence": "ast"
+        }
+      ],
+      "target": "site",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
           "by": "site/astro.config.mjs",
           "call": "content-collection",
           "confidence": "ast"
@@ -11014,8 +11025,8 @@
       "manifest": "site/package.json",
       "name": "@mcptoolshop/site-theme",
       "purl": "pkg:npm/%40mcptoolshop/site-theme",
-      "range": "^2.2.0",
-      "version": "2.2.0",
+      "range": "^2.4.1",
+      "version": "2.4.1",
       "versionFrom": "site/package-lock.json"
     },
     {
@@ -11064,7 +11075,7 @@
       "path": "scripts/verify.sh"
     },
     {
-      "hash": "219daa62450d0763b25fc3d5f4aab12376488245015d1e06a9995c0d999631ed",
+      "hash": "9b245ca2bd77392bd7d4d4b7339808b0aa1730c647404f0d7d6fb81f6defd379",
       "importNames": [
         {
           "form": "import",
@@ -11120,11 +11131,11 @@
       "path": "site/astro.config.mjs"
     },
     {
-      "hash": "829029959d1e8228643b7c9b288338a407e4ec0e008730139e30686b24cb618a",
+      "hash": "8a8d3bedfd4a5fde3a9e2786e2245528cd3437437c3084c8c40392ef6f63f44d",
       "path": "site/package-lock.json"
     },
     {
-      "hash": "9c39e620ebae2c5718ecd8c6188bd3451409a614ec8f5308dc15d5fd886e5b91",
+      "hash": "2393a76fb88dd21fa341cecc162014d069f76e287f869661886731fca9b5f536",
       "path": "site/package.json"
     },
     {
@@ -11132,8 +11143,16 @@
       "path": "site/public/favicon.svg"
     },
     {
+      "hash": "c0900fc5d97ee5ff4947684cb78f292bee3454937f0385bbae246c95b88549c1",
+      "path": "site/scripts/verify-a11y.mjs"
+    },
+    {
       "hash": "516647c83637a88c2dbee53fc59e51f5e4b11a94089e5d6cfea1758a01a66e28",
       "path": "site/src/assets/logo.png"
+    },
+    {
+      "hash": "63bd595e8e774db75c7ca4f3c314e2d29133316a3639942d68b6c0c7d31266b3",
+      "path": "site/src/components/Hero.astro"
     },
     {
       "constantOnly": true,
@@ -11205,7 +11224,7 @@
       "path": "site/src/content/docs/handbook/usage.md"
     },
     {
-      "hash": "4fb84a646c4d833c33f4058e1ed1775849e855c65e5adb7e45d2a633674bd603",
+      "hash": "931f5aa5979b09ba112da94eedd34e5b247d847e90203e2bcf9a3a634313d9c3",
       "importNames": [
         {
           "form": "import",
@@ -11217,18 +11236,6 @@
           ],
           "purl": "pkg:npm/%40mcptoolshop/site-theme",
           "specifier": "@mcptoolshop/site-theme/components/BaseLayout.astro",
-          "typeOnly": false
-        },
-        {
-          "form": "import",
-          "line": 4,
-          "names": [
-            {
-              "name": "default"
-            }
-          ],
-          "purl": "pkg:npm/%40mcptoolshop/site-theme",
-          "specifier": "@mcptoolshop/site-theme/components/Hero.astro",
           "typeOnly": false
         },
         {
@@ -11294,9 +11301,11 @@
       ],
       "importOrder": [
         "site/src/styles/global.css",
+        "site/src/components/Hero.astro",
         "site/src/site-config.ts"
       ],
       "importsFiles": [
+        "site/src/components/Hero.astro",
         "site/src/site-config.ts",
         "site/src/styles/global.css"
       ],
@@ -11310,7 +11319,7 @@
     },
     {
       "constantOnly": true,
-      "hash": "9dc6c91c93b29fd94b1a2a039da581a46b207e2193280f5bd4e52aae109e3324",
+      "hash": "d1b4f5f68bbb48df8e846215c77fa306d9ad2d9a56200b379043deaba1daf9aa",
       "importNames": [
         {
           "form": "import",
@@ -11335,11 +11344,11 @@
       "path": "site/src/site-config.ts"
     },
     {
-      "hash": "29ee8df91833e694bdba973126b34a6177de4cf01dab6d9ef7d3126e8e2b67fb",
+      "hash": "2cc91ab258e8c0bd704fece470119c7f48144c7736a66173eed5686f1db5ad84",
       "path": "site/src/styles/global.css"
     },
     {
-      "hash": "b17173f07c0db8b532533b5de48035355a12d9582f0918d75b12214b07d53a17",
+      "hash": "25a209a2f13c72848769085c272c9ed3c1cacbf3f9975c402d54a498dfbb3e1c",
       "path": "site/src/styles/starlight-custom.css"
     },
     {

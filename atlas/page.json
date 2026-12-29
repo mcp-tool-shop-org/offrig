@@ -51,9 +51,9 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 0,
+      "added": 2,
       "assigned": 0,
-      "changed": 1,
+      "changed": 11,
       "moved": 0,
       "parts": 1,
       "removed": 0,
@@ -61,16 +61,38 @@
     },
     "items": [
       {
+        "kind": "landing",
+        "sentence": "site/ is now read by site/scripts/verify-a11y.mjs.",
+        "subjects": [
+          "site/",
+          "site/scripts/verify-a11y.mjs"
+        ]
+      },
+      {
+        "kind": "unassigned",
+        "sentence": "site/scripts/verify-a11y.mjs is new and belongs to no part, so atlas check fails on it against the previous map.",
+        "subjects": [
+          "site/scripts/verify-a11y.mjs"
+        ]
+      },
+      {
+        "kind": "unassigned",
+        "sentence": "site/src/components/Hero.astro is new and belongs to no part, so atlas check fails on it against the previous map.",
+        "subjects": [
+          "site/src/components/Hero.astro"
+        ]
+      },
+      {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2026-12-07; 1 file changed content.",
+        "sentence": "2 files added and 11 changed content, across 1 part.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "c0ca2aa2311bd7b089e051318b0f9978ada26444",
-      "generatedAt": "2026-12-07T18:13:01.751Z"
+      "commit": "5c9b12ad4e8f426b4cd6161b4e844accaa2f20e1",
+      "generatedAt": "2026-12-07T18:29:39.687Z"
     },
-    "unchanged": true
+    "unchanged": false
   },
   "changesTogether": [
     {
@@ -109,9 +131,9 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 12 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "5c9b12ad4e8f426b4cd6161b4e844accaa2f20e1",
+  "commit": "5f5735f63976b7616aa7d50658ff9c0359a2124c",
   "defaultBranch": "main",
-  "derived": "7 parts, mostly Rust (94 files), Python (3), CSS (2), TypeScript (2), Astro (1), JavaScript (1), PowerShell (1) and shell (1). Work enters through 11 doors; ci and release each reach 5 parts, and ci is followed because a pull request goes through it. It deploys a site to GitHub Pages. People run offrig, offrig-app and offrig-mcp. config_and_manifest, runpod_api and verify_and_redaction are commands built from fuzz (nothing ships them).",
+  "derived": "7 parts, mostly Rust (94 files), Python (3), Astro (2), CSS (2), JavaScript (2), TypeScript (2), PowerShell (1) and shell (1). Work enters through 11 doors; ci and release each reach 5 parts, and ci is followed because a pull request goes through it. It deploys a site to GitHub Pages. People run offrig, offrig-app and offrig-mcp. config_and_manifest, runpod_api and verify_and_redaction are commands built from fuzz (nothing ships them).",
   "doors": [
     {
       "checks": [
@@ -606,12 +628,12 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-07T18:29:39.687Z",
+  "generatedAt": "2026-12-29T20:35:59.015Z",
   "limits": [
     "14 writes and 8 reads use paths built at run time and are not named here.",
     "11 writes and 13 reads go to a path their caller passes, not to this repository.",
     "4 writes go to a temporary directory, not to this repository.",
-    "21 files belong to no part: scripts/verify.ps1, scripts/verify.sh, site/astro.config.mjs and 18 more.",
+    "23 files belong to no part: scripts/verify.ps1, scripts/verify.sh, site/astro.config.mjs and 20 more.",
     "Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window."
   ],
   "mainDoor": ".github/workflows/ci.yml",

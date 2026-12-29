@@ -2,4 +2,30 @@
   --sl-color-accent-low: #083344;
   --sl-color-accent: #06b6d4;
   --sl-color-accent-high: #67e8f9;
+  --ec-frm-inlBtnBrd: #94a3b8;
+  --ec-frm-inlBtnBrdOpa: 1;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #ecfeff;
+  --sl-color-accent: #0e7490;
+  --sl-color-accent-high: #155e75;
+  --ec-frm-inlBtnBrd: #555962;
+  --ec-frm-inlBtnBrdOpa: 1;
+}
+
+/* High-contrast visible focus indicators in both dark and light Starlight themes */
+:is(a, button, summary, input, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--sl-color-accent-high);
+  outline-offset: 2px;
+}
+
+/* Meet WCAG 2.2 SC 1.4.11 (>= 3:1) border contrast on Expressive Code copy buttons */
+.expressive-code .copy button {
+  opacity: 1;
+}
+
+.expressive-code .copy button::before {
+  border-color: var(--ec-frm-inlBtnBrd);
+  opacity: 1;
 }

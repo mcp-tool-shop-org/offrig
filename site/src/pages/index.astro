@@ -1,7 +1,7 @@
 ---
 import '../styles/global.css';
 import BaseLayout from '@mcptoolshop/site-theme/components/BaseLayout.astro';
-import Hero from '@mcptoolshop/site-theme/components/Hero.astro';
+import Hero from '../components/Hero.astro';
 import Section from '@mcptoolshop/site-theme/components/Section.astro';
 import FeatureGrid from '@mcptoolshop/site-theme/components/FeatureGrid.astro';
 import DataTable from '@mcptoolshop/site-theme/components/DataTable.astro';
@@ -27,7 +27,7 @@ import { config } from '../site-config';
   {config.sections.map((s) => (
     <Section id={s.id} title={s.title} subtitle={s.subtitle}>
       {s.kind === 'features' && <FeatureGrid features={s.features} />}
-      {s.kind === 'data-table' && <DataTable columns={s.columns} rows={s.rows} />}
+      {s.kind === 'data-table' && <DataTable columns={s.columns} rows={s.rows} label={s.label ?? s.title} />}
       {s.kind === 'code-cards' && <CodeCardGrid cards={s.cards} />}
       {s.kind === 'api' && <ApiList apis={s.apis} />}
     </Section>
