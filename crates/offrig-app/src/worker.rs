@@ -165,16 +165,86 @@ pub fn shutdown_now(pod: Pod, out: Outbox) {
     });
 }
 
+/// Independent data collected concurrently during a refresh cycle.
+struct RefreshData {
+    pods: Result<Vec<Pod>>,
+    account: Result<Account>,
+    zed: Result<ZedStatus>,
+    alerts: Vec<UnguardedPlan>,
+}
+
+fn join_scoped<T>(handle: std::thread::ScopedJoinHandle<'_, T>) -> T {
+    match handle.join() {
+        Ok(value) => value,
+        Err(payload) => std::panic::resume_unwind(payload),
+    }
+}
+
+/// Run the independent RunPod REST (`list_pods`), RunPod GraphQL (`account`),
+/// Zed settings, and watchdog reads concurrently instead of serially.
+fn fetch_refresh(rp: &RunPod, cfg: &Config) -> RefreshData {
+    std::thread::scope(|s| {
+        let pods = s.spawn(|| rp.list_pods());
+        let account = s.spawn(|| rp.account());
+        let zed = s.spawn(|| zed_status(cfg));
+        let alerts = read_watchdog_alerts();
+        RefreshData {
+            pods: join_scoped(pods),
+            account: join_scoped(account),
+            zed: join_scoped(zed),
+            alerts,
+        }
+    })
+}
+
+/// Initial worker sync: overlap the GPU market offers fetch with the first refresh.
+fn fetch_initial(
+    rp: &RunPod,
+    cfg: &Config,
+    gpu_count: u32,
+) -> (RefreshData, Result<Vec<GpuOffer>>) {
+    std::thread::scope(|s| {
+        let offers = s.spawn(|| rp.gpu_offers(gpu_count));
+        let refresh = fetch_refresh(rp, cfg);
+        (refresh, join_scoped(offers))
+    })
+}
+
 impl Worker {
     fn profile(&self) -> Result<Profile> {
         Ok(self.session.cfg.active()?.clone())
     }
 
+    fn report_result(&self, result: Result<()>) {
+        if let Err(e) = result {
+            self.out.send(Update::Error(chain(&e)));
+        }
+    }
+
+    fn apply_refresh(&mut self, data: RefreshData) -> Result<()> {
+        // Pods come from REST; the balance from GraphQL. One failing must
+        // not hide the other.
+        self.out.send(Update::Pods(data.pods?));
+        self.out.send(Update::Zed(data.zed?));
+        if !data.alerts.is_empty() || self.had_watchdog_alerts {
+            self.had_watchdog_alerts = !data.alerts.is_empty();
+            self.out.send(Update::Watchdog(data.alerts));
+        }
+        match data.account {
+            Ok(a) => self.out.send(Update::Account(a)),
+            Err(e) => self.out.log(format!("balance unavailable: {}", chain(&e))),
+        }
+        Ok(())
+    }
+
     fn run(&mut self, rx: Receiver<Cmd>) {
         self.out
             .send(Update::Config(Box::new(self.session.cfg.clone())));
-        self.do_cmd(Cmd::Refresh);
-        self.do_cmd(Cmd::Offers(self.profile().map_or(1, |p| p.gpu_count)));
+        let gpu_count = self.profile().map_or(1, |p| p.gpu_count);
+        let (refresh, offers) = fetch_initial(&self.session.rp, &self.session.cfg, gpu_count);
+        let refresh_res = self.apply_refresh(refresh);
+        self.report_result(refresh_res);
+        self.report_result(offers.map(|o| self.out.send(Update::Offers(gpu_count, o))));
         let mut due = Schedule {
             refresh: Instant::now() + REFRESH_EVERY,
             gpu: Instant::now() + GPU_EVERY,
@@ -209,9 +279,8 @@ impl Worker {
         if let Some(l) = &label {
             self.out.send(Update::Busy(Some(l.clone())));
         }
-        if let Err(e) = self.handle(cmd) {
-            self.out.send(Update::Error(chain(&e)));
-        }
+        let res = self.handle(cmd);
+        self.report_result(res);
         if label.is_some() {
             self.out.send(Update::Busy(None));
         }
@@ -251,20 +320,8 @@ impl Worker {
     fn handle(&mut self, cmd: Cmd) -> Result<()> {
         match cmd {
             Cmd::Refresh => {
-                // Pods come from REST; the balance from GraphQL. One failing must
-                // not hide the other.
-                self.out.send(Update::Pods(self.session.rp.list_pods()?));
-                self.out.send(Update::Zed(zed_status(&self.session.cfg)?));
-                let alerts = read_watchdog_alerts();
-                if !alerts.is_empty() || self.had_watchdog_alerts {
-                    self.had_watchdog_alerts = !alerts.is_empty();
-                    self.out.send(Update::Watchdog(alerts));
-                }
-                match self.session.rp.account() {
-                    Ok(a) => self.out.send(Update::Account(a)),
-                    Err(e) => self.out.log(format!("balance unavailable: {}", chain(&e))),
-                }
-                Ok(())
+                let data = fetch_refresh(&self.session.rp, &self.session.cfg);
+                self.apply_refresh(data)
             }
             Cmd::Offers(n) => {
                 self.out

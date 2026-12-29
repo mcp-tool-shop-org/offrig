@@ -1705,3 +1705,142 @@ fn open_in_zed_says_so_when_zed_is_not_installed() {
         errors(&us)
     );
 }
+
+/// Multi-threaded HTTP mock server that handles each connection on its own thread
+/// so concurrent client requests overlap in flight.
+fn serve_concurrent(
+    handler: impl Fn(&str, &str) -> (u16, String) + Send + Sync + 'static,
+) -> String {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let addr = listener.local_addr().expect("addr").to_string();
+    let handler = Arc::new(handler);
+    std::thread::spawn(move || {
+        for stream in listener.incoming().map_while(std::result::Result::ok) {
+            let handler = Arc::clone(&handler);
+            std::thread::spawn(move || {
+                let mut reader = BufReader::new(stream);
+                let mut line = String::new();
+                if reader.read_line(&mut line).is_err() {
+                    return;
+                }
+                let mut parts = line.split_whitespace();
+                let route = format!(
+                    "{} {}",
+                    parts.next().unwrap_or(""),
+                    parts.next().unwrap_or("").split('?').next().unwrap_or("")
+                );
+                let mut len = 0usize;
+                loop {
+                    let mut h = String::new();
+                    if reader.read_line(&mut h).is_err() || h == "\r\n" || h.is_empty() {
+                        break;
+                    }
+                    if let Some(v) = h.to_ascii_lowercase().strip_prefix("content-length:") {
+                        len = v.trim().parse().unwrap_or(0);
+                    }
+                }
+                let mut body = vec![0u8; len];
+                let _ = reader.read_exact(&mut body);
+                let (status, text) = handler(&route, &String::from_utf8_lossy(&body));
+                let resp = format!(
+                    "HTTP/1.1 {status} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{text}",
+                    text.len()
+                );
+                let _ = reader.get_mut().write_all(resp.as_bytes());
+            });
+        }
+    });
+    format!("http://{addr}")
+}
+
+#[test]
+fn refresh_executes_pods_and_account_requests_concurrently() {
+    use std::sync::atomic::AtomicUsize;
+
+    let delay = Duration::from_millis(160);
+    let in_flight = Arc::new(AtomicUsize::new(0));
+    let max_in_flight = Arc::new(AtomicUsize::new(0));
+    let cur = Arc::clone(&in_flight);
+    let peak = Arc::clone(&max_in_flight);
+
+    let url = serve_concurrent(move |route, body| {
+        let now = cur.fetch_add(1, Ordering::SeqCst) + 1;
+        peak.fetch_max(now, Ordering::SeqCst);
+        std::thread::sleep(delay);
+        cur.fetch_sub(1, Ordering::SeqCst);
+        runpod_reply(route, body, &format!("[{POD}]"))
+    });
+
+    let rp = RunPod::new("test-key", &url, &format!("{url}/graphql"));
+    let cfg = test_cfg();
+
+    let started = Instant::now();
+    let data = fetch_refresh(&rp, &cfg);
+    let elapsed = started.elapsed();
+
+    let pods = data.pods.expect("pods");
+    let account = data.account.expect("account");
+    assert_eq!(pods.len(), 1);
+    assert_eq!(pods[0].id, "p1");
+    assert!((account.client_balance - 20.0).abs() < 1e-9);
+    assert!(
+        max_in_flight.load(Ordering::SeqCst) >= 2,
+        "GET /pods and POST /graphql must overlap in flight, peak was {}",
+        max_in_flight.load(Ordering::SeqCst)
+    );
+    assert!(
+        elapsed < delay * 2,
+        "concurrent refresh took {elapsed:?}, expected < {:?} (2x single request delay)",
+        delay * 2
+    );
+}
+
+#[test]
+fn initial_sync_overlaps_offers_with_refresh_concurrently() {
+    use std::sync::atomic::AtomicUsize;
+
+    let delay = Duration::from_millis(160);
+    let in_flight = Arc::new(AtomicUsize::new(0));
+    let max_in_flight = Arc::new(AtomicUsize::new(0));
+    let cur = Arc::clone(&in_flight);
+    let peak = Arc::clone(&max_in_flight);
+
+    let url = serve_concurrent(move |route, body| {
+        let now = cur.fetch_add(1, Ordering::SeqCst) + 1;
+        peak.fetch_max(now, Ordering::SeqCst);
+        std::thread::sleep(delay);
+        cur.fetch_sub(1, Ordering::SeqCst);
+        runpod_reply(route, body, &format!("[{POD}]"))
+    });
+
+    let rp = RunPod::new("test-key", &url, &format!("{url}/graphql"));
+    let cfg = test_cfg();
+
+    let started = Instant::now();
+    let (refresh, offers) = fetch_initial(&rp, &cfg, 1);
+    let elapsed = started.elapsed();
+
+    assert_eq!(refresh.pods.expect("pods").len(), 1);
+    assert!(refresh.account.is_ok());
+    assert_eq!(offers.expect("offers").len(), 1);
+    assert!(
+        max_in_flight.load(Ordering::SeqCst) >= 3,
+        "GET /pods, POST /graphql, and GET /catalog/gpus must overlap, peak was {}",
+        max_in_flight.load(Ordering::SeqCst)
+    );
+    assert!(
+        elapsed < delay * 2,
+        "concurrent initial sync took {elapsed:?}, expected < {:?} (vs 3x serial {:?})",
+        delay * 2,
+        delay * 3
+    );
+}
+
+#[test]
+#[should_panic(expected = "boom")]
+fn join_scoped_propagates_thread_panic() {
+    std::thread::scope(|s| {
+        let handle = s.spawn(|| -> i32 { panic!("boom") });
+        let _ = join_scoped(handle);
+    });
+}
