@@ -44,12 +44,12 @@
         "importsAndCoChanges": [],
         "importsOnly": []
       },
-      "cohesion": null,
+      "cohesion": 1,
       "cohesionDropped": false,
       "confidence": "low",
       "highWater": null,
       "name": "offrig-app",
-      "qualifyingSourceCommits": 11,
+      "qualifyingSourceCommits": 12,
       "rebaseline": null
     },
     {
@@ -249,8 +249,8 @@
         "path": "SHIP_GATE.md"
       },
       {
-        "commits": 37,
-        "lines": 1041,
+        "commits": 38,
+        "lines": 1055,
         "path": "atlas/README.md"
       },
       {
@@ -259,18 +259,18 @@
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 37,
-        "lines": 4542,
+        "commits": 38,
+        "lines": 4586,
         "path": "atlas/page.json"
       },
       {
-        "commits": 37,
-        "lines": 6837,
+        "commits": 38,
+        "lines": 6935,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 37,
-        "lines": 24322,
+        "commits": 38,
+        "lines": 24619,
         "path": "atlas/structure.json"
       },
       {
@@ -329,28 +329,33 @@
         "path": "crates/offrig-app/build.rs"
       },
       {
-        "commits": 6,
-        "lines": 104,
+        "commits": 7,
+        "lines": 548,
         "path": "crates/offrig-app/src/app.rs"
       },
       {
-        "commits": 3,
-        "lines": 775,
+        "commits": 4,
+        "lines": 1202,
         "path": "crates/offrig-app/src/app/more_ui_tests.rs"
       },
       {
-        "commits": 4,
-        "lines": 124,
+        "commits": 5,
+        "lines": 125,
         "path": "crates/offrig-app/src/main.rs"
       },
       {
-        "commits": 10,
-        "lines": 105,
+        "commits": 1,
+        "lines": 263,
+        "path": "crates/offrig-app/src/theme.rs"
+      },
+      {
+        "commits": 11,
+        "lines": 200,
         "path": "crates/offrig-app/src/worker.rs"
       },
       {
-        "commits": 3,
-        "lines": 1713,
+        "commits": 4,
+        "lines": 1852,
         "path": "crates/offrig-app/src/worker/tests.rs"
       },
       {
@@ -1289,9 +1294,9 @@
     "level": "low",
     "reason": "fewer than 25 source files reach 10 revisions in the window"
   },
-  "generatedAt": "2026-12-29T21:15:07.443Z",
+  "generatedAt": "2026-12-29T21:37:46.235Z",
   "generatedFrom": {
-    "commit": "5f5735f63976b7616aa7d50658ff9c0359a2124c"
+    "commit": "5be090f4a5988a96ac5f02214a6c337c4b765693"
   },
   "packageImports": {
     "filesWithLeftOutImports": 0,
@@ -1466,44 +1471,58 @@
     {
       "a": "atlas/README.md",
       "b": "atlas/page.json",
-      "either": 35,
-      "shared": 35,
+      "either": 36,
+      "shared": 36,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/statistics.json",
-      "either": 35,
-      "shared": 35,
+      "either": 36,
+      "shared": 36,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/structure.json",
-      "either": 35,
-      "shared": 35,
+      "either": 36,
+      "shared": 36,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/statistics.json",
-      "either": 35,
-      "shared": 35,
+      "either": 36,
+      "shared": 36,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/structure.json",
-      "either": 35,
-      "shared": 35,
+      "either": 36,
+      "shared": 36,
       "strength": 1
     },
     {
       "a": "atlas/statistics.json",
       "b": "atlas/structure.json",
-      "either": 35,
-      "shared": 35,
+      "either": 36,
+      "shared": 36,
       "strength": 1
+    },
+    {
+      "a": "crates/offrig-app/src/app.rs",
+      "b": "crates/offrig-app/src/main.rs",
+      "either": 7,
+      "shared": 4,
+      "strength": 0.571429
+    },
+    {
+      "a": "crates/offrig-app/src/app.rs",
+      "b": "crates/offrig-app/src/worker.rs",
+      "either": 10,
+      "shared": 5,
+      "strength": 0.5
     },
     {
       "a": "crates/offrig-cli/src/verify_cmd.rs",
@@ -1528,7 +1547,7 @@
     }
   ],
   "parameters": {
-    "appliedChangesetLimit": 46,
+    "appliedChangesetLimit": 46.5,
     "changeset": 50,
     "changesetFraction": 0.25,
     "cohesionDrop": 0.2,
@@ -1537,16 +1556,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "revision-depth",
-    "headDate": "2026-12-08T23:18:37-05:00",
-    "inScopeFiles": 184,
+    "headDate": "2026-12-29T16:15:24-05:00",
+    "inScopeFiles": 186,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 102,
+    "qualifyingCommits": 103,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-06-12T04:18:37.000Z",
+    "since": "2026-07-02T21:15:24.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",
