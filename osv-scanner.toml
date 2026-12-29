@@ -20,3 +20,7 @@ reason = "Unmaintained, not vulnerable (merged into zbus 6.0.0); no patched rele
 id = "RUSTSEC-2026-0543"
 reason = "2026-11-23: Unmaintained, not vulnerable. Reached only through offrig-mcp -> rmcp -> schemars (chrono04); offrig does no date/time handling through chrono or rmcp."
 
+[[IgnoredVulns]]
+id = "GHSA-rr9w-vmjp-9cg9"
+reason = "2026-12-29: No patched Pillow release above 13.0.0 exists on PyPI yet. tools/embed-serve embeds UTF-8 text only (google/embeddinggemma-2) and never decodes images or invokes PIL.ImageMath; pillow is only imported on model processor load. Remove once Pillow publishes a fix."
+
