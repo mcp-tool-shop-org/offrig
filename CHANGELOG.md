@@ -6,6 +6,20 @@ All notable changes to offrig are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.4.5] - 2026-12-29
+
+### Security & Hardening
+- **SCP Argument-Injection & MCP Job Path Confinement (`offrig-core`, `offrig-mcp`):** Hardened SCP remote path arguments against option injection and confined MCP job file I/O to canonical workspace/job directories ([#92](https://github.com/mcp-tool-shop-org/offrig/pull/92)).
+- **Zero OSV Advisories Across All Lockfiles (`Cargo.lock`, `tools/embed-serve/requirements.txt`, `osv-scanner.toml`, `site/package-lock.json`):** Upgraded `zbus` (`5.19.0 -> 5.19.1`), `transformers` (`5.19.0 -> 5.25.0`), `sentence-transformers==6.3.0`, `huggingface-hub==2.8.0`, and `kernels==0.19.3`, and documented the text-only `pillow 13.0.0` exception ([#91](https://github.com/mcp-tool-shop-org/offrig/pull/91)).
+
+### Performance
+- **Async MCP Store Offload & Streaming Int8 Top-K Search (`offrig-core`, `offrig-mcp`):** Parallelized MCP `tokio::join!` calls, offloaded blocking SQLite store work via `spawn_blocking` with mutex release and single-pass sibling DB scans, and switched vector search to streaming int8 top-K (`~3.96x` faster over 10k chunks) ([#92](https://github.com/mcp-tool-shop-org/offrig/pull/92)).
+- **Concurrent GUI Worker Refresh (`offrig-app`):** Moved background worker refreshes off sequential polling paths in the `egui` desktop UI ([#94](https://github.com/mcp-tool-shop-org/offrig/pull/94)).
+
+### Accessibility (WCAG 2.2 AA) & Documentation Site
+- **Desktop GUI Accessibility (`offrig-app`):** Improved focus management, responsive layout, contrast, and accessible widget metadata across the `egui` desktop application ([#94](https://github.com/mcp-tool-shop-org/offrig/pull/94)).
+- **Documentation & Site Theme Upgrade (`site/`):** Upgraded `@mcptoolshop/site-theme` to `^2.4.1`, preserved CLI placeholders (`<id>`, `<version>`, `<path>`, `<project>`) and table markup in hero `<pre>` blocks, and resolved Starlight WCAG 2.2 AA findings ([#91](https://github.com/mcp-tool-shop-org/offrig/pull/91)).
+
 ## [1.4.4] - 2026-12-08
 
 ### Documentation & Security
