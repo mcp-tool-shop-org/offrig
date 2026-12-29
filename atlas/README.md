@@ -1,23 +1,21 @@
 # offrig: how it works
 
-Mapped at 2026-12-29 from commit 5be090f by Atlas 1.28.0.
+Mapped at 2026-12-29 from commit 929c183 by Atlas 1.28.0.
 
 ## What this is
 
 Runs big models on RunPod and wires them into Zed through an SSH tunnel, so they never run on the local GPU. A Rust core library with a CLI and an egui desktop app on top. (written by a person)
 
-7 parts, mostly Rust (95 files), Python (3), Astro (2), CSS (2), JavaScript (2), TypeScript (2), PowerShell (1) and shell (1). Work enters through 11 doors; ci and release each reach 5 parts, and ci is followed because a pull request goes through it. It deploys a site to GitHub Pages. People run offrig, offrig-app and offrig-mcp. config_and_manifest, runpod_api and verify_and_redaction are commands built from fuzz (nothing ships them).
+7 parts, mostly Rust (96 files), Python (3), Astro (2), CSS (2), JavaScript (2), TypeScript (2), PowerShell (1) and shell (1). Work enters through 11 doors; ci and release each reach 5 parts, and ci is followed because a pull request goes through it. It deploys a site to GitHub Pages. People run offrig, offrig-app and offrig-mcp. config_and_manifest, runpod_api and verify_and_redaction are commands built from fuzz (nothing ships them).
 
-## What changed since 2026-12-29 (5f5735f)
+## What changed since 2026-12-29 (7c506aa)
 
-- site/ is now read by site/scripts/verify-a11y.mjs.
-- site/scripts/verify-a11y.mjs is new and belongs to no part, so atlas check fails on it against the previous map.
-- site/src/components/Hero.astro is new and belongs to no part, so atlas check fails on it against the previous map.
-- 2 files added and 10 changed content, across 2 parts.
+- ci now also runs crates/offrig-app/src/theme.rs.
+- 1 file added and 6 changed content, across 2 parts.
 
 ## What comes in
 
-1. **ci.** On a pull request; on a push to main touching 12 paths; or by hand. Runs crates/offrig-app/build.rs, crates/offrig-app/src/app.rs, crates/offrig-app/src/app/ and 83 more; checks crates/offrig-core/examples/fake_ssh.rs and crates/offrig-core/src/lib.rs.
+1. **ci.** On a pull request; on a push to main touching 12 paths; or by hand. Runs crates/offrig-app/build.rs, crates/offrig-app/src/app.rs, crates/offrig-app/src/app/ and 84 more; checks crates/offrig-core/examples/fake_ssh.rs and crates/offrig-core/src/lib.rs.
 2. **release.** When a tag matching `v*` is pushed; or by hand. Runs crates/offrig-app/build.rs; checks README.md, crates/offrig-app/src/main.rs, crates/offrig-cli/src/main.rs and 1 more.
 3. **Deploy site to GitHub Pages.** On a push to main touching 2 paths; or by hand. Runs site/astro.config.mjs and site/src/.
 4. **OpenSSF Scorecard.** On a `branch_protection_rule` event; on a schedule (`29 21 * * 0`), Sunday at 21:29 UTC; or by hand. Runs no file this map can see.
@@ -31,7 +29,7 @@ Runs big models on RunPod and wires them into Zed through an SSH tunnel, so they
 
 ## What happens through ci
 
-1. The workflow runs tools/embed-serve/ in embed-serve, 6 files in offrig-app, 6 files in offrig-cli, 48 files in offrig-core, and 24 files in offrig-mcp; it checks crates/offrig-core/examples/fake_ssh.rs and crates/offrig-core/src/lib.rs in offrig-core.
+1. The workflow runs tools/embed-serve/ in embed-serve, 6 files in offrig-app, 6 files in offrig-cli, 48 files in offrig-core, and 25 files in offrig-mcp; it checks crates/offrig-core/examples/fake_ssh.rs and crates/offrig-core/src/lib.rs in offrig-core.
 2. It uploads coverage to Codecov.
 
 ## Who reads the results
@@ -71,8 +69,6 @@ ci writes nothing this map can see.
 ## What tends to change together
 
 - **crates/offrig-cli/src/verify_cmd.rs** and **crates/offrig-core/src/calibrate_run.rs** changed together in 7 of 10 commits, and the offrig-cli part imports the offrig-core part.
-- **crates/offrig-app/src/app.rs** and **crates/offrig-app/src/main.rs** changed together in 4 of 7 commits, inside the offrig-app part.
-- **crates/offrig-app/src/app.rs** and **crates/offrig-app/src/worker.rs** changed together in 5 of 10 commits, inside the offrig-app part.
 - **crates/offrig-core/src/calibrate_run.rs** and **crates/offrig-core/src/verify.rs** changed together in 5 of 10 commits, inside the offrig-core part.
 
 Confidence is low: fewer than 25 source files reach 10 revisions in the window.

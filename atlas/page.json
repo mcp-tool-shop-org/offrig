@@ -51,9 +51,9 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 2,
+      "added": 1,
       "assigned": 0,
-      "changed": 10,
+      "changed": 6,
       "moved": 0,
       "parts": 2,
       "removed": 0,
@@ -61,36 +61,22 @@
     },
     "items": [
       {
-        "kind": "landing",
-        "sentence": "site/ is now read by site/scripts/verify-a11y.mjs.",
+        "kind": "door",
+        "sentence": "ci now also runs crates/offrig-app/src/theme.rs.",
         "subjects": [
-          "site/",
-          "site/scripts/verify-a11y.mjs"
-        ]
-      },
-      {
-        "kind": "unassigned",
-        "sentence": "site/scripts/verify-a11y.mjs is new and belongs to no part, so atlas check fails on it against the previous map.",
-        "subjects": [
-          "site/scripts/verify-a11y.mjs"
-        ]
-      },
-      {
-        "kind": "unassigned",
-        "sentence": "site/src/components/Hero.astro is new and belongs to no part, so atlas check fails on it against the previous map.",
-        "subjects": [
-          "site/src/components/Hero.astro"
+          ".github/workflows/ci.yml",
+          "crates/offrig-app/src/theme.rs"
         ]
       },
       {
         "kind": "counts",
-        "sentence": "2 files added and 10 changed content, across 2 parts.",
+        "sentence": "1 file added and 6 changed content, across 2 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "5f5735f63976b7616aa7d50658ff9c0359a2124c",
-      "generatedAt": "2026-12-29T21:15:07.443Z"
+      "commit": "7c506aa7528329248399ecd47d551b67a430d573",
+      "generatedAt": "2026-12-29T21:37:38.643Z"
     },
     "unchanged": false
   },
@@ -109,36 +95,6 @@
       ],
       "relation": "a-imports-b",
       "shared": 7
-    },
-    {
-      "a": "crates/offrig-app/src/app.rs",
-      "b": "crates/offrig-app/src/main.rs",
-      "either": 7,
-      "partLabels": [
-        "offrig-app",
-        "offrig-app"
-      ],
-      "parts": [
-        "offrig-app",
-        "offrig-app"
-      ],
-      "relation": "inside",
-      "shared": 4
-    },
-    {
-      "a": "crates/offrig-app/src/app.rs",
-      "b": "crates/offrig-app/src/worker.rs",
-      "either": 10,
-      "partLabels": [
-        "offrig-app",
-        "offrig-app"
-      ],
-      "parts": [
-        "offrig-app",
-        "offrig-app"
-      ],
-      "relation": "inside",
-      "shared": 5
     },
     {
       "a": "crates/offrig-core/src/calibrate_run.rs",
@@ -161,9 +117,9 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 12 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "5be090f4a5988a96ac5f02214a6c337c4b765693",
+  "commit": "929c183c8c5d2f2981cc28c13458efa5a16a4548",
   "defaultBranch": "main",
-  "derived": "7 parts, mostly Rust (95 files), Python (3), Astro (2), CSS (2), JavaScript (2), TypeScript (2), PowerShell (1) and shell (1). Work enters through 11 doors; ci and release each reach 5 parts, and ci is followed because a pull request goes through it. It deploys a site to GitHub Pages. People run offrig, offrig-app and offrig-mcp. config_and_manifest, runpod_api and verify_and_redaction are commands built from fuzz (nothing ships them).",
+  "derived": "7 parts, mostly Rust (96 files), Python (3), Astro (2), CSS (2), JavaScript (2), TypeScript (2), PowerShell (1) and shell (1). Work enters through 11 doors; ci and release each reach 5 parts, and ci is followed because a pull request goes through it. It deploys a site to GitHub Pages. People run offrig, offrig-app and offrig-mcp. config_and_manifest, runpod_api and verify_and_redaction are commands built from fuzz (nothing ships them).",
   "doors": [
     {
       "checks": [
@@ -201,7 +157,7 @@
         {
           "boundary": "offrig-mcp",
           "depth": 0,
-          "files": 26
+          "files": 27
         }
       ],
       "runs": [
@@ -285,12 +241,13 @@
         "crates/offrig-mcp/tests/sibling_pods.rs",
         "crates/offrig-mcp/tests/sidecar_port.rs",
         "crates/offrig-mcp/tests/stdio.rs",
+        "crates/offrig-mcp/tests/stitch_hardening.rs",
         "crates/offrig-mcp/tests/tasks_skills.rs",
         "crates/offrig-mcp/tests/tool_hints.rs",
         "tools/embed-serve/"
       ],
-      "runsCount": 83,
-      "runsMore": 83,
+      "runsCount": 84,
+      "runsMore": 84,
       "sends": [
         "uploads coverage to Codecov"
       ],
@@ -659,7 +616,7 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-29T21:37:46.235Z",
+  "generatedAt": "2026-12-29T21:50:12.075Z",
   "limits": [
     "5 imports could not be resolved: `crates/offrig-app/src/app/more_ui_tests.rs` imports `egui::accesskit::Invalid`; `crates/offrig-app/src/app/more_ui_tests.rs` imports `egui::accesskit::Live`; `crates/offrig-app/src/app/more_ui_tests.rs` imports `egui::accesskit::Role`; and 2 more.",
     "14 writes and 8 reads use paths built at run time and are not named here.",
@@ -698,14 +655,14 @@
   },
   "summary": "Runs big models on RunPod and wires them into Zed through an SSH tunnel, so they never run on the local GPU. A Rust core library with a CLI and an egui desktop app on top.",
   "summaryFrom": "person",
-  "testFiles": 90,
+  "testFiles": 91,
   "testedBy": {
     "embed-serve": 1,
     "fuzz": 0,
     "offrig-app": 5,
     "offrig-cli": 6,
-    "offrig-core": 71,
-    "offrig-mcp": 24
+    "offrig-core": 72,
+    "offrig-mcp": 25
   },
   "testedCodeParts": 6,
   "testedInside": [

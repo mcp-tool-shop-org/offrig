@@ -556,11 +556,12 @@ impl Sidecar {
     /// The answer to an `offrig_job` call that named no job. A `job_id` is not a
     /// `plan_id` (the two only match by luck), so say which plan and job the number
     /// could have been, and what to call instead (issue #25).
-    fn no_such_job(&self, a: &JobArgs) -> CallToolResult {
+    async fn no_such_job(&self, a: &JobArgs) -> CallToolResult {
         let (msg, next) = match (a.job_id, a.plan_id) {
             (Some(j), _) => {
                 let plan = self
-                    .with_store(|s| Ok((s.plan(j)?, s.job_for_plan(j, "launch")?)))
+                    .with_store(move |s| Ok((s.plan(j)?, s.job_for_plan(j, "launch")?)))
+                    .await
                     .ok();
                 match plan {
                     Some((Some(p), Some(job))) => (
@@ -615,11 +616,6 @@ impl Sidecar {
     async fn copy(&self, a: CopyArgs, upload: bool) -> CallToolResult {
         let (ctx, db) = (Arc::clone(&self.ctx), self.db_path());
         let local = PathBuf::from(&a.local);
-        let local = if local.is_absolute() {
-            local
-        } else {
-            self.project.join(local)
-        };
         let res = tokio::task::spawn_blocking(move || {
             ops::job_copy(&ctx, &db, upload, &local, &a.pod, a.plan_id)
         })
@@ -655,23 +651,36 @@ impl Sidecar {
                 Err(e) => progress["live_check_error"] = json!(e.to_string()),
             }
         }
-        let plan = self.with_store(|s| s.plan(job.plan_id)).ok().flatten();
+        let plan_id = job.plan_id;
+        let need_rate = job.progress["cost_per_hr"]
+            .as_f64()
+            .filter(|&r| r > 0.0 && r.is_finite())
+            .is_none();
+        let need_self_stop = progress["self_stop"].is_null();
+        let (plan, alive, wd_err, stored_rate, stored_self_stop) = self
+            .with_store(move |s| {
+                let plan = s.plan(plan_id).ok().flatten();
+                let alive = watchdog::alive(s, plan_id, now, WATCHDOG_STALE_SECS);
+                let wd_err = watchdog::failure(s, plan_id).ok().flatten();
+                let stored_rate = if need_rate {
+                    s.plan_cost_per_hr(plan_id).ok().flatten()
+                } else {
+                    None
+                };
+                let stored_self_stop = if need_self_stop {
+                    s.plan_self_stop(plan_id).ok().flatten()
+                } else {
+                    None
+                };
+                Ok((plan, alive, wd_err, stored_rate, stored_self_stop))
+            })
+            .await
+            .unwrap_or((None, false, None, None, None));
         let deadline = plan.as_ref().and_then(|p| p.deadline().map(when));
-        let alive = self
-            .with_store(|s| Ok(watchdog::alive(s, job.plan_id, now, WATCHDOG_STALE_SECS)))
-            .unwrap_or(false);
-        let wd_err = self
-            .with_store(|s| watchdog::failure(s, job.plan_id))
-            .ok()
-            .flatten();
         let rate = job.progress["cost_per_hr"]
             .as_f64()
             .filter(|&r| r > 0.0 && r.is_finite())
-            .or_else(|| {
-                self.with_store(|s| s.plan_cost_per_hr(job.plan_id))
-                    .ok()
-                    .flatten()
-            });
+            .or(stored_rate);
         // A stopped launch recorded its own cost when it closed the plan; the
         // time-based figure below would keep growing after the pod was terminated.
         let failure = job.progress["failure"].clone();
@@ -727,7 +736,7 @@ impl Sidecar {
         // and, except on a hung or unresponsive report, in next_action so it cannot be
         // missed. Those two reports keep their own sentence. Nothing is terminated for it.
         if progress["self_stop"].is_null()
-            && let Ok(Some(line)) = self.with_store(|s| s.plan_self_stop(job.plan_id))
+            && let Some(line) = stored_self_stop
         {
             progress["self_stop"] = json!(line);
         }
@@ -806,23 +815,27 @@ impl Sidecar {
         .await;
         match res {
             Ok(Ok(mut v)) => {
-                let unresolved_create = v["pending_create_in_flight"] == json!(true)
-                    || self
-                        .with_store(|s| Ok(s.unfinished_create_pod(plan_id)?.is_some()))
-                        .unwrap_or(false);
+                let pending_flag = v["pending_create_in_flight"] == json!(true);
+                let now = cost::now_unix();
+                let (unresolved_create, wd_alive) = self
+                    .with_store(move |s| {
+                        let unresolved =
+                            pending_flag || s.unfinished_create_pod(plan_id)?.is_some();
+                        let alive = if unresolved {
+                            watchdog::alive(s, plan_id, now, WATCHDOG_STALE_SECS)
+                        } else {
+                            true
+                        };
+                        Ok((unresolved, alive))
+                    })
+                    .await
+                    .unwrap_or((pending_flag, false));
                 if unresolved_create {
-                    if !self
-                        .with_store(|s| {
-                            Ok(watchdog::alive(
-                                s,
-                                plan_id,
-                                cost::now_unix(),
-                                WATCHDOG_STALE_SECS,
-                            ))
-                        })
-                        .unwrap_or(false)
-                    {
-                        let _ = spawn_watchdog(&self.project, plan_id);
+                    if !wd_alive {
+                        let project = Arc::clone(&self.project);
+                        let _ =
+                            tokio::task::spawn_blocking(move || spawn_watchdog(&project, plan_id))
+                                .await;
                     }
                     v["next_action"] = json!(
                         "WARNING, create_pod has no outcome, so a pod may exist; the plan watchdog is running to terminate any pod carrying this plan's marker or flag unmarked candidates in offrig_status. Then: record the session's results in memory; plan again only when there is queued work"
@@ -846,37 +859,46 @@ impl Sidecar {
         self.project.join(".offrig").join("offrig.db")
     }
 
-    /// Run `f` against the project store, opening it on first use. A panic mid-write
-    /// leaves no half state behind (SQLite rolls the transaction back), so a
-    /// poisoned lock is safe to keep using.
-    fn with_store<T>(
+    /// Run `f` against the project store on Tokio's blocking pool, opening it on first
+    /// use so SQLite and filesystem I/O never block async workers. A panic mid-write
+    /// leaves no half state behind (SQLite rolls the transaction back), so a poisoned
+    /// lock is safe to keep using.
+    async fn with_store<T: Send + 'static>(
         &self,
-        f: impl FnOnce(&Store) -> offrig_core::Result<T>,
+        f: impl FnOnce(&Store) -> offrig_core::Result<T> + Send + 'static,
     ) -> offrig_core::Result<T> {
-        let mut guard: MutexGuard<'_, Option<Store>> =
-            self.store.lock().unwrap_or_else(PoisonError::into_inner);
-        if guard.is_none() {
-            *guard = Some(Store::open(&self.db_path())?);
-        }
-        match guard.as_ref() {
-            Some(s) => f(s),
-            None => Err(offrig_core::Error::Refused(
-                "the project store did not open".into(),
-            )),
-        }
+        let store = Arc::clone(&self.store);
+        let db_path = self.db_path();
+        tokio::task::spawn_blocking(move || {
+            let mut guard: MutexGuard<'_, Option<Store>> =
+                store.lock().unwrap_or_else(PoisonError::into_inner);
+            if guard.is_none() {
+                *guard = Some(Store::open(&db_path)?);
+            }
+            match guard.as_ref() {
+                Some(s) => f(s),
+                None => Err(offrig_core::Error::Refused(
+                    "the project store did not open".into(),
+                )),
+            }
+        })
+        .await
+        .map_err(|e| offrig_core::Error::Refused(format!("store task failed: {e}")))?
     }
 
     /// Embed records written since the last embed pass, when the project has an index.
     /// Best effort: an embed server that is down leaves the chunk for the next
     /// `offrig index`, and the record is searchable by keywords meanwhile.
     async fn embed_new_records(&self) -> bool {
-        let pending = self.with_store(|s| {
-            Ok(if s.has_embeddings()? {
-                Some((index::index_model(s)?, s.unembedded(index::BATCH)?))
-            } else {
-                None
+        let pending = self
+            .with_store(|s| {
+                Ok(if s.has_embeddings()? {
+                    Some((index::index_model(s)?, s.unembedded(index::BATCH)?))
+                } else {
+                    None
+                })
             })
-        });
+            .await;
         let Ok(Some((model, todo))) = pending else {
             return false;
         };
@@ -903,16 +925,30 @@ impl Sidecar {
                 (*id, q, scale)
             })
             .collect();
-        self.with_store(|s| {
+        self.with_store(move |s| {
             index::check_dim(s, dim)?;
             s.put_embeddings(&index::index_model(s)?, dim, &rows)
         })
+        .await
         .is_ok()
     }
 
     fn role_os(&self) -> Option<PathBuf> {
         self.ctx.base.role_os_dir.as_ref().map(PathBuf::from)
     }
+}
+
+/// Local SQLite snapshot of one open plan for `offrig_status`, collected inside
+/// `with_store` so lane config resolution happens after the store mutex is released.
+struct StatusPlanRow {
+    plan: store::Plan,
+    plan_lane: Option<String>,
+    stored_disk_gb: Option<u32>,
+    min_cuda: Option<String>,
+    wd_err: Option<String>,
+    wd_alive: bool,
+    self_stop: Option<String>,
+    runner_alive: bool,
 }
 
 #[tool_router]
@@ -930,7 +966,10 @@ impl Sidecar {
     )]
     async fn offrig_status(&self) -> CallToolResult {
         let now = cost::now_unix();
-        let local = self.with_store(|s| {
+        // Phase 1: read ONLY the local project store on the blocking pool (never holding
+        // `self.store` across registry file locks or sibling DB opens) concurrently with
+        // the three independent remote HTTP calls (RunPod account, RunPod pods, OpenRouter).
+        let local_fut = self.with_store(move |s| {
             // Settle journal entries whose outcome the store already knows.
             for j in s.unfinished_journal()? {
                 if let Some(pid) = j.plan_id
@@ -978,31 +1017,36 @@ impl Sidecar {
                 .iter()
                 .filter_map(|p| p.deadline().map(|d| (p.id, d)))
                 .collect();
-            let plans: Vec<Value> = open
-                .iter()
-                .map(|p| {
-                    let cfg = self.ctx.cfg_for_plan(s, p).ok();
-                    let wd_err = watchdog::failure(s, p.id).ok().flatten();
-                    let wd_alive = watchdog::alive(s, p.id, now, WATCHDOG_STALE_SECS);
-                    json!({
-                        "plan_id": p.id,
-                        "profile": p.profile,
-                        "lane": cfg.as_ref().map(|c| c.lane_tag.clone().unwrap_or_else(|| "plain".into())),
-                        "pod_name": cfg.as_ref().and_then(|c| c.profile(&p.profile).ok().map(|x| c.pod_name(x))),
-                        "ssh_alias": cfg.as_ref().map(|c| c.ssh_alias.clone()),
-                        "container_disk_gb": s.plan_container_disk_gb(p.id).ok().flatten().or_else(|| cfg.as_ref().and_then(|c| c.profile(&p.profile).ok().map(|x| x.container_disk_gb))),
-                        "pod_id": p.pod_id,
-                        "gpus": p.gpu_types,
-                        "planned_gpu_count": p.gpu_count,
-                        "max_price_hr": round2(p.max_price_hr),
-                        "min_cuda": s.plan_min_cuda(p.id).ok().flatten(),
-                        "deadline": p.deadline().map(when),
-                        "watchdog_alive": wd_alive,
-                        "watchdog_guarding": wd_err.is_none() && wd_alive,
-                        "watchdog_error": wd_err,
-                        "self_stop": s.plan_self_stop(p.id).ok().flatten(),
-                        "runner_alive": runner::alive(s, p.id, now),
-                    })
+            // Collect only SQLite facts for each open plan; lane config resolution happens
+            // after `self.store` is released using the single registry read below.
+            let plan_rows: Vec<StatusPlanRow> = open
+                .into_iter()
+                .map(|plan| {
+                    let plan_lane = s.plan_lane(plan.id).ok().flatten();
+                    let stored_disk_gb = s.plan_container_disk_gb(plan.id).ok().flatten();
+                    let min_cuda = s.plan_min_cuda(plan.id).ok().flatten();
+                    let wd_err = watchdog::failure(s, plan.id).ok().flatten();
+                    let wd_alive = watchdog::alive(s, plan.id, now, WATCHDOG_STALE_SECS);
+                    let self_stop = s.plan_self_stop(plan.id).ok().flatten();
+                    let runner_alive = runner::alive(s, plan.id, now);
+                    StatusPlanRow {
+                        plan,
+                        plan_lane,
+                        stored_disk_gb,
+                        min_cuda,
+                        wd_err,
+                        wd_alive,
+                        self_stop,
+                        runner_alive,
+                    }
+                })
+                .collect();
+            let unknown_closed: Vec<(store::Plan, i64, String, Option<String>)> = s
+                .closed_plans_with_unknown_create()?
+                .into_iter()
+                .map(|(uplan, jid, outcome)| {
+                    let ulane = s.plan_lane(uplan.id).ok().flatten();
+                    (uplan, jid, outcome, ulane)
                 })
                 .collect();
             Ok((
@@ -1016,45 +1060,38 @@ impl Sidecar {
                     s.cap_source(store::Provider::RunPod)?,
                     s.cap_source(store::Provider::OpenRouter)?,
                 ],
-                {
-                    let scope = account::Scope::beside(&self.project, &self.ctx.registry);
-                    // Registry problems are codes here; skipped projects are in each
-                    // provider's own notes.
-                    let (keys, notes) = scope.known();
-                    let me = offrig_core::lanes::project_key(&self.project);
-                    let totals = [
-                        account::account_totals(store::Provider::RunPod, &keys, Some((&me, s))),
-                        account::account_totals(
-                            store::Provider::OpenRouter,
-                            &keys,
-                            Some((&me, s)),
-                        ),
-                    ];
-                    (totals, notes)
-                },
                 s.handoffs()?,
                 s.unfinished_journal()?,
                 s.ready()?,
-                plans,
+                plan_rows,
                 plan_deadlines,
                 !s.active(Kind::Brief)?.is_empty(),
                 completions,
                 s.unresolved_duplicate_pods()?,
                 s.plans_with_unfinished_create_after_close()?,
                 s.settings_with_prefix(watchdog::UNKNOWN_PODS_KEY_PREFIX)?,
-                s.closed_plans_with_unknown_create()?,
+                unknown_closed,
             ))
         });
+        let rp_account_fut =
+            tokio::task::spawn_blocking(|| RunPod::from_env().and_then(|rp| rp.account()));
+        let rp_pods_fut =
+            tokio::task::spawn_blocking(|| RunPod::from_env().and_then(|rp| rp.list_pods()));
+        // The OpenRouter balance is best effort too: no key or a failed call is "unknown".
+        let or_balance_fut = tokio::task::spawn_blocking(|| {
+            offrig_core::balances::read(store::Provider::OpenRouter)
+        });
+        let (local, rp_account_res, rp_pods_res, or_balance_res) =
+            tokio::join!(local_fut, rp_account_fut, rp_pods_fut, or_balance_fut);
         let (
             budget,
             provider_budgets,
             has_ceiling,
             cap_sources,
-            (account_totals, account_notes),
             handoffs,
             journal,
             ready,
-            open_plans,
+            plan_rows,
             plan_deadlines,
             has_brief,
             completions,
@@ -1066,23 +1103,82 @@ impl Sidecar {
             Ok(v) => v,
             Err(e) => return fail_err(&e, "check the project database at .offrig/offrig.db"),
         };
-        let remote = tokio::task::spawn_blocking(|| {
-            let rp = RunPod::from_env()?;
-            Ok::<_, offrig_core::Error>((rp.account().ok(), rp.list_pods()?))
-        })
-        .await;
-        // The OpenRouter balance is best effort too: no key or a failed call is "unknown".
-        let or_balance = tokio::task::spawn_blocking(|| {
-            offrig_core::balances::read(store::Provider::OpenRouter)
-        })
-        .await
-        .unwrap_or_else(|e| offrig_core::balances::Balance::Unknown(e.to_string()));
-        let (account, pods, remote_note) = match remote {
-            Ok(Ok((a, p))) => (a, p, None),
+        let or_balance = or_balance_res
+            .unwrap_or_else(|e| offrig_core::balances::Balance::Unknown(e.to_string()));
+        let (account, pods, remote_note) = match rp_pods_res {
+            Ok(Ok(p)) => {
+                let acct = rp_account_res.ok().and_then(Result::ok);
+                (acct, p, None)
+            }
             Ok(Err(e)) => (None, Vec::new(), Some(chain(&e))),
             Err(e) => (None, Vec::new(), Some(e.to_string())),
         };
-        let mut open_plans = open_plans;
+        let plan_pod_ids: Vec<String> = plan_rows
+            .iter()
+            .filter_map(|row| row.plan.pod_id.clone())
+            .collect();
+        // Phase 2: with `self.store` mutex released, lock registries once and open each
+        // sibling project DB at most once on the blocking pool for BOTH provider account
+        // totals AND sibling pod plans.
+        let scan_base = self.ctx.base.clone();
+        let scan_scope = account::Scope::beside(&self.project, &self.ctx.registry);
+        let scan_budgets = provider_budgets;
+        let scan_pods = pods.clone();
+        let scan_plan_pods = plan_pod_ids.clone();
+        let scan = tokio::task::spawn_blocking(move || {
+            siblings::scan_status(
+                &scan_base,
+                &scan_scope,
+                scan_budgets,
+                scan_pods,
+                &scan_plan_pods,
+            )
+        })
+        .await;
+        let scan = match scan {
+            Ok(v) => v,
+            Err(e) => return fail_internal(&e, "retry"),
+        };
+        let own_lane = scan.own_lane;
+        let lanes = scan.lanes;
+        let account_totals = scan.account_totals;
+        let account_notes = scan.account_notes;
+        let mut open_plans: Vec<Value> = plan_rows
+            .into_iter()
+            .map(|row| {
+                let p = row.plan;
+                let cfg = match row.plan_lane.as_deref() {
+                    Some(tag) => lanes
+                        .iter()
+                        .find(|(_, l)| l.tag.as_deref() == Some(tag))
+                        .and_then(|(_, l)| self.ctx.base.in_lane(l).ok()),
+                    None if p.state == "planned" => own_lane
+                        .as_ref()
+                        .and_then(|l| self.ctx.base.in_lane(l).ok()),
+                    None => Some(self.ctx.base.clone()),
+                };
+                json!({
+                    "plan_id": p.id,
+                    "profile": p.profile,
+                    "lane": cfg.as_ref().map(|c| c.lane_tag.clone().unwrap_or_else(|| "plain".into())),
+                    "pod_name": cfg.as_ref().and_then(|c| c.profile(&p.profile).ok().map(|x| c.pod_name(x))),
+                    "ssh_alias": cfg.as_ref().map(|c| c.ssh_alias.clone()),
+                    "container_disk_gb": row.stored_disk_gb.or_else(|| cfg.as_ref().and_then(|c| c.profile(&p.profile).ok().map(|x| x.container_disk_gb))),
+                    "pod_id": p.pod_id,
+                    "gpus": p.gpu_types,
+                    "planned_gpu_count": p.gpu_count,
+                    "max_price_hr": round2(p.max_price_hr),
+                    "min_cuda": row.min_cuda,
+                    "deadline": p.deadline().map(when),
+                    "watchdog_alive": row.wd_alive,
+                    "watchdog_guarding": row.wd_err.is_none() && row.wd_alive,
+                    "watchdog_error": row.wd_err,
+                    "self_stop": row.self_stop,
+                    "runner_alive": row.runner_alive,
+                })
+            })
+            .collect();
+        let mut plan_updates: Vec<(i64, bool)> = Vec::new();
         if remote_note.is_none() {
             for p in &mut open_plans {
                 let Some(pid) = p["plan_id"].as_i64() else {
@@ -1100,32 +1196,11 @@ impl Sidecar {
                     if stopped_past_deadline {
                         p["self_stop"] = json!(offrig_core::spec::SELF_STOP_STOPPED_LINE);
                     }
-                    let _ = self.with_store(|s| {
-                        let _ = s.set_plan_last_seen(pid, now);
-                        if stopped_past_deadline {
-                            s.set_plan_self_stop(pid, offrig_core::spec::SELF_STOP_STOPPED_LINE)?;
-                        }
-                        Ok(())
-                    });
+                    plan_updates.push((pid, stopped_past_deadline));
                 }
             }
         }
-        // Only this project's pods are "ours": the lane's own names, and the pod of any
-        // open plan (a plan from before lanes holds a plain-lane `offrig-<profile>` pod).
-        // Another lane's pods are another project's, and count as other pods.
-        // Status never allocates a lane: a project that has not planned yet has none.
-        let own_lane = self.ctx.own_if_allocated().ok().flatten();
-        let own_cfg = own_lane
-            .as_ref()
-            .and_then(|l| self.ctx.base.in_lane(l).ok());
-        let plan_pods: Vec<&str> = open_plans
-            .iter()
-            .filter_map(|p| p["pod_id"].as_str())
-            .collect();
-        let is_ours = |p: &offrig_core::runpod::Pod| {
-            plan_pods.contains(&p.id.as_str())
-                || own_cfg.as_ref().is_some_and(|c| c.owns_pod(&p.name))
-        };
+        let plan_pods: Vec<&str> = plan_pod_ids.iter().map(String::as_str).collect();
         let planned_of = |id: &str| -> Option<u32> {
             open_plans
                 .iter()
@@ -1134,9 +1209,9 @@ impl Sidecar {
                 .and_then(|n| u32::try_from(n).ok())
         };
         let mut count_warnings = Vec::new();
-        let ours: Vec<Value> = pods
+        let ours: Vec<Value> = scan
+            .ours
             .iter()
-            .filter(|p| is_ours(p))
             .map(|p| {
                 let count = planning::describe_gpu_count(
                     p,
@@ -1159,13 +1234,7 @@ impl Sidecar {
                 })
             })
             .collect();
-        // Everything else on the account: another lane's pods are named (lane, project,
-        // and the plan read from that project's store, read-only); only pods offrig did
-        // not create are left as a count and their names.
-        let not_ours: Vec<offrig_core::runpod::Pod> =
-            pods.iter().filter(|p| !is_ours(p)).cloned().collect();
-        let lanes = self.ctx.registry.all_if_present().unwrap_or_default();
-        let others = siblings::split(not_ours, &self.ctx.base, &lanes);
+        let others = scan.split;
         let sibling_pods: Vec<Value> = others
             .siblings
             .iter()
@@ -1319,11 +1388,10 @@ impl Sidecar {
             }
         }
         if remote_note.is_none() {
-            for (uplan, _jid, _outcome) in &unknown_closed {
+            for (uplan, _jid, _outcome, ulane) in &unknown_closed {
                 if covered_unknown_plans.contains(&uplan.id) {
                     continue;
                 }
-                let ulane = self.with_store(|s| s.plan_lane(uplan.id)).ok().flatten();
                 let ucfg = watchdog::cfg_in_plan_lane(&self.ctx.base, ulane.as_deref());
                 let live_candidates: Vec<Value> = pods
                     .iter()
@@ -1346,13 +1414,22 @@ impl Sidecar {
                 }
             }
         }
-        if !cleared_unknown_keys.is_empty() {
-            let _ = self.with_store(|s| {
-                for key in &cleared_unknown_keys {
-                    let _ = s.clear_setting(key);
-                }
-                Ok(())
-            });
+        if !plan_updates.is_empty() || !cleared_unknown_keys.is_empty() {
+            let _ = self
+                .with_store(move |s| {
+                    for (pid, stopped_past_deadline) in plan_updates {
+                        let _ = s.set_plan_last_seen(pid, now);
+                        if stopped_past_deadline {
+                            let _ = s
+                                .set_plan_self_stop(pid, offrig_core::spec::SELF_STOP_STOPPED_LINE);
+                        }
+                    }
+                    for key in &cleared_unknown_keys {
+                        let _ = s.clear_setting(key);
+                    }
+                    Ok(())
+                })
+                .await;
         }
         let unknown_create_summary: Vec<String> = unknown_create_pods
             .iter()
@@ -1554,16 +1631,14 @@ impl Sidecar {
         };
         let count = profile.gpu_count;
         let dc = profile.data_center_id.clone();
-        let res = tokio::task::spawn_blocking(move || {
-            let rp = RunPod::from_env()?;
-            Ok::<_, offrig_core::Error>((
-                rp.gpu_offers_in(count, dc.as_deref())?,
-                rp.account().ok(),
-            ))
-        })
-        .await;
-        let (offers, account) = match res {
-            Ok(Ok(v)) => v,
+        let offers_fut = tokio::task::spawn_blocking(move || {
+            RunPod::from_env()?.gpu_offers_in(count, dc.as_deref())
+        });
+        let account_fut =
+            tokio::task::spawn_blocking(|| RunPod::from_env().and_then(|rp| rp.account()));
+        let (offers_res, account_res) = tokio::join!(offers_fut, account_fut);
+        let offers = match offers_res {
+            Ok(Ok(o)) => o,
             Ok(Err(e)) => {
                 return fail_err(
                     &e,
@@ -1572,6 +1647,7 @@ impl Sidecar {
             }
             Err(e) => return fail_internal(&e, "retry"),
         };
+        let account = account_res.ok().and_then(Result::ok);
         // The GPUs the plan may rent and the price it is held to: the profile's list
         // narrowed by price, memory and fallback. The price is the dearest listed GPU
         // left (capped by max_price_hr), because RunPod takes the first type in
@@ -1600,80 +1676,114 @@ impl Sidecar {
             note: a.note,
         };
         // The project's lane is allocated here, the first time it plans a session.
-        let lane = match self.ctx.own() {
-            Ok(l) => l,
-            Err(e) => {
+        let own_ctx = Arc::clone(&self.ctx);
+        let lane = match tokio::task::spawn_blocking(move || own_ctx.own()).await {
+            Ok(Ok(l)) => l,
+            Ok(Err(e)) => {
                 return fail_err(
                     &e,
                     "the lane registry in offrig's config directory could not be updated; nothing was spent",
                 );
             }
+            Err(e) => return fail_internal(&e, "retry; nothing was spent"),
         };
-        let plan = self.with_store(|s| s.create_plan(new_plan));
-        let plan = match plan {
-            Ok(p) => p,
-            Err(e) => {
-                return fail_err(
-                    &e,
-                    "shorten max_hours or choose a cheaper profile; the cap itself is the human's to change",
-                );
-            }
-        };
-        // The plan records its host CUDA pin or floor, so its launch applies the one
-        // it was priced with even if the profile is edited in between. A pin and a
-        // floor are never both set.
         let cuda_versions = profile.cuda_versions.clone();
         let min_cuda = if cuda_versions.is_some() {
             None
         } else {
             profile.effective_min_cuda()
         };
-        if let Some(v) = &cuda_versions {
-            if let Err(e) = self.with_store(|s| s.set_plan_cuda_versions(plan.id, v)) {
+        let wait_minutes = a.wait_minutes.unwrap_or(profile.wait_for_gpu_minutes);
+        let cuda_versions_db = cuda_versions.clone();
+        let min_cuda_db = min_cuda.clone();
+        let lane_tag_db = lane.tag.clone();
+        let req_wait = a.wait_minutes;
+        enum PlanPersistErr {
+            Create(offrig_core::Error),
+            CudaList(offrig_core::Error),
+            CudaFloor(offrig_core::Error),
+            Lane(offrig_core::Error),
+            Wait(offrig_core::Error),
+            Disk(offrig_core::Error),
+        }
+        let persisted = self
+            .with_store(move |s| {
+                let plan = match s.create_plan(new_plan) {
+                    Ok(p) => p,
+                    Err(e) => return Ok(Err(PlanPersistErr::Create(e))),
+                };
+                if let Some(v) = &cuda_versions_db {
+                    if let Err(e) = s.set_plan_cuda_versions(plan.id, v) {
+                        return Ok(Err(PlanPersistErr::CudaList(e)));
+                    }
+                } else if let Some(v) = &min_cuda_db
+                    && let Err(e) = s.set_plan_min_cuda(plan.id, v)
+                {
+                    return Ok(Err(PlanPersistErr::CudaFloor(e)));
+                }
+                if let Some(tag) = &lane_tag_db
+                    && let Err(e) = s.set_plan_lane(plan.id, tag)
+                {
+                    return Ok(Err(PlanPersistErr::Lane(e)));
+                }
+                if let Some(m) = req_wait
+                    && let Err(e) = s.set_plan_wait_minutes(plan.id, m)
+                {
+                    return Ok(Err(PlanPersistErr::Wait(e)));
+                }
+                if let Some(gb) = container_disk_gb
+                    && let Err(e) = s.set_plan_container_disk_gb(plan.id, gb)
+                {
+                    return Ok(Err(PlanPersistErr::Disk(e)));
+                }
+                let budget = s.budget().ok();
+                Ok(Ok((plan, budget)))
+            })
+            .await;
+        let (plan, budget) = match persisted {
+            Ok(Ok(v)) => v,
+            Ok(Err(PlanPersistErr::Create(e))) => {
+                return fail_err(
+                    &e,
+                    "shorten max_hours or choose a cheaper profile; the cap itself is the human's to change",
+                );
+            }
+            Ok(Err(PlanPersistErr::CudaList(e))) => {
                 return fail_err(
                     &e,
                     "the plan could not record its CUDA list; nothing was spent, plan again",
                 );
             }
-        } else if let Some(v) = &min_cuda
-            && let Err(e) = self.with_store(|s| s.set_plan_min_cuda(plan.id, v))
-        {
-            return fail_err(
-                &e,
-                "the plan could not record its CUDA floor; nothing was spent, plan again",
-            );
-        }
-        // The plan records its lane, so its launch, runner and shutdown all use it.
-        if let Some(tag) = &lane.tag
-            && let Err(e) = self.with_store(|s| s.set_plan_lane(plan.id, tag))
-        {
-            return fail_err(
-                &e,
-                "the plan could not record its lane; nothing was spent, plan again",
-            );
-        }
-        let wait_minutes = a.wait_minutes.unwrap_or(profile.wait_for_gpu_minutes);
-        if let Some(m) = a.wait_minutes
-            && let Err(e) = self.with_store(|s| s.set_plan_wait_minutes(plan.id, m))
-        {
-            return fail_err(
-                &e,
-                "the plan could not record its wait; nothing was spent, plan again",
-            );
-        }
-        if let Some(gb) = container_disk_gb
-            && let Err(e) = self.with_store(|s| s.set_plan_container_disk_gb(plan.id, gb))
-        {
-            return fail_err(
-                &e,
-                "the plan could not record its container disk; nothing was spent, plan again",
-            );
-        }
+            Ok(Err(PlanPersistErr::CudaFloor(e))) => {
+                return fail_err(
+                    &e,
+                    "the plan could not record its CUDA floor; nothing was spent, plan again",
+                );
+            }
+            Ok(Err(PlanPersistErr::Lane(e))) => {
+                return fail_err(
+                    &e,
+                    "the plan could not record its lane; nothing was spent, plan again",
+                );
+            }
+            Ok(Err(PlanPersistErr::Wait(e))) => {
+                return fail_err(
+                    &e,
+                    "the plan could not record its wait; nothing was spent, plan again",
+                );
+            }
+            Ok(Err(PlanPersistErr::Disk(e))) => {
+                return fail_err(
+                    &e,
+                    "the plan could not record its container disk; nothing was spent, plan again",
+                );
+            }
+            Err(e) => return fail_err(&e, "check the project database; nothing was spent"),
+        };
         // What this plan will create, so a session can confirm its lane before launching
         // without reading lanes.toml: the lane's ssh alias and the pod's name.
         let lane_cfg = self.ctx.base.in_lane(&lane).ok();
         let pod_name = lane_cfg.as_ref().map(|c| c.pod_name(&profile));
-        let budget = self.with_store(|s| s.budget()).ok();
         let runway = account.as_ref().and_then(|ac| ac.runway_hours(max_price));
         ok(json!({
             "plan_id": plan.id,
@@ -1742,8 +1852,9 @@ impl Sidecar {
             task_id: a.task_id,
             limit: a.limit.unwrap_or(8),
         };
-        let planned =
-            self.with_store(|s| Ok((index::plan_mode(s, requested)?, index::index_model(s)?)));
+        let planned = self
+            .with_store(move |s| Ok((index::plan_mode(s, requested)?, index::index_model(s)?)))
+            .await;
         let (mode, model) = match planned {
             Ok(p) => p,
             Err(e) => return fail_err(&e, "run `offrig index <paths>` first, or use mode=keyword"),
@@ -1764,10 +1875,12 @@ impl Sidecar {
         } else {
             None
         };
-        let found = self.with_store(|s| match &qvec {
-            Some(v) => index::search_with_vector(s, &q, v),
-            None => index::search_records(s, &q, None),
-        });
+        let found = self
+            .with_store(move |s| match &qvec {
+                Some(v) => index::search_with_vector(s, &q, v),
+                None => index::search_records(s, &q, None),
+            })
+            .await;
         match found {
             Ok(rs) => {
                 let n = rs.len();
@@ -1812,7 +1925,7 @@ impl Sidecar {
             supersedes: a.supersedes,
             reason: a.reason,
         };
-        let res = self.with_store(|s| s.record(new));
+        let res = self.with_store(move |s| s.record(new)).await;
         match res {
             Ok(id) => {
                 let embedded = self.embed_new_records().await;
@@ -1843,8 +1956,21 @@ impl Sidecar {
         match a.action.as_str() {
             "add" => {
                 let role = a.role.unwrap_or_default();
-                if let Err(e) = roles::load(&role, self.role_os().as_deref()) {
-                    return fail_err(&e, "call offrig_handoffs with action=roles for valid ids");
+                let role_check = role.clone();
+                let role_os = self.role_os();
+                let loaded = tokio::task::spawn_blocking(move || {
+                    roles::load(&role_check, role_os.as_deref())
+                })
+                .await;
+                match loaded {
+                    Ok(Ok(_)) => {}
+                    Ok(Err(e)) => {
+                        return fail_err(
+                            &e,
+                            "call offrig_handoffs with action=roles for valid ids",
+                        );
+                    }
+                    Err(e) => return fail_internal(&e, "retry"),
                 }
                 let checks = match offrig_core::checks::parse(&a.checks) {
                     Ok(c) => c,
@@ -1859,7 +1985,7 @@ impl Sidecar {
                     checks,
                     accept_on_checks: a.accept_on_checks,
                 };
-                let res = self.with_store(|s| s.add_handoff(new));
+                let res = self.with_store(move |s| s.add_handoff(new)).await;
                 match res {
                     Ok(id) => ok(
                         json!({"id": id, "state": "pending", "next_action": "add the rest of the queue, or preview the role block"}),
@@ -1867,7 +1993,7 @@ impl Sidecar {
                     Err(e) => fail_err(&e, "fix the field named in the error and add again"),
                 }
             }
-            "list" => match self.with_store(|s| s.handoffs()) {
+            "list" => match self.with_store(|s| s.handoffs()).await {
                 Ok(hs) => ok(json!({
                     "handoffs": hs.iter().map(|h| handoff_json(h, now)).collect::<Vec<_>>(),
                     "next_action": "work ready handoffs in order; dependencies gate the rest",
@@ -1875,31 +2001,45 @@ impl Sidecar {
                 Err(e) => fail_err(&e, "check the project database"),
             },
             "roles" => {
-                let mut ids: Vec<String> =
-                    roles::builtin_ids().into_iter().map(String::from).collect();
-                if let Some(dir) = self.role_os() {
-                    let ex = dir.join("dossier").join("examples");
-                    if let Ok(rd) = std::fs::read_dir(&ex) {
-                        let mut ros: Vec<String> = rd
-                            .flatten()
-                            .filter_map(|e| {
-                                e.path()
-                                    .file_stem()
-                                    .map(|s| s.to_string_lossy().into_owned())
-                            })
-                            .collect();
-                        ros.sort();
-                        ids.extend(ros);
+                let role_os = self.role_os();
+                let ids = tokio::task::spawn_blocking(move || {
+                    let mut ids: Vec<String> =
+                        roles::builtin_ids().into_iter().map(String::from).collect();
+                    if let Some(dir) = role_os {
+                        let ex = dir.join("dossier").join("examples");
+                        if let Ok(rd) = std::fs::read_dir(&ex) {
+                            let mut ros: Vec<String> = rd
+                                .flatten()
+                                .filter_map(|e| {
+                                    e.path()
+                                        .file_stem()
+                                        .map(|s| s.to_string_lossy().into_owned())
+                                })
+                                .collect();
+                            ros.sort();
+                            ids.extend(ros);
+                        }
                     }
+                    ids
+                })
+                .await;
+                match ids {
+                    Ok(ids) => ok(
+                        json!({"roles": ids, "role_os": self.ctx.base.role_os_dir, "next_action": "preview one before queuing work for it"}),
+                    ),
+                    Err(e) => fail_internal(&e, "retry"),
                 }
-                ok(
-                    json!({"roles": ids, "role_os": self.ctx.base.role_os_dir, "next_action": "preview one before queuing work for it"}),
-                )
             }
             "preview" => {
                 let id = a.role.unwrap_or_default();
-                match roles::load(&id, self.role_os().as_deref()) {
-                    Ok(r) => {
+                let id_for_load = id.clone();
+                let role_os = self.role_os();
+                let loaded = tokio::task::spawn_blocking(move || {
+                    roles::load(&id_for_load, role_os.as_deref())
+                })
+                .await;
+                match loaded {
+                    Ok(Ok(r)) => {
                         let block = roles::render(&r);
                         ok(json!({
                             "role": id,
@@ -1910,7 +2050,8 @@ impl Sidecar {
                             "next_action": "queue work for this role with action=add",
                         }))
                     }
-                    Err(e) => fail_err(&e, "call action=roles for valid ids"),
+                    Ok(Err(e)) => fail_err(&e, "call action=roles for valid ids"),
+                    Err(e) => fail_internal(&e, "retry"),
                 }
             }
             "output" => {
@@ -1921,12 +2062,14 @@ impl Sidecar {
                         "pass the handoff's id from action=list",
                     );
                 };
-                let res = self.with_store(|s| {
-                    let h = s.handoff(id)?;
-                    let outs = s.outputs(id)?;
-                    let why = s.events(id)?.into_iter().last().map(|e| e.2);
-                    Ok((h, outs, why))
-                });
+                let res = self
+                    .with_store(move |s| {
+                        let h = s.handoff(id)?;
+                        let outs = s.outputs(id)?;
+                        let why = s.events(id)?.into_iter().last().map(|e| e.2);
+                        Ok((h, outs, why))
+                    })
+                    .await;
                 let (h, outs, why) = match res {
                     Ok((Some(h), o, w)) => (h, o, w),
                     Ok((None, ..)) => {
@@ -1944,9 +2087,15 @@ impl Sidecar {
                 // Harvest the result to a file the agent can read and commit.
                 let dir = self.project.join(".offrig").join("out");
                 let file = dir.join(format!("handoff-{id}.md"));
-                let written = std::fs::create_dir_all(&dir).is_ok()
-                    && offrig_core::fsutil::ensure_offrig_ignore(&dir).is_ok()
-                    && std::fs::write(&file, &best.body).is_ok();
+                let file_for_write = file.clone();
+                let body_for_write = best.body.clone();
+                let written = tokio::task::spawn_blocking(move || {
+                    std::fs::create_dir_all(&dir).is_ok()
+                        && offrig_core::fsutil::ensure_offrig_ignore(&dir).is_ok()
+                        && std::fs::write(&file_for_write, &body_for_write).is_ok()
+                })
+                .await
+                .unwrap_or(false);
                 ok(json!({
                     "id": id,
                     "state": h.state.as_str(),
@@ -1998,16 +2147,18 @@ impl Sidecar {
                     "invalid" => (State::InvalidOutput, None),
                     "violation" => (State::OwnershipViolation, None),
                     "fail" => (State::Failed, None),
-                    _ => (State::Dispatched, a.override_reason.as_deref()),
+                    _ => (State::Dispatched, a.override_reason),
                 };
-                let res = self.with_store(|s| {
-                    let from_review = s.handoff(id)?.is_some_and(|h| h.state == State::Review);
-                    let h = s.transition(id, to, &reason, ovr)?;
-                    if from_review && to == State::Dispatched {
-                        runner::record_feedback(s, id, &reason)?;
-                    }
-                    Ok(h)
-                });
+                let res = self
+                    .with_store(move |s| {
+                        let from_review = s.handoff(id)?.is_some_and(|h| h.state == State::Review);
+                        let h = s.transition(id, to, &reason, ovr.as_deref())?;
+                        if from_review && to == State::Dispatched {
+                            runner::record_feedback(s, id, &reason)?;
+                        }
+                        Ok(h)
+                    })
+                    .await;
                 match res {
                     Ok(h) => ok(json!({
                         "id": h.id,
@@ -2046,9 +2197,12 @@ impl Sidecar {
     )]
     async fn offrig_launch(&self, Parameters(a): Parameters<LaunchArgs>) -> CallToolResult {
         let id = a.plan_id;
-        let plan = match self.with_store(|s| s.plan(id)) {
-            Ok(Some(p)) => p,
-            Ok(None) => {
+        let (plan, existing_launch_job) = match self
+            .with_store(move |s| Ok((s.plan(id)?, s.job_for_plan(id, "launch")?)))
+            .await
+        {
+            Ok((Some(p), j)) => (p, j),
+            Ok((None, _)) => {
                 return fail(
                     "not_found",
                     format!("no plan {id}"),
@@ -2073,7 +2227,7 @@ impl Sidecar {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .contains_key(&id);
-        if let Ok(Some(job)) = self.with_store(|s| s.job_for_plan(id, "launch"))
+        if let Some(job) = existing_launch_job
             && plan.state == "committed"
             && (job.state == "done"
                 || job.progress["step"] == "engine_hung"
@@ -2102,35 +2256,40 @@ impl Sidecar {
             );
         }
         if plan.state == "committed" {
-            let (targets, has_unknown_create) =
-                match self.with_store(|s| watchdog::collect_relaunch_probe_targets(s, id)) {
-                    Ok(v) => v,
-                    Err(e) => return fail_err(&e, "check the project database; nothing was spent"),
-                };
+            let (targets, has_unknown_create) = match self
+                .with_store(move |s| watchdog::collect_relaunch_probe_targets(s, id))
+                .await
+            {
+                Ok(v) => v,
+                Err(e) => return fail_err(&e, "check the project database; nothing was spent"),
+            };
             if !has_unknown_create {
                 let snap = tokio::task::spawn_blocking(move || {
                     offrig_core::proc::LivenessSnapshot::probe(&targets)
                 })
                 .await
                 .unwrap_or_default();
-                let pre_gate = self.with_store(|s| {
-                    match watchdog::check_relaunch_allowed_with_snapshot(
-                        s,
-                        &self.ctx.base,
-                        id,
-                        cost::now_unix(),
-                        &snap,
-                        None,
-                    ) {
-                        Ok(_) => Ok(()),
-                        Err(watchdog::RelaunchBlock::Refused(e)) => Err(e),
-                        Err(watchdog::RelaunchBlock::NeedProbe(_)) => {
-                            Err(offrig_core::Error::Refused(format!(
-                                "plan {id} launch state changed during pre-check; retry relaunch"
-                            )))
+                let base_cfg = self.ctx.base.clone();
+                let pre_gate = self
+                    .with_store(move |s| {
+                        match watchdog::check_relaunch_allowed_with_snapshot(
+                            s,
+                            &base_cfg,
+                            id,
+                            cost::now_unix(),
+                            &snap,
+                            None,
+                        ) {
+                            Ok(_) => Ok(()),
+                            Err(watchdog::RelaunchBlock::Refused(e)) => Err(e),
+                            Err(watchdog::RelaunchBlock::NeedProbe(_)) => {
+                                Err(offrig_core::Error::Refused(format!(
+                                    "plan {id} launch state changed during pre-check; retry relaunch"
+                                )))
+                            }
                         }
-                    }
-                });
+                    })
+                    .await;
                 if let Err(e) = pre_gate {
                     return fail_err(
                         &e,
@@ -2150,11 +2309,16 @@ impl Sidecar {
         // Preflight before any commitment: the key works, the lane holds no live pod,
         // and the profile's models are not on this machine. Another project's pod is
         // not this lane's.
-        let cfg = match self.with_store(|s| {
-            let cfg = self.ctx.cfg_for_plan(s, &plan)?;
-            self.ctx.adopt(s, &plan)?;
-            Ok(cfg)
-        }) {
+        let ctx_for_adopt = Arc::clone(&self.ctx);
+        let plan_for_adopt = plan.clone();
+        let cfg = match self
+            .with_store(move |s| {
+                let cfg = ctx_for_adopt.cfg_for_plan(s, &plan_for_adopt)?;
+                ctx_for_adopt.adopt(s, &plan_for_adopt)?;
+                Ok(cfg)
+            })
+            .await
+        {
             Ok(c) => c,
             Err(e) => {
                 return fail_err(
@@ -2164,22 +2328,25 @@ impl Sidecar {
             }
         };
         // Refuse if any other open plan has a failed watchdog that is not guarding.
-        let other_unguarded_has_pod = match self.with_store(|s| {
-            if let Some(other) = s
-                .open_plans()?
-                .into_iter()
-                .find(|p| p.id != id && watchdog::failure(s, p.id).ok().flatten().is_some())
-            {
-                return Ok((
-                    other.pod_id.is_some(),
-                    Some(offrig_core::Error::Refused(format!(
-                        "plan {} ({}) has a watchdog that is not guarding; resolve it before launching another paid pod",
-                        other.id, other.profile
-                    ))),
-                ));
-            }
-            Ok((false, None))
-        }) {
+        let other_unguarded = self
+            .with_store(move |s| {
+                if let Some(other) = s
+                    .open_plans()?
+                    .into_iter()
+                    .find(|p| p.id != id && watchdog::failure(s, p.id).ok().flatten().is_some())
+                {
+                    return Ok((
+                        other.pod_id.is_some(),
+                        Some(offrig_core::Error::Refused(format!(
+                            "plan {} ({}) has a watchdog that is not guarding; resolve it before launching another paid pod",
+                            other.id, other.profile
+                        ))),
+                    ));
+                }
+                Ok((false, None))
+            })
+            .await;
+        match other_unguarded {
             Ok((has_pod, Some(e))) => {
                 let next = if has_pod {
                     "shut down the unguarded plan before starting another paid pod; nothing was spent"
@@ -2188,13 +2355,17 @@ impl Sidecar {
                 };
                 return fail_err(&e, next);
             }
-            Ok((_, None)) => false,
+            Ok((_, None)) => {}
             Err(e) => return fail_err(&e, "check the project database; nothing was spent"),
-        };
-        let _ = other_unguarded_has_pod;
+        }
         // One lane, one ssh alias, one pod at a time: a lane that already has a live
         // plan refuses a second launch before anything remote is asked.
-        if let Err(e) = self.with_store(|s| ops::lane_busy(&self.ctx, s, &cfg, id, &[])) {
+        let ctx_busy = Arc::clone(&self.ctx);
+        let cfg_busy = cfg.clone();
+        if let Err(e) = self
+            .with_store(move |s| ops::lane_busy(&ctx_busy, s, &cfg_busy, id, &[]))
+            .await
+        {
             return fail_err(
                 &e,
                 "offrig_shutdown that plan (or wait for it to finish); nothing was spent",
@@ -2202,15 +2373,29 @@ impl Sidecar {
         }
         let pre_cfg = cfg.clone();
         let prof = plan.profile.clone();
-        let pre = tokio::task::spawn_blocking(move || {
+        let check_res = tokio::task::spawn_blocking(move || {
             let session = Session::new(pre_cfg)?;
             let profile = session.cfg.profile(&prof)?.clone();
-            session.plan_check(&profile)?;
-            session.lane_pods()
+            session.plan_check(&profile)
         })
         .await;
-        let lane_pods = match pre {
-            Ok(Ok(pods)) => pods,
+        match check_res {
+            Ok(Ok(())) => {}
+            Ok(Err(e)) => {
+                return fail_err(&e, "fix the problem named in the error; nothing was spent");
+            }
+            Err(e) => return fail_internal(&e, "retry; nothing was spent"),
+        }
+        // Run independent RunPod HTTP calls (lane_pods + account balance) and OS process
+        // start-time query concurrently.
+        let pods_cfg = cfg.clone();
+        let pods_fut = tokio::task::spawn_blocking(move || Session::new(pods_cfg)?.lane_pods());
+        let balance_fut = tokio::task::spawn_blocking(|| balances::read(store::Provider::RunPod));
+        let own_start_fut = tokio::task::spawn_blocking(offrig_core::proc::own_start_time);
+        let (pods_res, balance_res, own_start_res) =
+            tokio::join!(pods_fut, balance_fut, own_start_fut);
+        let lane_pods = match pods_res {
+            Ok(Ok(pods)) => Arc::new(pods),
             Ok(Err(e)) => {
                 return fail_err(&e, "fix the problem named in the error; nothing was spent");
             }
@@ -2224,21 +2409,19 @@ impl Sidecar {
         // The account lock is taken inside the commit, around the read of the other
         // projects and the store's own write, so two projects cannot both pass.
         let scope = account::Scope::beside(&self.project, &self.ctx.registry);
-        let balance = tokio::task::spawn_blocking(|| balances::read(store::Provider::RunPod))
-            .await
-            .unwrap_or_else(|e| balances::Balance::Unknown(e.to_string()));
-        let guard = account::AccountGuard::new(scope, balance);
+        let balance = balance_res.unwrap_or_else(|e| balances::Balance::Unknown(e.to_string()));
+        let guard = Arc::new(account::AccountGuard::new(scope, balance));
         let now = cost::now_unix();
-        let own_start = tokio::task::spawn_blocking(offrig_core::proc::own_start_time)
-            .await
-            .unwrap_or(None);
+        let own_start = Arc::new(own_start_res.unwrap_or(None));
         // Probe any existing launch PIDs BEFORE acquiring AccountGuard / BEGIN IMMEDIATE so
         // slow tasklist/PowerShell probes never hold the SQLite write lock.
-        let (initial_targets, _) =
-            match self.with_store(|s| watchdog::collect_relaunch_probe_targets(s, id)) {
-                Ok(v) => v,
-                Err(e) => return fail_err(&e, "check the project database; nothing was spent"),
-            };
+        let (initial_targets, _) = match self
+            .with_store(move |s| watchdog::collect_relaunch_probe_targets(s, id))
+            .await
+        {
+            Ok(v) => v,
+            Err(e) => return fail_err(&e, "check the project database; nothing was spent"),
+        };
         let mut snap = tokio::task::spawn_blocking(move || {
             offrig_core::proc::LivenessSnapshot::probe(&initial_targets)
         })
@@ -2248,70 +2431,87 @@ impl Sidecar {
         let claim_res = {
             let mut attempt_result = None;
             for attempt in 0..2 {
-                let mut missing_probe: Option<(u32, Option<String>)> = None;
-                let mut chosen_gate: Option<watchdog::RelaunchGate> = None;
-                let res = self.with_store(|s| {
-                    s.begin_launch_with_account(
-                        id,
-                        Some(&guard),
-                        std::process::id(),
-                        own_start.as_deref(),
-                        now,
-                        |s, _current, already_committed| {
-                            let _ = s.clear_setting(&watchdog::error_key(id));
-                            if already_committed {
-                                match watchdog::check_relaunch_allowed_with_snapshot(
-                                    s,
-                                    &self.ctx.base,
-                                    id,
-                                    now,
-                                    &snap,
-                                    Some(&lane_pods),
-                                ) {
-                                    Ok(gate) => chosen_gate = Some(gate),
-                                    Err(watchdog::RelaunchBlock::NeedProbe(target)) => {
-                                        missing_probe = Some(target);
-                                        return Err(offrig_core::Error::Refused(
-                                            "relaunch liveness probe required".into(),
-                                        ));
+                let guard_c = Arc::clone(&guard);
+                let own_start_c = Arc::clone(&own_start);
+                let ctx_c = Arc::clone(&self.ctx);
+                let cfg_c = cfg.clone();
+                let lane_pods_c = Arc::clone(&lane_pods);
+                let snap_c = snap;
+                let outcome = self
+                    .with_store(move |s| {
+                        let mut missing_probe: Option<(u32, Option<String>)> = None;
+                        let mut chosen_gate: Option<watchdog::RelaunchGate> = None;
+                        let mut adopt: Option<String> = None;
+                        let res = s.begin_launch_with_account(
+                            id,
+                            Some(&guard_c),
+                            std::process::id(),
+                            own_start_c.as_deref(),
+                            now,
+                            |s, _current, already_committed| {
+                                let _ = s.clear_setting(&watchdog::error_key(id));
+                                if already_committed {
+                                    match watchdog::check_relaunch_allowed_with_snapshot(
+                                        s,
+                                        &ctx_c.base,
+                                        id,
+                                        now,
+                                        &snap_c,
+                                        Some(&lane_pods_c),
+                                    ) {
+                                        Ok(gate) => chosen_gate = Some(gate),
+                                        Err(watchdog::RelaunchBlock::NeedProbe(target)) => {
+                                            missing_probe = Some(target);
+                                            return Err(offrig_core::Error::Refused(
+                                                "relaunch liveness probe required".into(),
+                                            ));
+                                        }
+                                        Err(watchdog::RelaunchBlock::Refused(e)) => return Err(e),
                                     }
-                                    Err(watchdog::RelaunchBlock::Refused(e)) => return Err(e),
                                 }
-                            }
-                            ops::lane_busy(&self.ctx, s, &cfg, id, &lane_pods)?;
-                            if already_committed {
-                                match &chosen_gate {
-                                    Some(watchdog::RelaunchGate::AdoptExisting(pod_id)) => {
-                                        adopt_existing = Some(pod_id.clone());
-                                    }
-                                    _ => {
-                                        if let Some(entry) = s.unfinished_create_pod(id)? {
-                                            let _ = s.journal_outcome(
-                                                entry.id,
-                                                "abandoned: verified against RunPod before relaunch; whether a pod existed was checked",
-                                            );
+                                ops::lane_busy(&ctx_c, s, &cfg_c, id, &lane_pods_c)?;
+                                if already_committed {
+                                    match &chosen_gate {
+                                        Some(watchdog::RelaunchGate::AdoptExisting(pod_id)) => {
+                                            adopt = Some(pod_id.clone());
+                                        }
+                                        _ => {
+                                            if let Some(entry) = s.unfinished_create_pod(id)? {
+                                                let _ = s.journal_outcome(
+                                                    entry.id,
+                                                    "abandoned: verified against RunPod before relaunch; whether a pod existed was checked",
+                                                );
+                                            }
                                         }
                                     }
-                                }
-                                if let Some(stale) = s.job_for_plan(id, "launch")?
-                                    && stale.state == "running"
-                                {
-                                    let mut progress = stale.progress.clone();
-                                    if let Some(obj) = progress.as_object_mut() {
-                                        obj.insert("step".into(), json!("stopped"));
+                                    if let Some(stale) = s.job_for_plan(id, "launch")?
+                                        && stale.state == "running"
+                                    {
+                                        let mut progress = stale.progress.clone();
+                                        if let Some(obj) = progress.as_object_mut() {
+                                            obj.insert("step".into(), json!("stopped"));
+                                        }
+                                        s.update_job(
+                                            stale.id,
+                                            "failed",
+                                            &progress,
+                                            Some("previous side-car exited before launch finished"),
+                                        )?;
                                     }
-                                    s.update_job(
-                                        stale.id,
-                                        "failed",
-                                        &progress,
-                                        Some("previous side-car exited before launch finished"),
-                                    )?;
                                 }
-                            }
-                            Ok(())
-                        },
-                    )
-                });
+                                Ok(())
+                            },
+                        );
+                        Ok((res, missing_probe, adopt))
+                    })
+                    .await;
+                let (res, mut missing_probe, adopt) = match outcome {
+                    Ok(v) => v,
+                    Err(e) => {
+                        attempt_result = Some(Err(e));
+                        break;
+                    }
+                };
                 if let Some(target) = missing_probe.take()
                     && attempt == 0
                 {
@@ -2323,10 +2523,16 @@ impl Sidecar {
                     snap = extra;
                     continue;
                 }
+                adopt_existing = adopt;
                 attempt_result = Some(res);
                 break;
             }
-            attempt_result.expect("at least one launch claim attempt")
+            match attempt_result {
+                Some(r) => r,
+                None => Err(offrig_core::Error::Refused(
+                    "launch claim produced no result".into(),
+                )),
+            }
         };
         let offrig_core::store::LaunchClaim {
             plan: committed,
@@ -2344,15 +2550,18 @@ impl Sidecar {
                 );
             }
         };
-        let wd = self.with_store(|s| {
-            Ok(start_watchdog_or_rollback(
-                s,
-                id,
-                job_id,
-                newly_committed,
-                || spawn_watchdog(&self.project, id),
-            ))
-        });
+        let project_wd = Arc::clone(&self.project);
+        let wd = self
+            .with_store(move |s| {
+                Ok(start_watchdog_or_rollback(
+                    s,
+                    id,
+                    job_id,
+                    newly_committed,
+                    || spawn_watchdog(&project_wd, id),
+                ))
+            })
+            .await;
         if let Err(e) = match wd {
             Ok(r) => r,
             Err(e) => Err(e.to_string()),
@@ -2379,12 +2588,12 @@ impl Sidecar {
         tokio::task::spawn_blocking(move || {
             ops::run_launch(ctx, db, shared, id, job_id, cancel, adopt_existing)
         });
-        let budget = self.with_store(|s| s.budget()).ok();
+        let (budget, plan_wait_min) = self
+            .with_store(move |s| Ok((s.budget().ok(), s.plan_wait_minutes(id).ok().flatten())))
+            .await
+            .unwrap_or((None, None));
         // How long this launch will keep retrying if the plan's GPUs are not free.
-        let wait_secs = self
-            .with_store(|s| s.plan_wait_minutes(id))
-            .ok()
-            .flatten()
+        let wait_secs = plan_wait_min
             .or_else(|| {
                 cfg.profile(&plan.profile)
                     .ok()
@@ -2426,19 +2635,21 @@ impl Sidecar {
     async fn offrig_run(&self, Parameters(a): Parameters<RunArgs>) -> CallToolResult {
         let id = a.plan_id;
         let now = cost::now_unix();
-        let checked = self.with_store(|s| {
-            let plan = s.plan(id)?;
-            let launch = s.job_for_plan(id, "launch")?;
-            let run = s.job_for_plan(id, "run")?;
-            let alive = runner::alive(s, id, now);
-            let ready = s.ready()?.len();
-            let sent_back = s
-                .handoffs()?
-                .iter()
-                .filter(|h| h.state == State::Dispatched)
-                .count();
-            Ok((plan, launch, run, alive, ready + sent_back))
-        });
+        let checked = self
+            .with_store(move |s| {
+                let plan = s.plan(id)?;
+                let launch = s.job_for_plan(id, "launch")?;
+                let run = s.job_for_plan(id, "run")?;
+                let alive = runner::alive(s, id, now);
+                let ready = s.ready()?.len();
+                let sent_back = s
+                    .handoffs()?
+                    .iter()
+                    .filter(|h| h.state == State::Dispatched)
+                    .count();
+                Ok((plan, launch, run, alive, ready + sent_back))
+            })
+            .await;
         let (plan, launch, run, alive, workable) = match checked {
             Ok(v) => v,
             Err(e) => return fail_err(&e, "check the project database"),
@@ -2479,12 +2690,20 @@ impl Sidecar {
                 "queue handoffs with offrig_handoffs, or close the ones in review",
             );
         }
-        let job = match self.with_store(|s| s.create_job(id, "run")) {
+        let job = match self.with_store(move |s| s.create_job(id, "run")).await {
             Ok(j) => j,
             Err(e) => return fail_err(&e, "check the project database"),
         };
-        if let Err(e) = spawn_runner(&self.project, id, a.keep_pod) {
-            let _ = self.with_store(|s| s.update_job(job, "failed", &json!({}), Some(&e)));
+        let project_run = Arc::clone(&self.project);
+        let keep_pod = a.keep_pod;
+        let spawned = tokio::task::spawn_blocking(move || spawn_runner(&project_run, id, keep_pod))
+            .await
+            .unwrap_or_else(|e| Err(e.to_string()));
+        if let Err(e) = spawned {
+            let err_msg = e.clone();
+            let _ = self
+                .with_store(move |s| s.update_job(job, "failed", &json!({}), Some(&err_msg)))
+                .await;
             return fail(
                 "internal",
                 format!("could not start the runner: {e}"),
@@ -2512,14 +2731,17 @@ impl Sidecar {
         )
     )]
     async fn offrig_job(&self, Parameters(a): Parameters<JobArgs>) -> CallToolResult {
-        let found = self.with_store(|s| match (a.job_id, a.plan_id) {
-            (Some(j), _) => s.job(j),
-            (None, Some(p)) => s.job_for_plan(p, "launch"),
-            (None, None) => Ok(None),
-        });
+        let (job_id, plan_id) = (a.job_id, a.plan_id);
+        let found = self
+            .with_store(move |s| match (job_id, plan_id) {
+                (Some(j), _) => s.job(j),
+                (None, Some(p)) => s.job_for_plan(p, "launch"),
+                (None, None) => Ok(None),
+            })
+            .await;
         let job = match found {
             Ok(Some(j)) => j,
-            Ok(None) => return self.no_such_job(&a),
+            Ok(None) => return self.no_such_job(&a).await,
             Err(e) => return fail_err(&e, "check the project database"),
         };
         let (snapshot, _) = self.build_job_snapshot(job).await;
@@ -2582,14 +2804,7 @@ impl Sidecar {
     )]
     async fn offrig_exec(&self, Parameters(a): Parameters<ExecArgs>) -> CallToolResult {
         let (ctx, db) = (Arc::clone(&self.ctx), self.db_path());
-        let save_log = a.save_log.as_deref().map(|p| {
-            let p = PathBuf::from(p);
-            if p.is_absolute() {
-                p
-            } else {
-                self.project.join(p)
-            }
-        });
+        let save_log = a.save_log.as_deref().map(PathBuf::from);
         let ran = a.action == "run";
         let res = tokio::task::spawn_blocking(move || {
             ops::job_exec(
@@ -2790,10 +3005,11 @@ impl ServerHandler for Sidecar {
         };
         let now_ms = cost::now_unix_ms();
         let rec = self
-            .with_store(|s| {
+            .with_store(move |s| {
                 let deadline = s.plan(plan_id)?.and_then(|p| p.deadline());
                 tasks::create_or_load_launch_task(s, job_id, plan_id, deadline, now_ms)
             })
+            .await
             .map_err(|e| {
                 rmcp::ErrorData::internal_error(format!("creating launch task record: {e}"), None)
             })?;
@@ -2809,9 +3025,10 @@ impl ServerHandler for Sidecar {
     ) -> Result<rmcp::model::GetTaskResult, rmcp::ErrorData> {
         let now_ms = cost::now_unix_ms();
         let now_iso = cost::iso_utc(i64::try_from(now_ms / 1000).unwrap_or(i64::MAX));
+        let task_id = request.task_id;
         let (rec, job) = self
-            .with_store(|s| {
-                let rec = match tasks::load_active_task(s, &request.task_id, now_ms) {
+            .with_store(move |s| {
+                let rec = match tasks::load_active_task(s, &task_id, now_ms) {
                     Ok(r) => r,
                     Err(err) => {
                         return Ok(Err(err));
@@ -2820,6 +3037,7 @@ impl ServerHandler for Sidecar {
                 let job = s.job(rec.job_id)?;
                 Ok(Ok((rec, job)))
             })
+            .await
             .map_err(|e| {
                 rmcp::ErrorData::internal_error(format!("reading task state: {e}"), None)
             })??;
@@ -2855,15 +3073,17 @@ impl ServerHandler for Sidecar {
         _context: rmcp::service::RequestContext<rmcp::RoleServer>,
     ) -> Result<(), rmcp::ErrorData> {
         let now_ms = cost::now_unix_ms();
+        let task_id = request.task_id;
         let (mut rec, job) = self
-            .with_store(|s| {
-                let rec = match tasks::load_active_task(s, &request.task_id, now_ms) {
+            .with_store(move |s| {
+                let rec = match tasks::load_active_task(s, &task_id, now_ms) {
                     Ok(r) => r,
                     Err(err) => return Ok(Err(err)),
                 };
                 let job = s.job(rec.job_id)?;
                 Ok(Ok((rec, job)))
             })
+            .await
             .map_err(|e| {
                 rmcp::ErrorData::internal_error(format!("reading task state: {e}"), None)
             })??;
@@ -2907,10 +3127,11 @@ impl ServerHandler for Sidecar {
             }
         }
         rec.last_updated_at = cost::iso_utc(cost::now_unix());
-        self.with_store(|s| {
+        self.with_store(move |s| {
             tasks::update_record(s, &rec)
                 .map_err(|e| offrig_core::Error::Refused(e.message.to_string()))
         })
+        .await
         .map_err(|e| rmcp::ErrorData::internal_error(format!("saving task state: {e}"), None))?;
         Ok(())
     }
@@ -3159,5 +3380,49 @@ mod tests {
         assert_eq!(s.job(job_id).expect("read").expect("job").state, "failed");
         assert_eq!(s.plan(p.id).expect("read").expect("plan").state, "closed");
         assert!(s.budget().expect("budget").committed.abs() < 1e-9);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+    async fn with_store_offloads_blocking_work_off_tokio_workers() {
+        let dir = std::env::temp_dir().join(format!("offrig-mcp-nonblock-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("dir");
+        let ctx = LaneCtx::new(Config::default(), &dir, Registry::at(dir.join("cfg")));
+        let sidecar = Sidecar::new(&dir, ctx);
+
+        // Hold the store inside a blocking closure for 160ms on a 1-worker Tokio runtime.
+        // If `with_store` ran on the Tokio worker thread, the concurrent async heartbeat
+        // task would stall until the 160ms sleep finished (0 ticks before completion).
+        let sidecar_bg = sidecar.clone();
+        let started = std::time::Instant::now();
+        let store_task = tokio::spawn(async move {
+            sidecar_bg
+                .with_store(|s| {
+                    std::thread::sleep(Duration::from_millis(160));
+                    s.budget()
+                })
+                .await
+        });
+        let ticks = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let ticks_c = Arc::clone(&ticks);
+        let heartbeat = tokio::spawn(async move {
+            for _ in 0..8 {
+                tokio::time::sleep(Duration::from_millis(15)).await;
+                ticks_c.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            }
+        });
+        let (store_res, hb_res) = tokio::join!(store_task, heartbeat);
+        assert!(store_res.expect("join").is_ok());
+        hb_res.expect("hb");
+        assert!(
+            ticks.load(std::sync::atomic::Ordering::SeqCst) >= 5,
+            "async worker stalled during with_store"
+        );
+        assert!(
+            started.elapsed() < Duration::from_secs(2),
+            "took {:?}",
+            started.elapsed()
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

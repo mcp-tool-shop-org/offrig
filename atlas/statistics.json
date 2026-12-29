@@ -44,12 +44,12 @@
         "importsAndCoChanges": [],
         "importsOnly": []
       },
-      "cohesion": 1,
+      "cohesion": null,
       "cohesionDropped": false,
       "confidence": "low",
       "highWater": null,
       "name": "offrig-app",
-      "qualifyingSourceCommits": 12,
+      "qualifyingSourceCommits": 11,
       "rebaseline": null
     },
     {
@@ -64,10 +64,10 @@
       },
       "cohesion": 0,
       "cohesionDropped": false,
-      "confidence": "low",
+      "confidence": "full",
       "highWater": null,
       "name": "offrig-cli",
-      "qualifyingSourceCommits": 29,
+      "qualifyingSourceCommits": 30,
       "rebaseline": null
     },
     {
@@ -89,7 +89,7 @@
       "confidence": "full",
       "highWater": null,
       "name": "offrig-core",
-      "qualifyingSourceCommits": 68,
+      "qualifyingSourceCommits": 70,
       "rebaseline": null
     },
     {
@@ -105,7 +105,7 @@
       "confidence": "full",
       "highWater": null,
       "name": "offrig-mcp",
-      "qualifyingSourceCommits": 43,
+      "qualifyingSourceCommits": 44,
       "rebaseline": null
     },
     {
@@ -179,8 +179,8 @@
         "path": "CHANGELOG.md"
       },
       {
-        "commits": 27,
-        "lines": 5640,
+        "commits": 29,
+        "lines": 5676,
         "path": "Cargo.lock"
       },
       {
@@ -249,8 +249,8 @@
         "path": "SHIP_GATE.md"
       },
       {
-        "commits": 38,
-        "lines": 1055,
+        "commits": 40,
+        "lines": 1083,
         "path": "atlas/README.md"
       },
       {
@@ -259,18 +259,18 @@
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 38,
-        "lines": 4586,
+        "commits": 40,
+        "lines": 4673,
         "path": "atlas/page.json"
       },
       {
-        "commits": 38,
-        "lines": 6935,
+        "commits": 40,
+        "lines": 7136,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 38,
-        "lines": 24619,
+        "commits": 40,
+        "lines": 25548,
         "path": "atlas/structure.json"
       },
       {
@@ -329,33 +329,28 @@
         "path": "crates/offrig-app/build.rs"
       },
       {
-        "commits": 7,
-        "lines": 548,
+        "commits": 6,
+        "lines": 104,
         "path": "crates/offrig-app/src/app.rs"
       },
       {
-        "commits": 4,
-        "lines": 1202,
+        "commits": 3,
+        "lines": 775,
         "path": "crates/offrig-app/src/app/more_ui_tests.rs"
       },
       {
-        "commits": 5,
-        "lines": 125,
+        "commits": 4,
+        "lines": 124,
         "path": "crates/offrig-app/src/main.rs"
       },
       {
-        "commits": 1,
-        "lines": 263,
-        "path": "crates/offrig-app/src/theme.rs"
-      },
-      {
-        "commits": 11,
-        "lines": 200,
+        "commits": 10,
+        "lines": 105,
         "path": "crates/offrig-app/src/worker.rs"
       },
       {
-        "commits": 4,
-        "lines": 1852,
+        "commits": 3,
+        "lines": 1713,
         "path": "crates/offrig-app/src/worker/tests.rs"
       },
       {
@@ -364,8 +359,8 @@
         "path": "crates/offrig-app/tests/support/fake_tools.rs"
       },
       {
-        "commits": 5,
-        "lines": 787,
+        "commits": 6,
+        "lines": 815,
         "path": "crates/offrig-cli/src/budget_menu.rs"
       },
       {
@@ -449,8 +444,8 @@
         "path": "crates/offrig-core/roles/systems-designer.md"
       },
       {
-        "commits": 2,
-        "lines": 959,
+        "commits": 3,
+        "lines": 1123,
         "path": "crates/offrig-core/src/account.rs"
       },
       {
@@ -494,8 +489,8 @@
         "path": "crates/offrig-core/src/error.rs"
       },
       {
-        "commits": 3,
-        "lines": 184,
+        "commits": 5,
+        "lines": 434,
         "path": "crates/offrig-core/src/fsutil.rs"
       },
       {
@@ -504,13 +499,13 @@
         "path": "crates/offrig-core/src/guard.rs"
       },
       {
-        "commits": 3,
-        "lines": 1026,
+        "commits": 4,
+        "lines": 1290,
         "path": "crates/offrig-core/src/index.rs"
       },
       {
-        "commits": 8,
-        "lines": 1126,
+        "commits": 9,
+        "lines": 1388,
         "path": "crates/offrig-core/src/job.rs"
       },
       {
@@ -569,8 +564,8 @@
         "path": "crates/offrig-core/src/session.rs"
       },
       {
-        "commits": 5,
-        "lines": 546,
+        "commits": 6,
+        "lines": 964,
         "path": "crates/offrig-core/src/siblings.rs"
       },
       {
@@ -594,8 +589,8 @@
         "path": "crates/offrig-core/src/stage.rs"
       },
       {
-        "commits": 23,
-        "lines": 5218,
+        "commits": 24,
+        "lines": 5272,
         "path": "crates/offrig-core/src/store.rs"
       },
       {
@@ -719,13 +714,13 @@
         "path": "crates/offrig-mcp/src/complete.rs"
       },
       {
-        "commits": 39,
-        "lines": 4542,
+        "commits": 40,
+        "lines": 5709,
         "path": "crates/offrig-mcp/src/main.rs"
       },
       {
-        "commits": 24,
-        "lines": 3878,
+        "commits": 25,
+        "lines": 3938,
         "path": "crates/offrig-mcp/src/ops.rs"
       },
       {
@@ -837,6 +832,11 @@
         "commits": 4,
         "lines": 216,
         "path": "crates/offrig-mcp/tests/stdio.rs"
+      },
+      {
+        "commits": 1,
+        "lines": 534,
+        "path": "crates/offrig-mcp/tests/stitch_hardening.rs"
       },
       {
         "commits": 1,
@@ -1144,8 +1144,8 @@
         "path": "offrig-core}/src/zed.rs"
       },
       {
-        "commits": 3,
-        "lines": 22,
+        "commits": 5,
+        "lines": 30,
         "path": "osv-scanner.toml"
       },
       {
@@ -1169,18 +1169,18 @@
         "path": "scripts/verify.sh"
       },
       {
-        "commits": 1,
-        "lines": 36,
+        "commits": 3,
+        "lines": 40,
         "path": "site/astro.config.mjs"
       },
       {
-        "commits": 2,
-        "lines": 7642,
+        "commits": 4,
+        "lines": 7932,
         "path": "site/package-lock.json"
       },
       {
-        "commits": 1,
-        "lines": 18,
+        "commits": 3,
+        "lines": 34,
         "path": "site/package.json"
       },
       {
@@ -1189,9 +1189,19 @@
         "path": "site/public/favicon.svg"
       },
       {
+        "commits": 2,
+        "lines": 428,
+        "path": "site/scripts/verify-a11y.mjs"
+      },
+      {
         "commits": 1,
         "lines": 0,
         "path": "site/src/assets/logo.png"
+      },
+      {
+        "commits": 2,
+        "lines": 192,
+        "path": "site/src/components/Hero.astro"
       },
       {
         "commits": 1,
@@ -1239,23 +1249,23 @@
         "path": "site/src/content/docs/handbook/usage.md"
       },
       {
-        "commits": 1,
-        "lines": 35,
+        "commits": 3,
+        "lines": 43,
         "path": "site/src/pages/index.astro"
       },
       {
-        "commits": 4,
-        "lines": 129,
+        "commits": 6,
+        "lines": 133,
         "path": "site/src/site-config.ts"
       },
       {
-        "commits": 1,
-        "lines": 3,
+        "commits": 3,
+        "lines": 59,
         "path": "site/src/styles/global.css"
       },
       {
-        "commits": 1,
-        "lines": 5,
+        "commits": 3,
+        "lines": 57,
         "path": "site/src/styles/starlight-custom.css"
       },
       {
@@ -1279,8 +1289,8 @@
         "path": "tools/embed-serve/requirements-ci.txt"
       },
       {
-        "commits": 2,
-        "lines": 60,
+        "commits": 4,
+        "lines": 78,
         "path": "tools/embed-serve/requirements.txt"
       },
       {
@@ -1294,9 +1304,9 @@
     "level": "low",
     "reason": "fewer than 25 source files reach 10 revisions in the window"
   },
-  "generatedAt": "2026-12-29T21:37:46.235Z",
+  "generatedAt": "2026-12-29T21:50:12.075Z",
   "generatedFrom": {
-    "commit": "5be090f4a5988a96ac5f02214a6c337c4b765693"
+    "commit": "929c183c8c5d2f2981cc28c13458efa5a16a4548"
   },
   "packageImports": {
     "filesWithLeftOutImports": 0,
@@ -1317,9 +1327,9 @@
     {
       "a": "Cargo.lock",
       "b": "Cargo.toml",
-      "either": 28,
+      "either": 29,
       "shared": 15,
-      "strength": 0.535714
+      "strength": 0.517241
     },
     {
       "a": "README.es.md",
@@ -1471,58 +1481,44 @@
     {
       "a": "atlas/README.md",
       "b": "atlas/page.json",
-      "either": 36,
-      "shared": 36,
+      "either": 37,
+      "shared": 37,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/statistics.json",
-      "either": 36,
-      "shared": 36,
+      "either": 37,
+      "shared": 37,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/structure.json",
-      "either": 36,
-      "shared": 36,
+      "either": 37,
+      "shared": 37,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/statistics.json",
-      "either": 36,
-      "shared": 36,
+      "either": 37,
+      "shared": 37,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/structure.json",
-      "either": 36,
-      "shared": 36,
+      "either": 37,
+      "shared": 37,
       "strength": 1
     },
     {
       "a": "atlas/statistics.json",
       "b": "atlas/structure.json",
-      "either": 36,
-      "shared": 36,
+      "either": 37,
+      "shared": 37,
       "strength": 1
-    },
-    {
-      "a": "crates/offrig-app/src/app.rs",
-      "b": "crates/offrig-app/src/main.rs",
-      "either": 7,
-      "shared": 4,
-      "strength": 0.571429
-    },
-    {
-      "a": "crates/offrig-app/src/app.rs",
-      "b": "crates/offrig-app/src/worker.rs",
-      "either": 10,
-      "shared": 5,
-      "strength": 0.5
     },
     {
       "a": "crates/offrig-cli/src/verify_cmd.rs",
@@ -1547,7 +1543,7 @@
     }
   ],
   "parameters": {
-    "appliedChangesetLimit": 46.5,
+    "appliedChangesetLimit": 46.75,
     "changeset": 50,
     "changesetFraction": 0.25,
     "cohesionDrop": 0.2,
@@ -1556,16 +1552,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "revision-depth",
-    "headDate": "2026-12-29T16:15:24-05:00",
-    "inScopeFiles": 186,
+    "headDate": "2026-12-29T16:46:15-05:00",
+    "inScopeFiles": 187,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 103,
+    "qualifyingCommits": 105,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-07-02T21:15:24.000Z",
+    "since": "2026-07-02T21:46:15.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",

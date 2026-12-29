@@ -914,7 +914,7 @@
             "report_json",
             "run"
           ],
-          "hash": "b10f5137e0c7d4c8d47fc0065cee42d807503d691024d196cf34691c0cbe18ef",
+          "hash": "b0d1e81304b32b1099fc6a91cc971e4f964c557fe9bdd269862220b3e20faef9",
           "importsFiles": [
             "crates/offrig-core/src/account.rs",
             "crates/offrig-core/src/balances.rs",
@@ -947,8 +947,8 @@
                   }
                 },
                 {
-                  "line": 100,
-                  "name": "account_totals",
+                  "line": 103,
+                  "name": "account_totals_all",
                   "target": {
                     "file": "crates/offrig-core/src/account.rs"
                   }
@@ -962,24 +962,24 @@
             {
               "calls": [
                 {
-                  "line": 143,
+                  "line": 147,
                   "name": "project_key",
                   "target": {
                     "file": "crates/offrig-core/src/lanes.rs"
                   }
                 },
                 {
-                  "line": 158,
-                  "name": "cap_exceeds_balance",
+                  "line": 153,
+                  "name": "account_totals_all",
                   "target": {
-                    "file": "crates/offrig-core/src/balances.rs"
+                    "file": "crates/offrig-core/src/account.rs"
                   }
                 },
                 {
-                  "line": 163,
-                  "name": "account_totals",
+                  "line": 170,
+                  "name": "cap_exceeds_balance",
                   "target": {
-                    "file": "crates/offrig-core/src/account.rs"
+                    "file": "crates/offrig-core/src/balances.rs"
                   }
                 }
               ],
@@ -1186,8 +1186,8 @@
                       }
                     },
                     {
-                      "line": 100,
-                      "name": "account_totals",
+                      "line": 103,
+                      "name": "account_totals_all",
                       "target": {
                         "file": "crates/offrig-core/src/account.rs"
                       }
@@ -1213,24 +1213,24 @@
                   "branch": "json",
                   "inner": [
                     {
-                      "line": 143,
+                      "line": 147,
                       "name": "project_key",
                       "target": {
                         "file": "crates/offrig-core/src/lanes.rs"
                       }
                     },
                     {
-                      "line": 158,
-                      "name": "cap_exceeds_balance",
+                      "line": 153,
+                      "name": "account_totals_all",
                       "target": {
-                        "file": "crates/offrig-core/src/balances.rs"
+                        "file": "crates/offrig-core/src/account.rs"
                       }
                     },
                     {
-                      "line": 163,
-                      "name": "account_totals",
+                      "line": 170,
+                      "name": "cap_exceeds_balance",
                       "target": {
-                        "file": "crates/offrig-core/src/account.rs"
+                        "file": "crates/offrig-core/src/balances.rs"
                       }
                     }
                   ],
@@ -1261,7 +1261,7 @@
                 {
                   "inner": [
                     {
-                      "line": 98,
+                      "line": 100,
                       "name": "load",
                       "receiver": "Config",
                       "target": {
@@ -1269,7 +1269,7 @@
                       }
                     },
                     {
-                      "line": 84,
+                      "line": 86,
                       "name": "Config",
                       "receiver": "Error",
                       "target": {
@@ -1279,7 +1279,7 @@
                     },
                     {
                       "branch": "let Some(why) = embed_port_conflict(port, tunnel_port)",
-                      "line": 89,
+                      "line": 91,
                       "name": "Config",
                       "receiver": "Error",
                       "target": {
@@ -1307,7 +1307,7 @@
                 {
                   "inner": [
                     {
-                      "line": 202,
+                      "line": 204,
                       "name": "Refused",
                       "receiver": "Error",
                       "target": {
@@ -1317,7 +1317,7 @@
                     },
                     {
                       "branch": "let Some(l) = loaded.iter().find(|l| l.size_vram > 0)",
-                      "line": 188,
+                      "line": 190,
                       "name": "Refused",
                       "receiver": "Error",
                       "target": {
@@ -1326,7 +1326,7 @@
                       "via": "check_cpu_only"
                     },
                     {
-                      "line": 215,
+                      "line": 217,
                       "name": "Refused",
                       "receiver": "Error",
                       "target": {
@@ -1432,11 +1432,18 @@
                 {
                   "inner": [
                     {
-                      "line": 201,
-                      "name": "open_read_only",
+                      "line": 222,
+                      "name": "open_read_only_classified",
                       "receiver": "Store",
                       "target": {
                         "file": "crates/offrig-core/src/store.rs"
+                      }
+                    },
+                    {
+                      "line": 226,
+                      "name": "chain",
+                      "target": {
+                        "file": "crates/offrig-core/src/error.rs"
                       }
                     },
                     {
@@ -1444,14 +1451,8 @@
                       "name": "failure",
                       "target": {
                         "file": "crates/offrig-core/src/watchdog.rs"
-                      }
-                    },
-                    {
-                      "line": 214,
-                      "name": "chain",
-                      "target": {
-                        "file": "crates/offrig-core/src/error.rs"
-                      }
+                      },
+                      "via": "read_plan_from_store"
                     }
                   ],
                   "line": 678,
@@ -2052,6 +2053,9 @@
           "entryRule": 4,
           "exports": [
             "account_totals",
+            "account_totals_all",
+            "account_totals_all_with",
+            "budget_for_retry",
             "folder_name",
             "registry_note_text"
           ],
@@ -2082,37 +2086,57 @@
               "line": 222
             },
             {
-              "in": "read_project",
+              "in": "budget_for_retry",
               "kind": "match-err",
-              "line": 312
+              "line": 309
+            },
+            {
+              "in": "account_totals_all_with",
+              "kind": "match-err",
+              "line": 375
+            },
+            {
+              "in": "account_totals_all_with",
+              "kind": "match-err",
+              "line": 393
+            },
+            {
+              "in": "account_totals_all_with",
+              "kind": "err",
+              "line": 394
+            },
+            {
+              "in": "account_totals_all_with",
+              "kind": "err",
+              "line": 395
             },
             {
               "in": "account_totals",
               "kind": "match-err",
-              "line": 353
+              "line": 434
             },
             {
               "in": "enter",
               "kind": "match-err",
-              "line": 438
+              "line": 519
             },
             {
               "in": "enter",
               "kind": "match-err",
-              "line": 439
+              "line": 520
             },
             {
               "in": "enter",
               "kind": "err",
-              "line": 440
+              "line": 521
             },
             {
               "in": "check",
               "kind": "err",
-              "line": 479
+              "line": 560
             }
           ],
-          "hash": "c5c70e8f18ba6f9ac13b5eb0fe235f8ec7b2206d64620179e8b36537030678b6",
+          "hash": "82c34e516d8ce46497e8104c17328dde53fba31a09c713979c9e232599cb030d",
           "importsFiles": [
             "crates/offrig-core/src/balances.rs",
             "crates/offrig-core/src/config.rs",
@@ -2127,7 +2151,23 @@
             {
               "calls": [
                 {
-                  "line": 306,
+                  "line": 307,
+                  "name": "of_error",
+                  "receiver": "ReadSkip",
+                  "target": {
+                    "file": "crates/offrig-core/src/store.rs"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "budget_for_retry"
+            },
+            {
+              "calls": [
+                {
+                  "line": 323,
                   "name": "probe_read_only",
                   "receiver": "Store",
                   "target": {
@@ -2135,12 +2175,13 @@
                   }
                 },
                 {
-                  "line": 309,
+                  "line": 307,
                   "name": "of_error",
                   "receiver": "ReadSkip",
                   "target": {
                     "file": "crates/offrig-core/src/store.rs"
-                  }
+                  },
+                  "via": "budget_for_retry"
                 }
               ],
               "exported": false,
@@ -2151,7 +2192,41 @@
             {
               "calls": [
                 {
-                  "line": 342,
+                  "line": 307,
+                  "name": "of_error",
+                  "receiver": "ReadSkip",
+                  "target": {
+                    "file": "crates/offrig-core/src/store.rs"
+                  },
+                  "via": "budget_for_retry"
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "account_totals_all"
+            },
+            {
+              "calls": [
+                {
+                  "line": 307,
+                  "name": "of_error",
+                  "receiver": "ReadSkip",
+                  "target": {
+                    "file": "crates/offrig-core/src/store.rs"
+                  },
+                  "via": "budget_for_retry"
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "account_totals_all_with"
+            },
+            {
+              "calls": [
+                {
+                  "line": 423,
                   "name": "of_error",
                   "receiver": "ReadSkip",
                   "target": {
@@ -2159,7 +2234,7 @@
                   }
                 },
                 {
-                  "line": 306,
+                  "line": 323,
                   "name": "probe_read_only",
                   "receiver": "Store",
                   "target": {
@@ -2168,13 +2243,13 @@
                   "via": "read_project"
                 },
                 {
-                  "line": 309,
+                  "line": 307,
                   "name": "of_error",
                   "receiver": "ReadSkip",
                   "target": {
                     "file": "crates/offrig-core/src/store.rs"
                   },
-                  "via": "read_project"
+                  "via": "budget_for_retry"
                 }
               ],
               "exported": true,
@@ -2711,6 +2786,7 @@
         {
           "exports": [
             "backup_once",
+            "confine_to_root",
             "ensure_offrig_ignore",
             "home_ssh_dir",
             "lock_file",
@@ -2762,9 +2838,69 @@
               "in": "lock_file",
               "kind": "err",
               "line": 112
+            },
+            {
+              "in": "confine_to_root",
+              "kind": "err",
+              "line": 189
+            },
+            {
+              "in": "confine_to_root",
+              "kind": "err",
+              "line": 195
+            },
+            {
+              "in": "confine_to_root",
+              "kind": "err",
+              "line": 209
+            },
+            {
+              "in": "confine_to_root",
+              "kind": "err",
+              "line": 219
+            },
+            {
+              "in": "confine_to_root",
+              "kind": "match-err",
+              "line": 236
+            },
+            {
+              "in": "confine_to_root",
+              "kind": "err",
+              "line": 238
+            },
+            {
+              "in": "confine_to_root",
+              "kind": "err",
+              "line": 244
+            },
+            {
+              "in": "confine_to_root",
+              "kind": "err",
+              "line": 251
+            },
+            {
+              "in": "confine_to_root",
+              "kind": "match-err",
+              "line": 258
+            },
+            {
+              "in": "confine_to_root",
+              "kind": "err",
+              "line": 259
+            },
+            {
+              "in": "confine_to_root",
+              "kind": "err",
+              "line": 264
+            },
+            {
+              "in": "confine_to_root",
+              "kind": "err",
+              "line": 274
             }
           ],
-          "hash": "32e4b1d246c04bf0c222ae04236c9c19180fb8c94bb688adfff144de7e2898b4",
+          "hash": "2295c99ec39936b39c3a04955896745ea3fd04a9d0e5a6dd1844f5cd2153f519",
           "importsFiles": [
             "crates/offrig-core/src/error.rs"
           ],
@@ -2806,6 +2942,7 @@
             "chunk",
             "cosine",
             "cosine_q",
+            "cosine_q_bytes_with_norm",
             "dequantize",
             "embed_call",
             "embed_client",
@@ -2818,6 +2955,7 @@
             "index_model",
             "index_paths",
             "kind_for",
+            "l2_norm",
             "memory_search",
             "plan_mode",
             "quantize",
@@ -2830,41 +2968,42 @@
             "secret_like",
             "sha256_hex",
             "task_prefix",
+            "top_dense",
             "walk"
           ],
           "failurePaths": [
             {
               "in": "resolve_embed_url",
               "kind": "err",
-              "line": 84
+              "line": 86
             },
             {
               "in": "resolve_embed_url",
               "kind": "err",
-              "line": 89
+              "line": 91
             },
             {
               "in": "check_cpu_only",
               "kind": "err",
-              "line": 188
+              "line": 190
             },
             {
               "in": "check_model",
               "kind": "err",
-              "line": 202
+              "line": 204
             },
             {
               "in": "check_dim",
               "kind": "err",
-              "line": 215
+              "line": 217
             },
             {
               "in": "plan_mode",
               "kind": "err",
-              "line": 608
+              "line": 698
             }
           ],
-          "hash": "da8f43f8ef1f683da89d232416b33bf6100a6f50596491142fa6dd3a2d3c3a9c",
+          "hash": "0bdf001335837b176f5e4d07c8328199b74c57e842c6ba7a3cd5e00c1ba27504",
           "importsFiles": [
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/error.rs",
@@ -2877,7 +3016,7 @@
             {
               "calls": [
                 {
-                  "line": 84,
+                  "line": 86,
                   "name": "Config",
                   "receiver": "Error",
                   "target": {
@@ -2886,7 +3025,7 @@
                 },
                 {
                   "branch": "let Some(why) = embed_port_conflict(port, tunnel_port)",
-                  "line": 89,
+                  "line": 91,
                   "name": "Config",
                   "receiver": "Error",
                   "target": {
@@ -2902,7 +3041,7 @@
             {
               "calls": [
                 {
-                  "line": 98,
+                  "line": 100,
                   "name": "load",
                   "receiver": "Config",
                   "target": {
@@ -2910,7 +3049,7 @@
                   }
                 },
                 {
-                  "line": 84,
+                  "line": 86,
                   "name": "Config",
                   "receiver": "Error",
                   "target": {
@@ -2920,7 +3059,7 @@
                 },
                 {
                   "branch": "let Some(why) = embed_port_conflict(port, tunnel_port)",
-                  "line": 89,
+                  "line": 91,
                   "name": "Config",
                   "receiver": "Error",
                   "target": {
@@ -2937,7 +3076,7 @@
             {
               "calls": [
                 {
-                  "line": 98,
+                  "line": 100,
                   "name": "load",
                   "receiver": "Config",
                   "target": {
@@ -2946,7 +3085,7 @@
                   "via": "embed_url"
                 },
                 {
-                  "line": 84,
+                  "line": 86,
                   "name": "Config",
                   "receiver": "Error",
                   "target": {
@@ -2956,7 +3095,7 @@
                 },
                 {
                   "branch": "let Some(why) = embed_port_conflict(port, tunnel_port)",
-                  "line": 89,
+                  "line": 91,
                   "name": "Config",
                   "receiver": "Error",
                   "target": {
@@ -2965,7 +3104,7 @@
                   "via": "resolve_embed_url"
                 },
                 {
-                  "line": 106,
+                  "line": 108,
                   "name": "new",
                   "receiver": "Ollama",
                   "target": {
@@ -2981,7 +3120,7 @@
             {
               "calls": [
                 {
-                  "line": 159,
+                  "line": 161,
                   "name": "Refused",
                   "receiver": "Error",
                   "target": {
@@ -2990,7 +3129,7 @@
                 },
                 {
                   "branch": "let Some(l) = loaded.iter().find(|l| l.size_vram > 0)",
-                  "line": 188,
+                  "line": 190,
                   "name": "Refused",
                   "receiver": "Error",
                   "target": {
@@ -3008,7 +3147,7 @@
               "calls": [
                 {
                   "branch": "let Some(l) = loaded.iter().find(|l| l.size_vram > 0)",
-                  "line": 188,
+                  "line": 190,
                   "name": "Refused",
                   "receiver": "Error",
                   "target": {
@@ -3024,7 +3163,7 @@
             {
               "calls": [
                 {
-                  "line": 202,
+                  "line": 204,
                   "name": "Refused",
                   "receiver": "Error",
                   "target": {
@@ -3040,7 +3179,7 @@
             {
               "calls": [
                 {
-                  "line": 215,
+                  "line": 217,
                   "name": "Refused",
                   "receiver": "Error",
                   "target": {
@@ -3056,7 +3195,7 @@
             {
               "calls": [
                 {
-                  "line": 202,
+                  "line": 204,
                   "name": "Refused",
                   "receiver": "Error",
                   "target": {
@@ -3066,7 +3205,7 @@
                 },
                 {
                   "branch": "let Some(l) = loaded.iter().find(|l| l.size_vram > 0)",
-                  "line": 188,
+                  "line": 190,
                   "name": "Refused",
                   "receiver": "Error",
                   "target": {
@@ -3075,7 +3214,7 @@
                   "via": "check_cpu_only"
                 },
                 {
-                  "line": 215,
+                  "line": 217,
                   "name": "Refused",
                   "receiver": "Error",
                   "target": {
@@ -3092,7 +3231,7 @@
             {
               "calls": [
                 {
-                  "line": 159,
+                  "line": 161,
                   "name": "Refused",
                   "receiver": "Error",
                   "target": {
@@ -3102,7 +3241,7 @@
                 },
                 {
                   "branch": "let Some(l) = loaded.iter().find(|l| l.size_vram > 0)",
-                  "line": 188,
+                  "line": 190,
                   "name": "Refused",
                   "receiver": "Error",
                   "target": {
@@ -3119,7 +3258,7 @@
             {
               "calls": [
                 {
-                  "line": 159,
+                  "line": 161,
                   "name": "Refused",
                   "receiver": "Error",
                   "target": {
@@ -3129,7 +3268,7 @@
                 },
                 {
                   "branch": "let Some(l) = loaded.iter().find(|l| l.size_vram > 0)",
-                  "line": 188,
+                  "line": 190,
                   "name": "Refused",
                   "receiver": "Error",
                   "target": {
@@ -3138,7 +3277,7 @@
                   "via": "check_cpu_only"
                 },
                 {
-                  "line": 215,
+                  "line": 217,
                   "name": "Refused",
                   "receiver": "Error",
                   "target": {
@@ -3155,7 +3294,7 @@
             {
               "calls": [
                 {
-                  "line": 608,
+                  "line": 698,
                   "name": "Refused",
                   "receiver": "Error",
                   "target": {
@@ -3171,7 +3310,7 @@
             {
               "calls": [
                 {
-                  "line": 215,
+                  "line": 217,
                   "name": "Refused",
                   "receiver": "Error",
                   "target": {
@@ -3188,7 +3327,7 @@
             {
               "calls": [
                 {
-                  "line": 608,
+                  "line": 698,
                   "name": "Refused",
                   "receiver": "Error",
                   "target": {
@@ -3198,7 +3337,7 @@
                 },
                 {
                   "branch": "let Some(l) = loaded.iter().find(|l| l.size_vram > 0)",
-                  "line": 188,
+                  "line": 190,
                   "name": "Refused",
                   "receiver": "Error",
                   "target": {
@@ -3207,7 +3346,7 @@
                   "via": "check_cpu_only"
                 },
                 {
-                  "line": 215,
+                  "line": 217,
                   "name": "Refused",
                   "receiver": "Error",
                   "target": {
@@ -3224,7 +3363,7 @@
             {
               "calls": [
                 {
-                  "line": 98,
+                  "line": 100,
                   "name": "load",
                   "receiver": "Config",
                   "target": {
@@ -3233,7 +3372,7 @@
                   "via": "embed_url"
                 },
                 {
-                  "line": 84,
+                  "line": 86,
                   "name": "Config",
                   "receiver": "Error",
                   "target": {
@@ -3243,7 +3382,7 @@
                 },
                 {
                   "branch": "let Some(why) = embed_port_conflict(port, tunnel_port)",
-                  "line": 89,
+                  "line": 91,
                   "name": "Config",
                   "receiver": "Error",
                   "target": {
@@ -3252,7 +3391,7 @@
                   "via": "resolve_embed_url"
                 },
                 {
-                  "line": 106,
+                  "line": 108,
                   "name": "new",
                   "receiver": "Ollama",
                   "target": {
@@ -3261,7 +3400,7 @@
                   "via": "embed_client"
                 },
                 {
-                  "line": 159,
+                  "line": 161,
                   "name": "Refused",
                   "receiver": "Error",
                   "target": {
@@ -3271,7 +3410,7 @@
                 },
                 {
                   "branch": "let Some(l) = loaded.iter().find(|l| l.size_vram > 0)",
-                  "line": 188,
+                  "line": 190,
                   "name": "Refused",
                   "receiver": "Error",
                   "target": {
@@ -3280,7 +3419,7 @@
                   "via": "check_cpu_only"
                 },
                 {
-                  "line": 215,
+                  "line": 217,
                   "name": "Refused",
                   "receiver": "Error",
                   "target": {
@@ -3297,7 +3436,7 @@
             {
               "calls": [
                 {
-                  "line": 202,
+                  "line": 204,
                   "name": "Refused",
                   "receiver": "Error",
                   "target": {
@@ -3307,7 +3446,7 @@
                 },
                 {
                   "branch": "let Some(l) = loaded.iter().find(|l| l.size_vram > 0)",
-                  "line": 188,
+                  "line": 190,
                   "name": "Refused",
                   "receiver": "Error",
                   "target": {
@@ -3316,7 +3455,7 @@
                   "via": "check_cpu_only"
                 },
                 {
-                  "line": 215,
+                  "line": 217,
                   "name": "Refused",
                   "receiver": "Error",
                   "target": {
@@ -3353,7 +3492,9 @@
             "status",
             "status_script",
             "stop",
-            "validate_name"
+            "validate_local_path",
+            "validate_name",
+            "validate_scp_local"
           ],
           "failurePaths": [
             {
@@ -3377,27 +3518,77 @@
               "line": 223
             },
             {
+              "in": "validate_ssh_alias",
+              "kind": "err",
+              "line": 331
+            },
+            {
+              "in": "validate_scp_local",
+              "kind": "err",
+              "line": 346
+            },
+            {
+              "in": "validate_scp_local",
+              "kind": "err",
+              "line": 351
+            },
+            {
+              "in": "validate_scp_local",
+              "kind": "err",
+              "line": 358
+            },
+            {
+              "in": "validate_scp_local",
+              "kind": "err",
+              "line": 365
+            },
+            {
+              "in": "validate_scp_local",
+              "kind": "err",
+              "line": 374
+            },
+            {
+              "in": "validate_scp_local",
+              "kind": "err",
+              "line": 379
+            },
+            {
+              "in": "split_local",
+              "kind": "err",
+              "line": 433
+            },
+            {
+              "in": "split_local",
+              "kind": "err",
+              "line": 444
+            },
+            {
+              "in": "split_local",
+              "kind": "err",
+              "line": 454
+            },
+            {
               "in": "ensure_local_dir",
               "kind": "err",
-              "line": 363
+              "line": 483
             },
             {
               "in": "scp",
               "kind": "err",
-              "line": 378
+              "line": 499
             },
             {
               "in": "scp",
               "kind": "err",
-              "line": 385
+              "line": 506
             },
             {
               "in": "scp",
               "kind": "err",
-              "line": 410
+              "line": 530
             }
           ],
-          "hash": "917b270fff4aee55b2cbe646fcf3154dfab170eb4a574157089a3c437d5d2c23",
+          "hash": "0eced958116e3e6efa50c672e367307331ad27a1a89187148d2f0ffac63826de",
           "importOrder": [
             "crates/offrig-core/src/error.rs",
             "crates/offrig-core/src/proc.rs",
@@ -4809,22 +5000,66 @@
           "testsInside": true
         },
         {
-          "entry": "read_plan",
+          "entry": "scan_status",
           "entryRule": 4,
           "exports": [
             "lane_of",
             "read_plan",
+            "read_plan_from_store",
+            "scan_status",
+            "scan_status_with",
             "split"
           ],
           "failurePaths": [
             {
+              "in": "read_plan_from_store",
+              "kind": "match-err",
+              "line": 200
+            },
+            {
               "in": "read_plan",
               "kind": "match-err",
-              "line": 214
+              "line": 223
+            },
+            {
+              "in": "read_plan",
+              "kind": "match-err",
+              "line": 226
+            },
+            {
+              "in": "scan_status_with",
+              "kind": "match-err",
+              "line": 278
+            },
+            {
+              "in": "scan_status_with",
+              "kind": "match-err",
+              "line": 353
+            },
+            {
+              "in": "scan_status_with",
+              "kind": "match-err",
+              "line": 375
+            },
+            {
+              "in": "scan_status_with",
+              "kind": "match-err",
+              "line": 401
+            },
+            {
+              "in": "scan_status_with",
+              "kind": "err",
+              "line": 402
+            },
+            {
+              "in": "scan_status_with",
+              "kind": "err",
+              "line": 403
             }
           ],
-          "hash": "b51a02b2de0c7dae421265195b79ab29063f75db3d2b3a451e4b70643ee265ec",
+          "hash": "8ce27487740c18c9bd85bb77256219487bca7e2f58ce99272db5f3be947b84d1",
           "importsFiles": [
+            "crates/offrig-core/src/account.rs",
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/cost.rs",
             "crates/offrig-core/src/error.rs",
@@ -4839,11 +5074,10 @@
             {
               "calls": [
                 {
-                  "line": 201,
-                  "name": "open_read_only",
-                  "receiver": "Store",
+                  "line": 200,
+                  "name": "chain",
                   "target": {
-                    "file": "crates/offrig-core/src/store.rs"
+                    "file": "crates/offrig-core/src/error.rs"
                   }
                 },
                 {
@@ -4852,13 +5086,37 @@
                   "target": {
                     "file": "crates/offrig-core/src/watchdog.rs"
                   }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "read_plan_from_store"
+            },
+            {
+              "calls": [
+                {
+                  "line": 222,
+                  "name": "open_read_only_classified",
+                  "receiver": "Store",
+                  "target": {
+                    "file": "crates/offrig-core/src/store.rs"
+                  }
                 },
                 {
-                  "line": 214,
+                  "line": 226,
                   "name": "chain",
                   "target": {
                     "file": "crates/offrig-core/src/error.rs"
                   }
+                },
+                {
+                  "line": 209,
+                  "name": "failure",
+                  "target": {
+                    "file": "crates/offrig-core/src/watchdog.rs"
+                  },
+                  "via": "read_plan_from_store"
                 }
               ],
               "exported": true,
@@ -4869,11 +5127,125 @@
             {
               "calls": [
                 {
-                  "line": 201,
-                  "name": "open_read_only",
+                  "line": 281,
+                  "name": "project_key",
+                  "target": {
+                    "file": "crates/offrig-core/src/lanes.rs"
+                  },
+                  "via": "scan_status_with"
+                },
+                {
+                  "line": 353,
+                  "name": "folder_name",
+                  "target": {
+                    "file": "crates/offrig-core/src/account.rs"
+                  },
+                  "via": "scan_status_with"
+                },
+                {
+                  "line": 369,
+                  "name": "budget_for_retry",
+                  "target": {
+                    "file": "crates/offrig-core/src/account.rs"
+                  },
+                  "via": "scan_status_with"
+                },
+                {
+                  "line": 376,
+                  "name": "chain",
+                  "target": {
+                    "file": "crates/offrig-core/src/error.rs"
+                  },
+                  "via": "scan_status_with"
+                },
+                {
+                  "line": 390,
+                  "name": "failure",
+                  "target": {
+                    "file": "crates/offrig-core/src/watchdog.rs"
+                  },
+                  "via": "scan_status_with"
+                },
+                {
+                  "line": 409,
+                  "name": "chain",
+                  "target": {
+                    "file": "crates/offrig-core/src/error.rs"
+                  },
+                  "via": "scan_status_with"
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "scan_status"
+            },
+            {
+              "calls": [
+                {
+                  "line": 281,
+                  "name": "project_key",
+                  "target": {
+                    "file": "crates/offrig-core/src/lanes.rs"
+                  }
+                },
+                {
+                  "line": 353,
+                  "name": "folder_name",
+                  "target": {
+                    "file": "crates/offrig-core/src/account.rs"
+                  }
+                },
+                {
+                  "line": 369,
+                  "name": "budget_for_retry",
+                  "target": {
+                    "file": "crates/offrig-core/src/account.rs"
+                  }
+                },
+                {
+                  "line": 376,
+                  "name": "chain",
+                  "target": {
+                    "file": "crates/offrig-core/src/error.rs"
+                  }
+                },
+                {
+                  "line": 390,
+                  "name": "failure",
+                  "target": {
+                    "file": "crates/offrig-core/src/watchdog.rs"
+                  }
+                },
+                {
+                  "line": 409,
+                  "name": "chain",
+                  "target": {
+                    "file": "crates/offrig-core/src/error.rs"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "scan_status_with"
+            },
+            {
+              "calls": [
+                {
+                  "line": 222,
+                  "name": "open_read_only_classified",
                   "receiver": "Store",
                   "target": {
                     "file": "crates/offrig-core/src/store.rs"
+                  },
+                  "via": "read_plan"
+                },
+                {
+                  "line": 226,
+                  "name": "chain",
+                  "target": {
+                    "file": "crates/offrig-core/src/error.rs"
                   },
                   "via": "read_plan"
                 },
@@ -4883,15 +5255,7 @@
                   "target": {
                     "file": "crates/offrig-core/src/watchdog.rs"
                   },
-                  "via": "read_plan"
-                },
-                {
-                  "line": 214,
-                  "name": "chain",
-                  "target": {
-                    "file": "crates/offrig-core/src/error.rs"
-                  },
-                  "via": "read_plan"
+                  "via": "read_plan_from_store"
                 }
               ],
               "exported": true,
@@ -5302,237 +5666,237 @@
               "line": 755
             },
             {
-              "in": "probe_read_only",
+              "in": "open_read_only_classified",
               "kind": "err",
               "line": 935
             },
             {
               "in": "open_ro_retry",
               "kind": "match-err",
-              "line": 942
+              "line": 951
             },
             {
               "in": "open_ro_once",
               "kind": "err",
-              "line": 979
+              "line": 988
             },
             {
               "in": "open_ro_once",
               "kind": "err",
-              "line": 987
+              "line": 996
             },
             {
               "in": "init",
               "kind": "err",
-              "line": 1012
+              "line": 1021
             },
             {
               "in": "set_budget_cap",
               "kind": "err",
-              "line": 1140
+              "line": 1149
             },
             {
               "in": "set_budget_cap",
               "kind": "err",
-              "line": 1147
+              "line": 1156
             },
             {
               "in": "set_provider_cap",
               "kind": "err",
-              "line": 1162
+              "line": 1171
             },
             {
               "in": "set_provider_cap",
               "kind": "err",
-              "line": 1168
+              "line": 1177
             },
             {
               "in": "clear_budget_cap",
               "kind": "err",
-              "line": 1185
+              "line": 1194
             },
             {
               "in": "cap_setting",
               "kind": "err",
-              "line": 1224
+              "line": 1233
             },
             {
               "in": "record",
               "kind": "err",
-              "line": 1281
+              "line": 1290
             },
             {
               "in": "record",
               "kind": "err",
-              "line": 1284
+              "line": 1293
             },
             {
               "in": "record",
               "kind": "err",
-              "line": 1295
+              "line": 1304
             },
             {
               "in": "record",
               "kind": "err",
-              "line": 1310
+              "line": 1319
             },
             {
               "in": "record",
               "kind": "err",
-              "line": 1314
+              "line": 1323
             },
             {
               "in": "withdraw",
               "kind": "err",
-              "line": 1354
+              "line": 1363
             },
             {
               "in": "withdraw",
               "kind": "err",
-              "line": 1364
+              "line": 1373
             },
             {
               "in": "create_plan",
               "kind": "err",
-              "line": 1871
+              "line": 1899
             },
             {
               "in": "create_plan",
               "kind": "err",
-              "line": 1874
+              "line": 1902
             },
             {
               "in": "create_plan",
               "kind": "err",
-              "line": 1880
+              "line": 1908
             },
             {
               "in": "commit_plan_checked",
               "kind": "err",
-              "line": 1963
+              "line": 1991
             },
             {
               "in": "commit_plan_checked",
               "kind": "err",
-              "line": 1982
+              "line": 2010
             },
             {
               "in": "commit_plan_checked",
               "kind": "match-err",
-              "line": 2009
+              "line": 2037
             },
             {
               "in": "commit_plan_checked",
               "kind": "err",
-              "line": 2011
+              "line": 2039
             },
             {
               "in": "attach_pod",
               "kind": "err",
-              "line": 2053
+              "line": 2081
             },
             {
               "in": "attach_pod",
               "kind": "err",
-              "line": 2112
+              "line": 2140
             },
             {
               "in": "attach_pod",
               "kind": "err",
-              "line": 2115
+              "line": 2143
             },
             {
               "in": "attach_pod",
               "kind": "match-err",
-              "line": 2120
+              "line": 2148
             },
             {
               "in": "attach_pod",
               "kind": "err",
-              "line": 2122
+              "line": 2150
             },
             {
               "in": "begin_launch_with_account",
               "kind": "err",
-              "line": 2155
+              "line": 2183
             },
             {
               "in": "begin_launch_with_account",
               "kind": "err",
-              "line": 2166
+              "line": 2194
             },
             {
               "in": "begin_launch_with_account",
               "kind": "err",
-              "line": 2188
+              "line": 2216
             },
             {
               "in": "begin_launch_with_account",
               "kind": "err",
-              "line": 2211
+              "line": 2239
             },
             {
               "in": "begin_launch_with_account",
               "kind": "match-err",
-              "line": 2223
+              "line": 2251
             },
             {
               "in": "begin_launch_with_account",
               "kind": "err",
-              "line": 2225
+              "line": 2253
             },
             {
               "in": "commit_completion_checked",
               "kind": "err",
-              "line": 2583
+              "line": 2611
             },
             {
               "in": "commit_completion_checked",
               "kind": "match-err",
-              "line": 2604
+              "line": 2632
             },
             {
               "in": "commit_completion_checked",
               "kind": "err",
-              "line": 2606
+              "line": 2634
             },
             {
               "in": "commit_completion_locked",
               "kind": "err",
-              "line": 2617
+              "line": 2645
             },
             {
               "in": "add_handoff",
               "kind": "err",
-              "line": 3010
+              "line": 3038
             },
             {
               "in": "add_handoff",
               "kind": "err",
-              "line": 3015
+              "line": 3043
             },
             {
               "in": "add_handoff",
               "kind": "err",
-              "line": 3022
+              "line": 3050
             },
             {
               "in": "add_handoff",
               "kind": "err",
-              "line": 3029
+              "line": 3057
             },
             {
               "in": "transition",
               "kind": "err",
-              "line": 3120
+              "line": 3148
             },
             {
               "in": "transition",
               "kind": "err",
-              "line": 3133
+              "line": 3161
             }
           ],
-          "hash": "57b0b8f4ed3fa6fed3b678dc5a04afa984f5362c7a7b568699634ecd1a495167",
+          "hash": "42b631a97f0e061ffec97e7e581f08cc8f7c6fa94b3ddc951280663358470f13",
           "importOrder": [
             "crates/offrig-core/src/account.rs",
             "crates/offrig-core/src/checks.rs",
@@ -6718,7 +7082,7 @@
       "testRunners": [
         "cargo test"
       ],
-      "testedBy": 71,
+      "testedBy": 72,
       "unresolvedSites": 0
     },
     {
@@ -6857,117 +7221,92 @@
             {
               "in": "copy",
               "kind": "match-err",
-              "line": 629
+              "line": 625
             },
             {
               "in": "copy",
               "kind": "match-err",
-              "line": 630
+              "line": 626
             },
             {
               "in": "build_job_snapshot",
               "kind": "match-err",
-              "line": 654
+              "line": 650
             },
             {
               "in": "build_job_snapshot",
               "kind": "match-err",
-              "line": 655
+              "line": 651
             },
             {
               "in": "execute_shutdown",
               "kind": "match-err",
-              "line": 837
+              "line": 850
             },
             {
               "in": "execute_shutdown",
               "kind": "err",
-              "line": 837
+              "line": 850
             },
             {
               "in": "execute_shutdown",
               "kind": "match-err",
-              "line": 841
+              "line": 854
             },
             {
               "in": "execute_shutdown",
               "kind": "err",
-              "line": 841
+              "line": 854
             },
             {
               "in": "with_store",
               "kind": "err",
-              "line": 863
+              "line": 880
             },
             {
               "in": "offrig_status",
               "kind": "match-err",
-              "line": 1067
+              "line": 1104
             },
             {
               "in": "offrig_status",
               "kind": "match-err",
-              "line": 1082
+              "line": 1113
             },
             {
               "in": "offrig_status",
               "kind": "match-err",
-              "line": 1083
+              "line": 1114
+            },
+            {
+              "in": "offrig_status",
+              "kind": "match-err",
+              "line": 1140
             },
             {
               "in": "offrig_offers",
               "kind": "match-err",
-              "line": 1501
+              "line": 1578
             },
             {
               "in": "offrig_offers",
               "kind": "match-err",
-              "line": 1502
+              "line": 1579
             },
             {
               "in": "offrig_plan",
               "kind": "match-err",
-              "line": 1533
+              "line": 1610
             },
             {
               "in": "offrig_plan",
               "kind": "match-err",
-              "line": 1549
+              "line": 1626
             },
             {
               "in": "offrig_plan",
               "kind": "match-err",
-              "line": 1567
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "match-err",
-              "line": 1573
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "match-err",
-              "line": 1586
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "match-err",
-              "line": 1605
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "match-err",
-              "line": 1615
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "match-err",
-              "line": 1632
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "match-err",
-              "line": 1639
+              "line": 1642
             },
             {
               "in": "offrig_plan",
@@ -6977,305 +7316,450 @@
             {
               "in": "offrig_plan",
               "kind": "match-err",
-              "line": 1657
+              "line": 1662
             },
             {
               "in": "offrig_plan",
               "kind": "match-err",
-              "line": 1665
+              "line": 1682
+            },
+            {
+              "in": "offrig_plan",
+              "kind": "match-err",
+              "line": 1688
+            },
+            {
+              "in": "offrig_plan",
+              "kind": "match-err",
+              "line": 1713
+            },
+            {
+              "in": "offrig_plan",
+              "kind": "err",
+              "line": 1713
+            },
+            {
+              "in": "offrig_plan",
+              "kind": "match-err",
+              "line": 1716
+            },
+            {
+              "in": "offrig_plan",
+              "kind": "err",
+              "line": 1717
+            },
+            {
+              "in": "offrig_plan",
+              "kind": "match-err",
+              "line": 1720
+            },
+            {
+              "in": "offrig_plan",
+              "kind": "err",
+              "line": 1722
+            },
+            {
+              "in": "offrig_plan",
+              "kind": "match-err",
+              "line": 1725
+            },
+            {
+              "in": "offrig_plan",
+              "kind": "err",
+              "line": 1727
+            },
+            {
+              "in": "offrig_plan",
+              "kind": "match-err",
+              "line": 1730
+            },
+            {
+              "in": "offrig_plan",
+              "kind": "err",
+              "line": 1732
+            },
+            {
+              "in": "offrig_plan",
+              "kind": "match-err",
+              "line": 1735
+            },
+            {
+              "in": "offrig_plan",
+              "kind": "err",
+              "line": 1737
+            },
+            {
+              "in": "offrig_plan",
+              "kind": "match-err",
+              "line": 1745
+            },
+            {
+              "in": "offrig_plan",
+              "kind": "match-err",
+              "line": 1751
+            },
+            {
+              "in": "offrig_plan",
+              "kind": "match-err",
+              "line": 1757
+            },
+            {
+              "in": "offrig_plan",
+              "kind": "match-err",
+              "line": 1763
+            },
+            {
+              "in": "offrig_plan",
+              "kind": "match-err",
+              "line": 1769
+            },
+            {
+              "in": "offrig_plan",
+              "kind": "match-err",
+              "line": 1775
+            },
+            {
+              "in": "offrig_plan",
+              "kind": "match-err",
+              "line": 1781
             },
             {
               "in": "offrig_memory_search",
               "kind": "match-err",
-              "line": 1721
+              "line": 1831
             },
             {
               "in": "offrig_memory_search",
               "kind": "match-err",
-              "line": 1749
+              "line": 1860
             },
             {
               "in": "offrig_memory_search",
               "kind": "match-err",
-              "line": 1761
+              "line": 1872
             },
             {
               "in": "offrig_memory_search",
               "kind": "match-err",
-              "line": 1762
+              "line": 1873
             },
             {
               "in": "offrig_memory_search",
               "kind": "match-err",
-              "line": 1780
+              "line": 1893
             },
             {
               "in": "offrig_memory_record",
               "kind": "match-err",
-              "line": 1801
+              "line": 1914
             },
             {
               "in": "offrig_memory_record",
               "kind": "match-err",
-              "line": 1823
+              "line": 1936
             },
             {
               "in": "offrig_handoffs",
               "kind": "match-err",
-              "line": 1846
+              "line": 1967
             },
             {
               "in": "offrig_handoffs",
               "kind": "match-err",
-              "line": 1851
+              "line": 1973
             },
             {
               "in": "offrig_handoffs",
               "kind": "match-err",
-              "line": 1867
+              "line": 1977
             },
             {
               "in": "offrig_handoffs",
               "kind": "match-err",
-              "line": 1875
+              "line": 1993
             },
             {
               "in": "offrig_handoffs",
               "kind": "match-err",
-              "line": 1913
+              "line": 2001
             },
             {
               "in": "offrig_handoffs",
               "kind": "match-err",
-              "line": 1935
+              "line": 2030
             },
             {
               "in": "offrig_handoffs",
               "kind": "match-err",
-              "line": 2022
+              "line": 2053
+            },
+            {
+              "in": "offrig_handoffs",
+              "kind": "match-err",
+              "line": 2054
+            },
+            {
+              "in": "offrig_handoffs",
+              "kind": "match-err",
+              "line": 2078
+            },
+            {
+              "in": "offrig_handoffs",
+              "kind": "match-err",
+              "line": 2173
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2058
+              "line": 2212
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2108
+              "line": 2264
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2126
+              "line": 2284
             },
             {
               "in": "offrig_launch",
               "kind": "err",
-              "line": 2126
+              "line": 2284
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2127
+              "line": 2285
             },
             {
               "in": "offrig_launch",
               "kind": "err",
-              "line": 2128
+              "line": 2286
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2134
+              "line": 2293
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2144
+              "line": 2303
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2159
+              "line": 2323
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2192
+              "line": 2359
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2197
+              "line": 2365
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2214
+              "line": 2384
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2217
+              "line": 2387
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2240
+              "line": 2399
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2272
+              "line": 2402
+            },
+            {
+              "in": "offrig_launch",
+              "kind": "match-err",
+              "line": 2423
+            },
+            {
+              "in": "offrig_launch",
+              "kind": "match-err",
+              "line": 2463
             },
             {
               "in": "offrig_launch",
               "kind": "err",
-              "line": 2274
+              "line": 2465
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2278
+              "line": 2469
             },
             {
               "in": "offrig_launch",
               "kind": "err",
-              "line": 2278
+              "line": 2469
             },
             {
               "in": "offrig_launch",
               "kind": "match-err",
-              "line": 2337
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "match-err",
-              "line": 2340
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "match-err",
-              "line": 2356
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "match-err",
-              "line": 2358
+              "line": 2510
             },
             {
               "in": "offrig_launch",
               "kind": "err",
-              "line": 2358
+              "line": 2511
+            },
+            {
+              "in": "offrig_launch",
+              "kind": "err",
+              "line": 2532
+            },
+            {
+              "in": "offrig_launch",
+              "kind": "match-err",
+              "line": 2543
+            },
+            {
+              "in": "offrig_launch",
+              "kind": "match-err",
+              "line": 2546
+            },
+            {
+              "in": "offrig_launch",
+              "kind": "match-err",
+              "line": 2565
+            },
+            {
+              "in": "offrig_launch",
+              "kind": "match-err",
+              "line": 2567
+            },
+            {
+              "in": "offrig_launch",
+              "kind": "err",
+              "line": 2567
             },
             {
               "in": "offrig_run",
               "kind": "match-err",
-              "line": 2444
+              "line": 2655
             },
             {
               "in": "offrig_run",
               "kind": "match-err",
-              "line": 2484
+              "line": 2695
+            },
+            {
+              "in": "offrig_run",
+              "kind": "err",
+              "line": 2701
             },
             {
               "in": "offrig_run",
               "kind": "match-err",
-              "line": 2486
+              "line": 2702
             },
             {
               "in": "offrig_job",
               "kind": "match-err",
-              "line": 2523
+              "line": 2745
             },
             {
               "in": "offrig_ask",
               "kind": "match-err",
-              "line": 2564
+              "line": 2786
             },
             {
               "in": "offrig_ask",
               "kind": "match-err",
-              "line": 2568
+              "line": 2790
             },
             {
               "in": "offrig_exec",
               "kind": "match-err",
-              "line": 2619
+              "line": 2834
             },
             {
               "in": "offrig_exec",
               "kind": "match-err",
-              "line": 2620
+              "line": 2835
             },
             {
               "in": "offrig_shutdown",
               "kind": "match-err",
-              "line": 2676
+              "line": 2891
             },
             {
               "in": "offrig_complete",
               "kind": "match-err",
-              "line": 2713
+              "line": 2928
             },
             {
               "in": "offrig_complete",
               "kind": "match-err",
-              "line": 2714
+              "line": 2929
             },
             {
               "in": "call_tool",
               "kind": "match-err",
-              "line": 2762
+              "line": 2977
             },
             {
               "in": "get_task",
               "kind": "match-err",
-              "line": 2816
+              "line": 3033
             },
             {
               "in": "get_task",
               "kind": "err",
-              "line": 2817
+              "line": 3034
             },
             {
               "in": "update_task",
               "kind": "err",
-              "line": 2846
+              "line": 3064
             },
             {
               "in": "cancel_task",
               "kind": "match-err",
-              "line": 2862
-            },
-            {
-              "in": "cancel_task",
-              "kind": "err",
-              "line": 2862
+              "line": 3081
             },
             {
               "in": "cancel_task",
               "kind": "err",
-              "line": 2872
+              "line": 3081
+            },
+            {
+              "in": "cancel_task",
+              "kind": "err",
+              "line": 3092
             },
             {
               "in": "cancel_task",
               "kind": "match-err",
-              "line": 2896
+              "line": 3116
             },
             {
               "in": "run_watchdog",
               "kind": "match-err",
-              "line": 3056
+              "line": 3277
             },
             {
               "in": "run_watchdog",
               "kind": "match-err",
-              "line": 3070
+              "line": 3291
             }
           ],
-          "hash": "42a661c8e72c6465578bcd1ee7f474af1aebe736c831083d33a4e741ff55bcba",
+          "hash": "8a633df9a09880fbeb902e8931abcc6fd7e22140d50c8f5373610fe77bba6433",
           "importsFiles": [
             "crates/offrig-core/src/account.rs",
             "crates/offrig-core/src/balances.rs",
@@ -7472,7 +7956,7 @@
             {
               "calls": [
                 {
-                  "line": 3035,
+                  "line": 3256,
                   "name": "now_unix",
                   "target": {
                     "file": "crates/offrig-core/src/cost.rs"
@@ -7495,7 +7979,7 @@
             {
               "calls": [
                 {
-                  "line": 3041,
+                  "line": 3262,
                   "name": "open",
                   "receiver": "Store",
                   "target": {
@@ -7503,7 +7987,7 @@
                   }
                 },
                 {
-                  "line": 3051,
+                  "line": 3272,
                   "name": "load",
                   "receiver": "Config",
                   "target": {
@@ -7511,7 +7995,7 @@
                   }
                 },
                 {
-                  "line": 3035,
+                  "line": 3256,
                   "name": "now_unix",
                   "target": {
                     "file": "crates/offrig-core/src/cost.rs"
@@ -7527,7 +8011,7 @@
                   "via": "when"
                 },
                 {
-                  "line": 3054,
+                  "line": 3275,
                   "name": "from_env",
                   "receiver": "RunPod",
                   "target": {
@@ -7535,28 +8019,28 @@
                   }
                 },
                 {
-                  "line": 3057,
+                  "line": 3278,
                   "name": "chain",
                   "target": {
                     "file": "crates/offrig-core/src/error.rs"
                   }
                 },
                 {
-                  "line": 3058,
+                  "line": 3279,
                   "name": "record_error",
                   "target": {
                     "file": "crates/offrig-core/src/watchdog.rs"
                   }
                 },
                 {
-                  "line": 3063,
+                  "line": 3284,
                   "name": "step_with_config",
                   "target": {
                     "file": "crates/offrig-core/src/watchdog.rs"
                   }
                 },
                 {
-                  "line": 3073,
+                  "line": 3294,
                   "name": "chain",
                   "target": {
                     "file": "crates/offrig-core/src/error.rs"
@@ -7571,7 +8055,7 @@
             {
               "calls": [
                 {
-                  "line": 3087,
+                  "line": 3308,
                   "name": "new",
                   "receiver": "LaneCtx",
                   "target": {
@@ -7579,21 +8063,21 @@
                   }
                 },
                 {
-                  "line": 3089,
+                  "line": 3310,
                   "name": "resolve",
                   "target": {
                     "file": "crates/offrig-core/src/sidecar_port.rs"
                   }
                 },
                 {
-                  "line": 3091,
+                  "line": 3312,
                   "name": "probe",
                   "target": {
                     "file": "crates/offrig-core/src/sidecar_port.rs"
                   }
                 },
                 {
-                  "line": 3091,
+                  "line": 3312,
                   "name": "taken_message",
                   "target": {
                     "file": "crates/offrig-core/src/sidecar_port.rs"
@@ -7609,7 +8093,7 @@
               "calls": [
                 {
                   "branch": "let Some(plan_id) = watchdog_plan()",
-                  "line": 3041,
+                  "line": 3262,
                   "name": "open",
                   "receiver": "Store",
                   "target": {
@@ -7619,7 +8103,7 @@
                 },
                 {
                   "branch": "let Some(plan_id) = watchdog_plan()",
-                  "line": 3051,
+                  "line": 3272,
                   "name": "load",
                   "receiver": "Config",
                   "target": {
@@ -7629,7 +8113,7 @@
                 },
                 {
                   "branch": "let Some(plan_id) = watchdog_plan()",
-                  "line": 3035,
+                  "line": 3256,
                   "name": "now_unix",
                   "target": {
                     "file": "crates/offrig-core/src/cost.rs"
@@ -7647,7 +8131,7 @@
                 },
                 {
                   "branch": "let Some(plan_id) = watchdog_plan()",
-                  "line": 3054,
+                  "line": 3275,
                   "name": "from_env",
                   "receiver": "RunPod",
                   "target": {
@@ -7657,7 +8141,7 @@
                 },
                 {
                   "branch": "let Some(plan_id) = watchdog_plan()",
-                  "line": 3057,
+                  "line": 3278,
                   "name": "chain",
                   "target": {
                     "file": "crates/offrig-core/src/error.rs"
@@ -7675,7 +8159,7 @@
                       }
                     }
                   ],
-                  "line": 3058,
+                  "line": 3279,
                   "name": "record_error",
                   "target": {
                     "file": "crates/offrig-core/src/watchdog.rs"
@@ -7724,7 +8208,7 @@
                       "via": "spend_when_gone"
                     }
                   ],
-                  "line": 3063,
+                  "line": 3284,
                   "name": "step_with_config",
                   "target": {
                     "file": "crates/offrig-core/src/watchdog.rs"
@@ -7733,7 +8217,7 @@
                 },
                 {
                   "branch": "let Some(plan_id) = watchdog_plan()",
-                  "line": 3073,
+                  "line": 3294,
                   "name": "chain",
                   "target": {
                     "file": "crates/offrig-core/src/error.rs"
@@ -7741,7 +8225,7 @@
                   "via": "run_watchdog"
                 },
                 {
-                  "line": 3111,
+                  "line": 3332,
                   "name": "load",
                   "receiver": "Config",
                   "target": {
@@ -7749,7 +8233,7 @@
                   }
                 },
                 {
-                  "line": 3112,
+                  "line": 3333,
                   "name": "open_default",
                   "receiver": "Registry",
                   "target": {
@@ -7758,7 +8242,7 @@
                 },
                 {
                   "branch": "std::env::args().any(|a| a == \"--sidecar-port\")",
-                  "line": 3087,
+                  "line": 3308,
                   "name": "new",
                   "receiver": "LaneCtx",
                   "target": {
@@ -7796,7 +8280,7 @@
                       }
                     }
                   ],
-                  "line": 3089,
+                  "line": 3310,
                   "name": "resolve",
                   "target": {
                     "file": "crates/offrig-core/src/sidecar_port.rs"
@@ -7805,7 +8289,7 @@
                 },
                 {
                   "branch": "std::env::args().any(|a| a == \"--sidecar-port\")",
-                  "line": 3091,
+                  "line": 3312,
                   "name": "probe",
                   "target": {
                     "file": "crates/offrig-core/src/sidecar_port.rs"
@@ -7814,7 +8298,7 @@
                 },
                 {
                   "branch": "std::env::args().any(|a| a == \"--sidecar-port\")",
-                  "line": 3091,
+                  "line": 3312,
                   "name": "taken_message",
                   "target": {
                     "file": "crates/offrig-core/src/sidecar_port.rs"
@@ -7823,7 +8307,7 @@
                 },
                 {
                   "branch": "let Some(plan_id) = flag_plan(\"--runner\")",
-                  "line": 3118,
+                  "line": 3339,
                   "name": "new",
                   "receiver": "LaneCtx",
                   "target": {
@@ -7931,14 +8415,14 @@
                     }
                   ],
                   "innerTruncated": true,
-                  "line": 3120,
+                  "line": 3341,
                   "name": "run",
                   "target": {
                     "file": "crates/offrig-mcp/src/runner.rs"
                   }
                 },
                 {
-                  "line": 3123,
+                  "line": 3344,
                   "name": "new",
                   "receiver": "LaneCtx",
                   "target": {
@@ -8201,15 +8685,15 @@
             {
               "in": "job_exec",
               "kind": "match-err",
-              "line": 1624
+              "line": 1632
             },
             {
               "in": "job_exec",
               "kind": "err",
-              "line": 1675
+              "line": 1683
             }
           ],
-          "hash": "9274dc42e3eb4f79f7ac94b5887db25920c0a4a02f3f874ce0a7d2ee8c048160",
+          "hash": "2480941cdd86c1faebcad25c1acc5fc321f350bc42d2147c79d252c6975514fe",
           "importOrder": [
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/cost.rs",
@@ -8230,12 +8714,14 @@
             "crates/offrig-core/src/proc.rs",
             "crates/offrig-core/src/sshconfig.rs",
             "crates/offrig-mcp/src/runner.rs",
+            "crates/offrig-core/src/fsutil.rs",
             "crates/offrig-core/src/job.rs"
           ],
           "importsFiles": [
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/cost.rs",
             "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/fsutil.rs",
             "crates/offrig-core/src/job.rs",
             "crates/offrig-core/src/lanes.rs",
             "crates/offrig-core/src/lib.rs",
@@ -8950,6 +9436,31 @@
           "testsInside": true
         },
         {
+          "hash": "bb6c45bf7b793a3f676900ca0bc5c3a910bd030803e6da206393259bbdbcee6e",
+          "importOrder": [
+            "crates/offrig-mcp/tests/common/mod.rs",
+            "crates/offrig-core/src/account.rs",
+            "crates/offrig-core/src/config.rs",
+            "crates/offrig-core/src/lanes.rs",
+            "crates/offrig-core/src/store.rs"
+          ],
+          "importsFiles": [
+            "crates/offrig-core/src/account.rs",
+            "crates/offrig-core/src/config.rs",
+            "crates/offrig-core/src/lanes.rs",
+            "crates/offrig-core/src/store.rs",
+            "crates/offrig-mcp/tests/common/mod.rs"
+          ],
+          "path": "crates/offrig-mcp/tests/stitch_hardening.rs",
+          "spawns": [
+            "crates/offrig-mcp/src/main.rs"
+          ],
+          "spawnsInstalled": [
+            "crates/offrig-mcp/src/main.rs"
+          ],
+          "testsInside": true
+        },
+        {
           "hash": "9cc94b22c8832bafcb25c6aedd2ec5c777f8f5ffeff558e542ba0983504bdd48",
           "importOrder": [
             "crates/offrig-mcp/tests/common/mod.rs",
@@ -9007,7 +9518,7 @@
       "testRunners": [
         "cargo test"
       ],
-      "testedBy": 24,
+      "testedBy": 25,
       "testedInside": true,
       "unresolvedSites": 0
     },
@@ -9347,7 +9858,7 @@
         {
           "boundary": "offrig-mcp",
           "depth": 0,
-          "files": 26
+          "files": 27
         }
       ],
       "readers": [],
@@ -9932,6 +10443,13 @@
         {
           "job": "rust",
           "matched": true,
+          "path": "crates/offrig-mcp/tests/stitch_hardening.rs",
+          "runKind": "executes",
+          "via": "cargo clippy"
+        },
+        {
+          "job": "rust",
+          "matched": true,
           "path": "crates/offrig-mcp/tests/tasks_skills.rs",
           "runKind": "executes",
           "via": "cargo clippy"
@@ -9952,7 +10470,7 @@
           "via": "unittest"
         }
       ],
-      "runsCount": 85,
+      "runsCount": 86,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -9968,7 +10486,7 @@
       "tests": [
         {
           "coverage": true,
-          "files": 84,
+          "files": 85,
           "job": "rust",
           "runner": "cargo test",
           "step": "Test with coverage"
@@ -10857,8 +11375,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "5be090f4a5988a96ac5f02214a6c337c4b765693",
-    "tracked": 181
+    "commit": "929c183c8c5d2f2981cc28c13458efa5a16a4548",
+    "tracked": 182
   },
   "landings": [
     {
@@ -11257,7 +11775,7 @@
   "packagesPublished": [],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 90,
+  "testFiles": 91,
   "unassigned": [
     {
       "hash": "dcbf41d0fdd670bfc18f0839c46cdb4f4eb14f2e432acd0ce80d9ccc098b9eef",

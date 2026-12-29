@@ -10,15 +10,18 @@
 //! lane is created, migrated or changed, and a store that cannot be read degrades to a
 //! note on that pod, never to a failed status.
 
+use std::collections::HashMap;
 use std::path::Path;
 
 use serde_json::{Value, json};
 
+use crate::account::{self, AccountTotals, Scope, folder_name};
 use crate::config::Config;
 use crate::cost::iso_utc;
-use crate::lanes::Lane;
+use crate::error::Error;
+use crate::lanes::{Lane, project_key};
 use crate::runpod::Pod;
-use crate::store::{Plan, Store};
+use crate::store::{Budget, Plan, Provider, ReadSkip, Store};
 
 /// The lane label of the CLI, the app and Zed.
 pub const PLAIN: &str = "plain";
@@ -191,29 +194,256 @@ pub fn lane_of(
         .then(|| (PLAIN.to_string(), None))
 }
 
+/// Read one pod's open plan from an already-open read-only sibling store.
+pub fn read_plan_from_store(store: &Store, pod_id: &str) -> PlanView {
+    match store.open_plans() {
+        Err(e) => PlanView::Unreadable(crate::error::chain(&e)),
+        Ok(open) => {
+            let chosen = open
+                .iter()
+                .find(|p| p.pod_id.as_deref() == Some(pod_id))
+                .or_else(|| open.first())
+                .cloned();
+            match chosen {
+                Some(p) => {
+                    let err = crate::watchdog::failure(store, p.id).ok().flatten();
+                    PlanView::Open(OpenPlan::of(&p, err))
+                }
+                None => PlanView::NoOpenPlan,
+            }
+        }
+    }
+}
+
 /// Read a project's open plan, strictly read-only. `pod_id` picks the plan that holds
 /// that pod when the store has several open plans.
 pub fn read_plan(project: &Path, pod_id: &str) -> PlanView {
     let db = project.join(".offrig").join("offrig.db");
-    if !db.is_file() {
-        return PlanView::Unreadable("no offrig store at that project".into());
+    match Store::open_read_only_classified(&db) {
+        Err((ReadSkip::NoStore, _)) => {
+            PlanView::Unreadable("no offrig store at that project".into())
+        }
+        Err((_, e)) => PlanView::Unreadable(crate::error::chain(&e)),
+        Ok(s) => read_plan_from_store(&s, pod_id),
     }
-    let plans = Store::open_read_only(&db).and_then(|s| {
-        let open = s.open_plans()?;
-        let chosen = open
-            .iter()
-            .find(|p| p.pod_id.as_deref() == Some(pod_id))
-            .or_else(|| open.first())
-            .cloned();
-        Ok(chosen.map(|p| {
-            let err = crate::watchdog::failure(&s, p.id).ok().flatten();
-            OpenPlan::of(&p, err)
-        }))
-    });
-    match plans {
-        Err(e) => PlanView::Unreadable(crate::error::chain(&e)),
-        Ok(Some(p)) => PlanView::Open(p),
-        Ok(None) => PlanView::NoOpenPlan,
+}
+
+/// Result of a single-pass cross-project status scan: registry reads, this lane's own
+/// pods, both providers' account totals, and every sibling/foreign pod.
+#[derive(Debug, Clone)]
+pub struct StatusScan {
+    pub own_lane: Option<Lane>,
+    pub lanes: Vec<(String, Lane)>,
+    pub ours: Vec<Pod>,
+    pub account_totals: [AccountTotals; 2],
+    pub account_notes: Vec<String>,
+    pub split: Split,
+}
+
+/// Read the registries once and open each sibling project database AT MOST ONCE to
+/// gather both providers' account totals AND every sibling pod's open plan.
+pub fn scan_status(
+    base: &Config,
+    scope: &Scope,
+    current_budgets: [Budget; 2],
+    pods: Vec<Pod>,
+    plan_pod_ids: &[String],
+) -> StatusScan {
+    scan_status_with(
+        base,
+        scope,
+        current_budgets,
+        pods,
+        plan_pod_ids,
+        Store::open_read_only_classified,
+    )
+}
+
+/// As [`scan_status`], with the read-only store opener injected for testing.
+pub fn scan_status_with<F>(
+    base: &Config,
+    scope: &Scope,
+    current_budgets: [Budget; 2],
+    pods: Vec<Pod>,
+    plan_pod_ids: &[String],
+    mut open: F,
+) -> StatusScan
+where
+    F: FnMut(&Path) -> std::result::Result<Store, (ReadSkip, Error)>,
+{
+    let projects_res = scope.projects.all_if_present();
+    let lanes_res = scope.lanes.all_if_present();
+    let lanes = match &lanes_res {
+        Ok(v) => v.clone(),
+        Err(_) => Vec::new(),
+    };
+    let (keys, account_notes) = scope.collect(projects_res, lanes_res);
+    let me = project_key(&scope.current);
+    let own_lane = lanes.iter().find(|(p, _)| *p == me).map(|(_, l)| l.clone());
+    let own_cfg = own_lane.as_ref().and_then(|l| base.in_lane(l).ok());
+
+    let mut ours = Vec::new();
+    let mut not_ours = Vec::new();
+    for pod in pods {
+        let is_mine = plan_pod_ids.iter().any(|id| id == &pod.id)
+            || own_cfg.as_ref().is_some_and(|c| c.owns_pod(&pod.name));
+        if is_mine {
+            ours.push(pod);
+        } else {
+            not_ours.push(pod);
+        }
+    }
+
+    // Classify every non-local pod before opening any sibling DB, so we know which
+    // project keys need both budgets AND open plans in one pass.
+    enum PodSlot {
+        Sibling {
+            lane: String,
+            project: Option<String>,
+            pod: Pod,
+        },
+        Foreign(Pod),
+    }
+    let mut slots = Vec::with_capacity(not_ours.len());
+    let mut sibling_pod_projects: HashMap<String, Vec<String>> = HashMap::new();
+    for pod in not_ours {
+        match lane_of(&pod.name, base, &lanes) {
+            Some((lane, project)) => {
+                if let Some(proj) = &project {
+                    sibling_pod_projects
+                        .entry(proj.clone())
+                        .or_default()
+                        .push(pod.id.clone());
+                }
+                slots.push(PodSlot::Sibling { lane, project, pod });
+            }
+            None => slots.push(PodSlot::Foreign(pod)),
+        }
+    }
+
+    let mut totals = [
+        AccountTotals {
+            provider: Provider::RunPod,
+            projects: 0,
+            caps: 0.0,
+            committed: 0.0,
+            spent: 0.0,
+            unspent: 0.0,
+            skipped: Vec::new(),
+        },
+        AccountTotals {
+            provider: Provider::OpenRouter,
+            projects: 0,
+            caps: 0.0,
+            committed: 0.0,
+            spent: 0.0,
+            unspent: 0.0,
+            skipped: Vec::new(),
+        },
+    ];
+    let record_budget =
+        |t: &mut AccountTotals, key: &str, got: std::result::Result<Budget, ReadSkip>| match got {
+            Ok(b) => {
+                t.projects += 1;
+                t.caps += b.cap;
+                t.committed += b.committed;
+                t.spent += b.spent;
+                t.unspent += b.remaining;
+            }
+            Err(why) => t.skipped.push((folder_name(key), why)),
+        };
+
+    // Map `(project_key, pod_id) -> PlanView`, populated in the same single open per sibling DB.
+    let mut plan_views: HashMap<(String, String), PlanView> = HashMap::new();
+
+    for key in &keys {
+        if key == &me {
+            record_budget(&mut totals[0], key, Ok(current_budgets[0]));
+            record_budget(&mut totals[1], key, Ok(current_budgets[1]));
+            continue;
+        }
+        let db = Path::new(key).join(".offrig").join("offrig.db");
+        let pod_ids = sibling_pod_projects.remove(key);
+        match open(&db) {
+            Ok(store) => {
+                let rp = account::budget_for_retry(&store, Provider::RunPod);
+                let or = account::budget_for_retry(&store, Provider::OpenRouter);
+                record_budget(&mut totals[0], key, rp);
+                record_budget(&mut totals[1], key, or);
+                if let Some(pids) = pod_ids {
+                    match store.open_plans() {
+                        Err(e) => {
+                            let view = PlanView::Unreadable(crate::error::chain(&e));
+                            for pid in pids {
+                                plan_views.insert((key.clone(), pid), view.clone());
+                            }
+                        }
+                        Ok(open_plans) => {
+                            for pid in pids {
+                                let chosen = open_plans
+                                    .iter()
+                                    .find(|p| p.pod_id.as_deref() == Some(pid.as_str()))
+                                    .or_else(|| open_plans.first());
+                                let view = match chosen {
+                                    Some(p) => {
+                                        let err =
+                                            crate::watchdog::failure(&store, p.id).ok().flatten();
+                                        PlanView::Open(OpenPlan::of(p, err))
+                                    }
+                                    None => PlanView::NoOpenPlan,
+                                };
+                                plan_views.insert((key.clone(), pid), view);
+                            }
+                        }
+                    }
+                }
+            }
+            Err((skip, err)) => {
+                record_budget(&mut totals[0], key, Err(skip));
+                record_budget(&mut totals[1], key, Err(skip));
+                if let Some(pids) = pod_ids {
+                    let view = match skip {
+                        ReadSkip::NoStore => {
+                            PlanView::Unreadable("no offrig store at that project".into())
+                        }
+                        _ => PlanView::Unreadable(crate::error::chain(&err)),
+                    };
+                    for pid in pids {
+                        plan_views.insert((key.clone(), pid), view.clone());
+                    }
+                }
+            }
+        }
+    }
+
+    let mut split = Split::default();
+    for slot in slots {
+        match slot {
+            PodSlot::Foreign(p) => split.foreign.push(p),
+            PodSlot::Sibling { lane, project, pod } => {
+                let plan = match &project {
+                    Some(proj) => plan_views
+                        .remove(&(proj.clone(), pod.id.clone()))
+                        .unwrap_or_else(|| PlanView::Unreadable("store was not scanned".into())),
+                    None => PlanView::NoProject,
+                };
+                split.siblings.push(Sibling {
+                    lane,
+                    project,
+                    pod,
+                    plan,
+                });
+            }
+        }
+    }
+
+    StatusScan {
+        own_lane,
+        lanes,
+        ours,
+        account_totals: totals,
+        account_notes,
+        split,
     }
 }
 
@@ -516,5 +746,153 @@ mod tests {
             "a newer sibling store is unreadable, not an error"
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn scan_status_opens_each_sibling_db_at_most_once_for_budgets_and_pods() {
+        let root = temp("scan-single-pass");
+        let cfg_dir = root.join("cfg");
+        let me = root.join("me");
+        let sib_a = root.join("sib-a");
+        let sib_b = root.join("sib-b");
+        let sib_empty = root.join("sib-empty");
+        let sib_missing = root.join("sib-missing");
+        for d in [&me, &sib_a, &sib_b, &sib_empty, &sib_missing] {
+            std::fs::create_dir_all(d).expect("dir");
+        }
+        let base = Config::default();
+        let reg = crate::lanes::Registry::at(&cfg_dir);
+        let my_lane = reg.lane_for_project(&me, &base).expect("my lane");
+        let my_tag = my_lane.tag.expect("my tag");
+        let a_tag = reg
+            .lane_for_project(&sib_a, &base)
+            .expect("a lane")
+            .tag
+            .expect("a tag");
+        let b_tag = reg
+            .lane_for_project(&sib_b, &base)
+            .expect("b lane")
+            .tag
+            .expect("b tag");
+        let empty_tag = reg
+            .lane_for_project(&sib_empty, &base)
+            .expect("empty lane")
+            .tag
+            .expect("empty tag");
+        let missing_tag = reg
+            .lane_for_project(&sib_missing, &base)
+            .expect("missing lane")
+            .tag
+            .expect("missing tag");
+
+        let me_store = Store::open(&me.join(".offrig").join("offrig.db")).expect("me store");
+        me_store.set_budget_cap(50.0).expect("cap");
+        let cur_budgets = [
+            me_store.budget_for(Provider::RunPod).expect("rp"),
+            me_store.budget_for(Provider::OpenRouter).expect("or"),
+        ];
+
+        // sib_a has two open plans / two live pods AND both provider caps.
+        let sa = Store::open(&sib_a.join(".offrig").join("offrig.db")).expect("sa");
+        sa.set_provider_cap(Provider::RunPod, 100.0).expect("rp");
+        sa.set_provider_cap(Provider::OpenRouter, 20.0).expect("or");
+        let plan_a1 = plan(&sa, "clip one", "pa1");
+        let plan_a2 = plan(&sa, "clip two", "pa2");
+        drop(sa);
+
+        // sib_b has a corrupt database.
+        std::fs::create_dir_all(sib_b.join(".offrig")).expect("dir");
+        std::fs::write(
+            sib_b.join(".offrig").join("offrig.db"),
+            b"corrupt database bytes long enough to fail sqlite header validation",
+        )
+        .expect("corrupt");
+
+        // sib_empty has a valid store with no open plans.
+        let se = Store::open(&sib_empty.join(".offrig").join("offrig.db")).expect("se");
+        se.set_budget_cap(10.0).expect("cap");
+        drop(se);
+
+        let scope = Scope::beside(&me, &reg);
+        let pods = vec![
+            pod("mine", &format!("offrig-{my_tag}-job")),
+            pod("pa1", &format!("offrig-{a_tag}-job")),
+            pod("pa2", &format!("offrig-{a_tag}-small")),
+            pod("pb", &format!("offrig-{b_tag}-job")),
+            pod("pempty", &format!("offrig-{empty_tag}-job")),
+            pod("pmiss", &format!("offrig-{missing_tag}-job")),
+            pod("pplain", "offrig-small"),
+            pod("pforeign", "custom-box"),
+        ];
+
+        let mut opens: std::collections::BTreeMap<String, usize> =
+            std::collections::BTreeMap::new();
+        let scan = scan_status_with(&base, &scope, cur_budgets, pods, &[], |path| {
+            *opens.entry(project_key(path)).or_insert(0) += 1;
+            Store::open_read_only_classified(path)
+        });
+
+        assert_eq!(
+            scan.own_lane.as_ref().and_then(|l| l.tag.as_deref()),
+            Some(my_tag.as_str())
+        );
+        assert_eq!(scan.ours.len(), 1);
+        assert_eq!(scan.ours[0].id, "mine");
+        assert_eq!(scan.split.foreign.len(), 1);
+        assert_eq!(scan.split.foreign[0].id, "pforeign");
+        assert_eq!(scan.split.siblings.len(), 6);
+
+        let by_id = |id: &str| {
+            scan.split
+                .siblings
+                .iter()
+                .find(|s| s.pod.id == id)
+                .expect("sibling")
+        };
+        assert!(matches!(
+            &by_id("pa1").plan,
+            PlanView::Open(p) if p.plan_id == plan_a1 && p.note.as_deref() == Some("clip one")
+        ));
+        assert!(matches!(
+            &by_id("pa2").plan,
+            PlanView::Open(p) if p.plan_id == plan_a2 && p.note.as_deref() == Some("clip two")
+        ));
+        assert!(matches!(&by_id("pb").plan, PlanView::Unreadable(_)));
+        assert_eq!(by_id("pempty").plan, PlanView::NoOpenPlan);
+        assert!(matches!(
+            &by_id("pmiss").plan,
+            PlanView::Unreadable(m) if m.contains("no offrig store")
+        ));
+        assert_eq!(by_id("pplain").plan, PlanView::NoProject);
+
+        // Totals include me (50) + sib_a (100) + sib_empty (10) = 160 for RunPod.
+        assert_eq!(scan.account_totals[0].projects, 3);
+        assert!((scan.account_totals[0].caps - 160.0).abs() < 1e-9);
+        assert_eq!(scan.account_totals[1].projects, 3);
+
+        // CRITICAL: every sibling DB was opened AT MOST ONCE — even sib_a which has
+        // both RunPod+OpenRouter budgets AND two live pods! And current project's DB
+        // was never reopened at all!
+        assert_eq!(
+            opens.get(&project_key(&me.join(".offrig").join("offrig.db"))),
+            None
+        );
+        assert_eq!(
+            opens.get(&project_key(&sib_a.join(".offrig").join("offrig.db"))),
+            Some(&1)
+        );
+        assert_eq!(
+            opens.get(&project_key(&sib_b.join(".offrig").join("offrig.db"))),
+            Some(&1)
+        );
+        assert_eq!(
+            opens.get(&project_key(&sib_empty.join(".offrig").join("offrig.db"))),
+            Some(&1)
+        );
+        assert_eq!(
+            opens.get(&project_key(&sib_missing.join(".offrig").join("offrig.db"))),
+            Some(&1)
+        );
+        let _ = std::fs::remove_dir_all(&root);
     }
 }
