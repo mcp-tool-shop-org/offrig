@@ -1,0 +1,96 @@
+---
+interface Props {
+  /** Status badge text — accepts raw HTML. Sanitize if sourced from user input. */
+  badge: string;
+  headline: string;
+  headlineAccent: string;
+  /** Description paragraph — accepts raw HTML. Sanitize if sourced from user input. */
+  description: string;
+  primaryCta: { href: string; label: string };
+  secondaryCta: { href: string; label: string };
+  previews?: { label: string; code: string; copyable?: boolean }[];
+}
+
+function safeHref(raw: string): string | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  if (/^(https?:\/\/|\/|\.\/|\.\.\/|#|[a-z0-9._-]+\/)/i.test(trimmed)) {
+    return trimmed;
+  }
+  return undefined;
+}
+
+const {
+  badge,
+  headline,
+  headlineAccent,
+  description,
+  primaryCta,
+  secondaryCta,
+  previews = [],
+} = Astro.props;
+
+const primaryHref = safeHref(primaryCta.href);
+const secondaryHref = safeHref(secondaryCta.href);
+---
+
+<section class="relative overflow-hidden rounded-3xl border border-edge bg-gradient-to-b from-surface-raised/60 to-surface px-6 py-16 md:px-12">
+  <div class="absolute inset-0 opacity-40 [background:radial-gradient(900px_circle_at_20%_20%,rgba(255,255,255,0.10),transparent_60%),radial-gradient(700px_circle_at_80%_30%,rgba(255,255,255,0.06),transparent_60%)]"></div>
+
+  <div class="relative">
+    <div class="inline-flex items-center gap-2 rounded-full border border-edge bg-surface/60 px-3 py-1 text-xs text-muted">
+      <span class="h-2 w-2 rounded-full bg-accent"></span>
+      <span set:html={badge} />
+    </div>
+
+    <h1 class="mt-6 text-4xl font-semibold tracking-tight md:text-6xl">
+      {headline}
+      <span class="text-muted"> {headlineAccent}</span>
+    </h1>
+
+    <p class="mt-4 max-w-2xl text-lg text-muted" set:html={description} />
+
+    <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+      {primaryHref && (
+        <a
+          href={primaryHref}
+          class="inline-flex items-center justify-center rounded-xl bg-action px-5 py-3 text-sm font-medium text-action-text hover:bg-action-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+        >
+          {primaryCta.label}
+        </a>
+      )}
+      {secondaryHref && (
+        <a
+          href={secondaryHref}
+          class="inline-flex items-center justify-center rounded-xl border border-edge-interactive px-5 py-3 text-sm text-body hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+        >
+          {secondaryCta.label}
+        </a>
+      )}
+    </div>
+
+    {previews.length > 0 && (
+      <div class="mt-10 grid gap-4 md:grid-cols-3">
+        {previews.map((p: { label: string; code: string; copyable?: boolean }) => (
+          <div class="min-w-0 rounded-2xl border border-edge bg-surface/60 p-5" data-copy-card>
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-xs text-dim">{p.label}</p>
+              {p.copyable !== false && (
+                <button
+                  type="button"
+                  data-site-theme-copy
+                  data-copy-title={p.label}
+                  aria-label={`Copy ${p.label}`}
+                  class="min-h-6 min-w-6 shrink-0 cursor-pointer rounded-lg border border-edge-interactive px-2.5 py-1 text-xs text-muted transition-colors hover:bg-surface-raised hover:text-heading focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+                >
+                  Copy
+                </button>
+              )}
+            </div>
+            <pre tabindex="0" role="region" aria-label={`${p.label} code`} class="mt-2 overflow-x-auto whitespace-pre rounded-md text-sm text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"><code>{p.code}</code></pre>
+          </div>
+        ))}
+      </div>
+    )}
+  </div>
+</section>

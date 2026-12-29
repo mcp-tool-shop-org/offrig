@@ -6,7 +6,7 @@ export const config: SiteConfig = {
   logoBadge: 'OR',
   brandName: 'offrig',
   repoUrl: 'https://github.com/mcp-tool-shop-org/offrig',
-  footerText: 'MIT Licensed — built by <a href="https://github.com/mcp-tool-shop-org" style="color:var(--color-muted);text-decoration:underline">mcp-tool-shop-org</a>',
+  footerText: 'MIT Licensed — built by <a href="https://github.com/mcp-tool-shop-org" class="inline-flex min-h-6 items-center rounded-sm text-muted underline underline-offset-2 hover:text-heading focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface">mcp-tool-shop-org</a>',
 
   hero: {
     badge: 'Windows · RunPod · MIT',
