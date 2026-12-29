@@ -369,3 +369,168 @@ async fn a_job_id_that_is_really_a_plan_id_is_answered_with_the_plans_job() {
     client.cancel().await.expect("shutdown");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[tokio::test]
+async fn failed_launch_rollback_retries_transient_delete_errors_and_closes_plan() {
+    let delete_calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let dc = Arc::clone(&delete_calls);
+    let (url, hits) = mock(move |route, b, _| match route {
+        "GET /catalog/gpus" => (200, graphql("", true)),
+        "POST /graphql" => (200, graphql(b, true)),
+        "GET /pods" => (200, "[]".into()),
+        "POST /pods" | "GET /pods/p1" => (200, pod_with_machine()),
+        "DELETE /pods/p1" => {
+            let n = dc.fetch_add(1, Ordering::SeqCst);
+            if n < 2 {
+                (500, r#"{"error":"transient failure"}"#.into())
+            } else {
+                (200, pod_with_machine())
+            }
+        }
+        _ => (404, "{}".into()),
+    });
+    let dir = project("fail-rollback-retry");
+    let cmd = tokio::process::Command::new(env!("CARGO_BIN_EXE_offrig-mcp")).configure(|c| {
+        c.arg("--project").arg(&dir);
+        c.env("RUNPOD_API_KEY", "test-key");
+        c.env("OFFRIG_CONFIG_DIR", dir.join("cfg"));
+        c.env("OFFRIG_TEST_HOME", dir.join("home"));
+        c.env("OFFRIG_TEST_RUNPOD_BASE", &url);
+        c.env("OFFRIG_TEST_NO_WATCHDOG", "1");
+        c.env("OFFRIG_TEST_CAPACITY_POLL_MS", "100");
+        c.env("OFFRIG_TEST_POD_READY_MS", "400");
+        c.env("OFFRIG_TEST_DELETE_BACKOFF_MS", "10");
+    });
+    let client: Client =
+        ().serve(TokioChildProcess::new(cmd).expect("spawn"))
+            .await
+            .expect("connect");
+
+    let p = call(
+        &client,
+        "offrig_plan",
+        json!({"profile": "job", "max_hours": 1.0, "no_fallback": true}),
+    )
+    .await;
+    let plan_id = body(&p)["plan_id"].as_i64().expect("plan id");
+    call(&client, "offrig_launch", json!({"plan_id": plan_id})).await;
+
+    let j = until_job_state(&client, plan_id, &["failed"]).await;
+    assert_eq!(
+        count(&hits, "DELETE /pods/p1"),
+        3,
+        "should retry until 3rd attempt succeeds"
+    );
+    assert_eq!(
+        j["plan_state"], "closed",
+        "plan closes once pod is confirmed terminated: {j}"
+    );
+    assert!(
+        j["failure"]["pod_terminated"]
+            .as_str()
+            .is_some_and(|t| t.contains("terminated")),
+        "{j}"
+    );
+    client.cancel().await.expect("shutdown");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn failed_launch_keeps_plan_open_when_delete_fails_so_shutdown_can_retry() {
+    let allow_delete = Arc::new(AtomicBool::new(false));
+    let ad = Arc::clone(&allow_delete);
+    let pod_name = Arc::new(std::sync::Mutex::new(String::from("offrig-x")));
+    let pn_srv = Arc::clone(&pod_name);
+    let (url, hits) = mock(move |route, b, _| match route {
+        "GET /catalog/gpus" => (200, graphql("", true)),
+        "POST /graphql" => (200, graphql(b, true)),
+        "GET /pods" => (200, "[]".into()),
+        "POST /pods" => {
+            let want: Value = serde_json::from_str(b).unwrap_or_default();
+            let name = want["name"].as_str().unwrap_or("offrig-x").to_string();
+            *pn_srv.lock().expect("pod name") = name.clone();
+            (
+                200,
+                format!(
+                    r#"{{"id":"p1","name":"{name}","desiredStatus":"RUNNING","costPerHr":2.09,"machine":{{"gpuTypeId":"{RTX_S}"}}}}"#
+                ),
+            )
+        }
+        "GET /pods/p1" => {
+            let name = pn_srv.lock().expect("pod name").clone();
+            (
+                200,
+                format!(
+                    r#"{{"id":"p1","name":"{name}","desiredStatus":"RUNNING","costPerHr":2.09,"machine":{{"gpuTypeId":"{RTX_S}"}}}}"#
+                ),
+            )
+        }
+        "DELETE /pods/p1" => {
+            if ad.load(Ordering::SeqCst) {
+                (200, pod_with_machine())
+            } else {
+                (500, r#"{"error":"runpod rejected delete"}"#.into())
+            }
+        }
+        _ => (404, "{}".into()),
+    });
+    let dir = project("fail-rollback-keep-open");
+    let cmd = tokio::process::Command::new(env!("CARGO_BIN_EXE_offrig-mcp")).configure(|c| {
+        c.arg("--project").arg(&dir);
+        c.env("RUNPOD_API_KEY", "test-key");
+        c.env("OFFRIG_CONFIG_DIR", dir.join("cfg"));
+        c.env("OFFRIG_TEST_HOME", dir.join("home"));
+        c.env("OFFRIG_TEST_RUNPOD_BASE", &url);
+        c.env("OFFRIG_TEST_NO_WATCHDOG", "1");
+        c.env("OFFRIG_TEST_CAPACITY_POLL_MS", "100");
+        c.env("OFFRIG_TEST_POD_READY_MS", "400");
+        c.env("OFFRIG_TEST_DELETE_BACKOFF_MS", "10");
+    });
+    let client: Client =
+        ().serve(TokioChildProcess::new(cmd).expect("spawn"))
+            .await
+            .expect("connect");
+
+    let p = call(
+        &client,
+        "offrig_plan",
+        json!({"profile": "job", "max_hours": 1.0, "no_fallback": true}),
+    )
+    .await;
+    let plan_id = body(&p)["plan_id"].as_i64().expect("plan id");
+    call(&client, "offrig_launch", json!({"plan_id": plan_id})).await;
+
+    let j = until_job_state(&client, plan_id, &["failed"]).await;
+    assert_eq!(
+        count(&hits, "DELETE /pods/p1"),
+        4,
+        "must exhaust all retry attempts"
+    );
+    assert_eq!(
+        j["plan_state"], "committed",
+        "plan MUST stay committed when pod deletion fails so watchdog/shutdown can retry: {j}"
+    );
+    assert!(
+        j["failure"]["pod_terminated"]
+            .as_str()
+            .is_some_and(|t| t.starts_with("delete_failed:")),
+        "{j}"
+    );
+
+    // Once RunPod accepts deletion, offrig_shutdown can target and terminate the pod.
+    allow_delete.store(true, Ordering::SeqCst);
+    let sd = call(
+        &client,
+        "offrig_shutdown",
+        json!({"plan_id": plan_id, "reason": "retry failed rollback delete"}),
+    )
+    .await;
+    assert_eq!(sd.is_error, Some(false), "{:?}", body(&sd));
+    assert_eq!(count(&hits, "DELETE /pods/p1"), 5);
+    let s = Store::open(&dir.join(".offrig").join("offrig.db")).expect("reopen");
+    assert_eq!(s.plan(plan_id).expect("r").expect("p").state, "closed");
+    drop(s);
+
+    client.cancel().await.expect("shutdown");
+    let _ = std::fs::remove_dir_all(&dir);
+}

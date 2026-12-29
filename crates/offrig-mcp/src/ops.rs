@@ -542,6 +542,28 @@ pub fn check_relaunch_allowed(store: &Store, plan_id: i64, now: i64) -> Result<(
     watchdog::check_relaunch_allowed(store, plan_id, now, None)
 }
 
+fn delete_pod_with_retries(
+    rp: &RunPod,
+    pod_id: &str,
+    attempts: u32,
+    base_backoff: Duration,
+) -> std::result::Result<bool, Error> {
+    let mut last_err: Option<Error> = None;
+    for attempt in 0..attempts {
+        match rp.delete_pod(pod_id) {
+            Ok(()) => return Ok(true),
+            Err(d) if delete_already_gone(&d) => return Ok(false),
+            Err(e) => {
+                last_err = Some(e);
+                if attempt + 1 < attempts && !base_backoff.is_zero() {
+                    std::thread::sleep(base_backoff * (1u32 << attempt));
+                }
+            }
+        }
+    }
+    Err(last_err.unwrap_or_else(|| Error::Refused("unknown delete_pod error".into())))
+}
+
 fn terminate_unclaimed_pod(
     store: &Store,
     rp: &RunPod,
@@ -561,36 +583,30 @@ fn terminate_unclaimed_pod(
             }),
         )
         .ok();
-    let base = duplicate_delete_backoff();
-    let mut last_err: Option<Error> = None;
-    for attempt in 0..DUPLICATE_DELETE_ATTEMPTS {
-        match rp.delete_pod(pod_id) {
-            Ok(()) | Err(Error::Api { status: 404, .. }) => {
-                let outcome = format!("terminated pod {pod_id} ({reason})");
-                if let Some(jid) = j {
-                    let _ = store.journal_outcome(jid, &outcome);
-                }
-                return Ok((true, outcome));
+    match delete_pod_with_retries(
+        rp,
+        pod_id,
+        DUPLICATE_DELETE_ATTEMPTS,
+        duplicate_delete_backoff(),
+    ) {
+        Ok(_) => {
+            let outcome = format!("terminated pod {pod_id} ({reason})");
+            if let Some(jid) = j {
+                let _ = store.journal_outcome(jid, &outcome);
             }
-            Err(e) => {
-                last_err = Some(e);
-                if attempt + 1 < DUPLICATE_DELETE_ATTEMPTS && !base.is_zero() {
-                    std::thread::sleep(base * (1u32 << attempt));
-                }
+            Ok((true, outcome))
+        }
+        Err(last_err) => {
+            let outcome = format!(
+                "delete_failed: could not terminate {pod_id} after {DUPLICATE_DELETE_ATTEMPTS} attempts ({reason}): {}",
+                chain(&last_err)
+            );
+            if let Some(jid) = j {
+                let _ = store.journal_outcome(jid, &outcome);
             }
+            Ok((false, outcome))
         }
     }
-    let err_str = last_err
-        .as_ref()
-        .map(|e| chain(e))
-        .unwrap_or_else(|| "unknown error".into());
-    let outcome = format!(
-        "delete_failed: could not terminate {pod_id} after {DUPLICATE_DELETE_ATTEMPTS} attempts ({reason}): {err_str}"
-    );
-    if let Some(jid) = j {
-        let _ = store.journal_outcome(jid, &outcome);
-    }
-    Ok((false, outcome))
 }
 
 pub(crate) fn claim_or_terminate_with<A>(
@@ -1099,18 +1115,24 @@ fn launch(
                 Some(plan_id),
                 &json!({ "pod": pod.id, "reason": "launch failed" }),
             )?;
-            let outcome = match session.rp.delete_pod(&pod.id) {
-                Ok(()) => {
+            let (pod_deleted, outcome) = match delete_pod_with_retries(
+                &session.rp,
+                &pod.id,
+                DUPLICATE_DELETE_ATTEMPTS,
+                duplicate_delete_backoff(),
+            ) {
+                Ok(_) => {
                     // The lane's ssh block pointed at this pod; it is gone now.
                     let _ = offrig_core::sshconfig::remove_for_pod(&cfg.ssh_alias, &pod.id);
-                    "terminated after a failed launch".to_string()
+                    (true, "terminated after a failed launch".to_string())
                 }
-                // The launch wait already terminated an ERROR or EXITED pod.
-                Err(d) if delete_already_gone(&d) => {
-                    let _ = offrig_core::sshconfig::remove_for_pod(&cfg.ssh_alias, &pod.id);
-                    "terminated after a failed launch".to_string()
-                }
-                Err(d) => format!("terminate failed: {}", chain(&d)),
+                Err(d) => (
+                    false,
+                    format!(
+                        "delete_failed: terminate failed after {DUPLICATE_DELETE_ATTEMPTS} attempts: {}",
+                        chain(&d)
+                    ),
+                ),
             };
             store.journal_outcome(jt, &outcome)?;
             progress.v["pod_terminated"] = json!(outcome);
@@ -1120,7 +1142,9 @@ fn launch(
                 .map_or(0.0, |p| watchdog::spend(p, rate, now_unix()));
             progress.v["spent"] = json!(spent);
             progress.push();
-            if plan.is_some() {
+            // Never close the plan if pod termination failed: keep it committed with
+            // its pod_id attached so the watchdog and offrig_shutdown keep targeting it.
+            if pod_deleted && plan.is_some() {
                 store.close_plan(plan_id, spent)?;
             }
             Err(e)

@@ -60,6 +60,9 @@ jobs:
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
+      - name: Test workspace on Windows
+        run: cargo test --workspace --locked
+
       # Strip build-machine paths from the binaries (dependency panic messages embed the
       # cargo registry path under the runner's home), and link the C runtime statically
       # so the exes run without the Visual C++ redistributable.
@@ -67,6 +70,19 @@ jobs:
         run: |
           export RUSTFLAGS="--remap-path-prefix=${USERPROFILE}=. --remap-path-prefix=${GITHUB_WORKSPACE}=. -C target-feature=+crt-static"
           cargo build --release --locked -p offrig-cli -p offrig-mcp -p offrig-app
+
+      # A switch that can skip the watchdog must never ship. The watchdog is what
+      # stops pod billing when everything else is gone.
+      - name: Release binaries contain no test switches
+        run: |
+          fail=0
+          for bin in offrig.exe offrig-mcp.exe offrig-app.exe; do
+            if grep -a -q 'OFFRIG_TEST_' "target/release/${bin}"; then
+              echo "::error::${bin} contains OFFRIG_TEST_"
+              fail=1
+            fi
+          done
+          test "$fail" -eq 0
 
       - name: No build-machine paths in the binaries
         run: |

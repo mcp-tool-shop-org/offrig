@@ -51,6 +51,9 @@ jobs:
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
+      - name: Check fuzz crate compiles
+        run: cargo check --manifest-path fuzz/Cargo.toml --all-targets
+
       - name: Coverage component
         run: rustup component add llvm-tools
 
@@ -106,6 +109,23 @@ jobs:
             fi
           done
           test "$fail" -eq 0
+
+  # Windows x64 is the shipped platform; compile and run the suite on Windows PRs too.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Toolchain (pinned in rust-toolchain.toml)
+        run: rustup toolchain install --no-self-update
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Test workspace on Windows
+        run: cargo test --workspace --locked
 
   # The embed server (tools/embed-serve). Its tests use a stub encoder and a fake torch,
   # so this job installs no model and no torch: only coverage, pinned.
