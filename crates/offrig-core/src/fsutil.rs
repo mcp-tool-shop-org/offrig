@@ -155,6 +155,7 @@ pub fn home_ssh_dir() -> Result<PathBuf> {
 
 /// Remove a Windows verbatim path prefix (`\\?\` or `\\?\UNC\`) so paths stay
 /// compatible with child processes such as `scp` and display cleanly.
+#[cfg(any(windows, test))]
 fn strip_verbatim_prefix_str(s: &str) -> String {
     if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
         format!(r"\\{rest}")
