@@ -12,7 +12,7 @@ export default defineConfig({
       title: 'offrig',
       logo: {
         src: './src/assets/logo.png',
-        alt: 'offrig',
+        alt: '',
         href: '/offrig/',
         replacesTitle: false,
       },

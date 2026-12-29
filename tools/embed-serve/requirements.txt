@@ -2,7 +2,7 @@
 # torch is the CPU build from the PyTorch CPU index; the +cpu pin refuses any CUDA build.
 # pillow and torchvision are needed although only text is embedded: the model's processor imports both on load.
 #   python -m venv .venv && .venv/Scripts/python -m pip install -r requirements.txt   (Linux: .venv/bin/python)
-# Locked from a fresh environment on 2026-10-15; security-bumped certifi, filelock, pillow, setuptools on 2026-12-07.
+# Locked from a fresh environment on 2026-10-15; security-bumped certifi, filelock, pillow, setuptools on 2026-12-07; security-bumped transformers/sentence-transformers/huggingface-hub on 2026-12-29.
 --extra-index-url https://download.pytorch.org/whl/cpu
 annotated-doc==0.0.5
 anyio==4.15.1
@@ -16,10 +16,11 @@ h11==0.16.0
 hf-xet==1.7.0
 httpcore==1.0.9
 httpx==0.28.1
-huggingface-hub==1.33.0
+huggingface-hub==2.8.0
 idna==3.20
 jinja2==3.1.6
 joblib==1.6.0
+kernels==0.19.3
 markdown-it-py==4.2.0
 markupsafe==3.0.4
 mdurl==0.1.2
@@ -36,7 +37,7 @@ rich==15.0.0
 safetensors==0.8.0
 scikit-learn==1.9.1
 scipy==1.18.1
-sentence-transformers==6.1.0
+sentence-transformers==6.3.0
 setuptools==84.2.1
 shellingham==1.5.4
 sympy==1.14.0
@@ -45,6 +46,6 @@ tokenizers==0.23.3
 torch==2.14.1+cpu
 torchvision==0.29.1+cpu
 tqdm==4.70.1
-transformers==5.19.0
+transformers==5.25.0
 typer==0.27.3
 typing-extensions==4.16.0
