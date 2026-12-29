@@ -116,12 +116,32 @@ impl Record {
     }
 }
 
+fn canonicalize_deepest(path: &Path) -> PathBuf {
+    if let Ok(c) = std::fs::canonicalize(path) {
+        return c;
+    }
+    let abs = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+    let mut tail = Vec::new();
+    let mut cur = abs.as_path();
+    while let Some(parent) = cur.parent() {
+        if let Some(name) = cur.file_name() {
+            tail.push(name.to_os_string());
+        }
+        if let Ok(mut base) = std::fs::canonicalize(parent) {
+            for seg in tail.into_iter().rev() {
+                base.push(seg);
+            }
+            return base;
+        }
+        cur = parent;
+    }
+    abs
+}
+
 /// A canonical, comparable form of a project path: absolute, symlinks resolved, `/`
 /// separators, no trailing slash, lower case on Windows.
 pub fn project_key(project: &Path) -> String {
-    let p = std::fs::canonicalize(project)
-        .or_else(|_| std::path::absolute(project))
-        .unwrap_or_else(|_| project.to_path_buf());
+    let p = canonicalize_deepest(project);
     let mut s = p.to_string_lossy().replace('\\', "/");
     if let Some(rest) = s.strip_prefix("//?/") {
         s = rest.to_string();
