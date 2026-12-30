@@ -6,6 +6,11 @@ All notable changes to offrig are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.4.6] - 2026-12-29
+
+### Fixed
+- **Launch rollback retries, Windows CI & release test-env guards (`#96`):** Retried pod teardown on launch failure and kept plans open if pod deletion fails, added Windows CI job + fuzz crate checks + `OFFRIG_TEST_` release guard, upgraded `zbus 5.19.2`/`zvariant 5.15.2`, canonicalized deepest existing ancestors for Windows 8.3 short paths, and hardened MCP concurrency tests with deterministic in-flight overlap checks.
+
 ## [1.4.5] - 2026-12-29
 
 ### Security & Hardening
