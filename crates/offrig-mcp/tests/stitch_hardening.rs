@@ -453,9 +453,7 @@ async fn offrig_status_and_offrig_plan_run_independent_http_calls_concurrently()
         pb["runpod_runway_hours_with_pod"].is_number(),
         "account balance must be fetched concurrently: {pb}"
     );
-    eprintln!(
-        "latency_benchmark: offrig_plan_2x200ms={plan_elapsed:?} peak_in_flight={plan_peak}"
-    );
+    eprintln!("latency_benchmark: offrig_plan_2x200ms={plan_elapsed:?} peak_in_flight={plan_peak}");
     assert!(
         plan_peak >= 2,
         "offrig_plan did not overlap independent HTTP requests (peak_in_flight={plan_peak})"
