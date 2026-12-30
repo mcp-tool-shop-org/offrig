@@ -8,6 +8,7 @@ mod common;
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -354,14 +355,24 @@ async fn offrig_status_and_offrig_plan_run_independent_http_calls_concurrently()
         .set_budget_cap(100.0)
         .expect("cap");
 
-    // Each mock endpoint sleeps 80ms:
+    // Each mock endpoint sleeps 200ms and tracks peak simultaneous in-flight HTTP calls:
     // - offrig_status makes 3 independent HTTP calls (GET /pods, POST /graphql, GET /credits)
-    //   -> serial >= 240ms, concurrent < 140ms.
+    //   -> serial >= 600ms; concurrent overlaps (>= 2 in flight) and finishes < 500ms even on slow CI.
     // - offrig_plan makes 2 independent HTTP calls (GET /catalog/gpus, POST /graphql)
-    //   -> serial >= 160ms, concurrent < 140ms.
-    let delay = Duration::from_millis(80);
-    let (rp_url, _rp_hits) = mock_concurrent(move |route, req_body| {
+    //   -> serial >= 400ms; concurrent overlaps (>= 2 in flight) and finishes < 360ms even on slow CI.
+    let delay = Duration::from_millis(200);
+    let in_flight = Arc::new(AtomicUsize::new(0));
+    let max_in_flight = Arc::new(AtomicUsize::new(0));
+    fn record_overlap(cur_ctr: &AtomicUsize, max_ctr: &AtomicUsize, delay: Duration) {
+        let now = cur_ctr.fetch_add(1, Ordering::SeqCst) + 1;
+        max_ctr.fetch_max(now, Ordering::SeqCst);
         std::thread::sleep(delay);
+        cur_ctr.fetch_sub(1, Ordering::SeqCst);
+    }
+    let rp_in_flight = Arc::clone(&in_flight);
+    let rp_max = Arc::clone(&max_in_flight);
+    let (rp_url, _rp_hits) = mock_concurrent(move |route, req_body| {
+        record_overlap(&rp_in_flight, &rp_max, delay);
         match route {
             "GET /pods" => (200, "[]".into()),
             "POST /graphql" if req_body.contains("myself") => (
@@ -378,8 +389,10 @@ async fn offrig_status_and_offrig_plan_run_independent_http_calls_concurrently()
             _ => (404, "{}".into()),
         }
     });
+    let or_in_flight = Arc::clone(&in_flight);
+    let or_max = Arc::clone(&max_in_flight);
     let (or_url, _or_hits) = mock_concurrent(move |route, _| {
-        std::thread::sleep(delay);
+        record_overlap(&or_in_flight, &or_max, delay);
         match route {
             "GET /credits" => (
                 200,
@@ -403,19 +416,28 @@ async fn offrig_status_and_offrig_plan_run_independent_http_calls_concurrently()
     // Warm up the server and open its store before timing.
     let _ = call(&client, "offrig_handoffs", json!({"action": "list"})).await;
 
+    max_in_flight.store(0, Ordering::SeqCst);
     let t0 = Instant::now();
     let st = call(&client, "offrig_status", json!({})).await;
     let status_elapsed = t0.elapsed();
+    let status_peak = max_in_flight.load(Ordering::SeqCst);
     assert_eq!(st.is_error, Some(false), "{}", body(&st));
     let sb = body(&st);
     assert_eq!(sb["runpod"]["balance"], 50.0, "{sb}");
     assert_eq!(sb["budgets"]["openrouter"]["balance"], 12.5, "{sb}");
-    eprintln!("latency_benchmark: offrig_status_3x80ms={status_elapsed:?}");
+    eprintln!(
+        "latency_benchmark: offrig_status_3x200ms={status_elapsed:?} peak_in_flight={status_peak}"
+    );
     assert!(
-        status_elapsed < Duration::from_millis(140),
-        "offrig_status took {status_elapsed:?} (expected < 140ms vs >= 240ms serial)"
+        status_peak >= 2,
+        "offrig_status did not overlap independent HTTP requests (peak_in_flight={status_peak})"
+    );
+    assert!(
+        status_elapsed < Duration::from_millis(500),
+        "offrig_status took {status_elapsed:?} (expected < 500ms vs >= 600ms serial)"
     );
 
+    max_in_flight.store(0, Ordering::SeqCst);
     let t1 = Instant::now();
     let pl = call(
         &client,
@@ -424,16 +446,21 @@ async fn offrig_status_and_offrig_plan_run_independent_http_calls_concurrently()
     )
     .await;
     let plan_elapsed = t1.elapsed();
+    let plan_peak = max_in_flight.load(Ordering::SeqCst);
     assert_eq!(pl.is_error, Some(false), "{}", body(&pl));
     let pb = body(&pl);
     assert!(
         pb["runpod_runway_hours_with_pod"].is_number(),
         "account balance must be fetched concurrently: {pb}"
     );
-    eprintln!("latency_benchmark: offrig_plan_2x80ms={plan_elapsed:?}");
+    eprintln!("latency_benchmark: offrig_plan_2x200ms={plan_elapsed:?} peak_in_flight={plan_peak}");
     assert!(
-        plan_elapsed < Duration::from_millis(140),
-        "offrig_plan took {plan_elapsed:?} (expected < 140ms vs >= 160ms serial)"
+        plan_peak >= 2,
+        "offrig_plan did not overlap independent HTTP requests (peak_in_flight={plan_peak})"
+    );
+    assert!(
+        plan_elapsed < Duration::from_millis(360),
+        "offrig_plan took {plan_elapsed:?} (expected < 360ms vs >= 400ms serial)"
     );
 
     client.cancel().await.expect("shutdown");
