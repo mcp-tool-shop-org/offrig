@@ -927,7 +927,11 @@ pub fn step_with_config(
                     )?;
                     store.attach_pod(plan_id, &found.id)?;
                     if found.desired_status.eq_ignore_ascii_case("RUNNING") {
-                        store.set_plan_cost_per_hr(plan_id, found.cost_per_hr)?;
+                        if let Err(e) = store.set_plan_cost_per_hr(plan_id, found.cost_per_hr) {
+                            eprintln!(
+                                "offrig watchdog: failed to record orphan cost_per_hr for plan {plan_id}: {e}"
+                            );
+                        }
                     }
                     store.journal_outcome(
                         ja,
@@ -944,14 +948,20 @@ pub fn step_with_config(
         }
     };
     if let PodSeen::Present(p) = &seen {
-        store.set_plan_last_seen(plan_id, now)?;
+        if let Err(e) = store.set_plan_last_seen(plan_id, now) {
+            eprintln!("offrig watchdog: failed to record last_seen for plan {plan_id}: {e}");
+        }
         if p.desired_status.eq_ignore_ascii_case("RUNNING") {
-            store.set_plan_cost_per_hr(plan_id, p.cost_per_hr)?;
+            if let Err(e) = store.set_plan_cost_per_hr(plan_id, p.cost_per_hr) {
+                eprintln!("offrig watchdog: failed to record cost_per_hr for plan {plan_id}: {e}");
+            }
         }
         if plan.deadline().is_some_and(|d| now >= d)
             && crate::spec::pod_is_stopped(&p.desired_status)
         {
-            store.set_plan_self_stop(plan_id, crate::spec::SELF_STOP_STOPPED_LINE)?;
+            if let Err(e) = store.set_plan_self_stop(plan_id, crate::spec::SELF_STOP_STOPPED_LINE) {
+                eprintln!("offrig watchdog: failed to record self_stop for plan {plan_id}: {e}");
+            }
         }
     }
     let verdict = decide(&plan, &seen, now);
