@@ -89,7 +89,7 @@
       "confidence": "full",
       "highWater": null,
       "name": "offrig-core",
-      "qualifyingSourceCommits": 70,
+      "qualifyingSourceCommits": 69,
       "rebaseline": null
     },
     {
@@ -105,7 +105,7 @@
       "confidence": "full",
       "highWater": null,
       "name": "offrig-mcp",
-      "qualifyingSourceCommits": 45,
+      "qualifyingSourceCommits": 46,
       "rebaseline": null
     },
     {
@@ -144,8 +144,8 @@
         "path": ".github/dependabot.yml"
       },
       {
-        "commits": 9,
-        "lines": 195,
+        "commits": 10,
+        "lines": 224,
         "path": ".github/workflows/ci.yml"
       },
       {
@@ -179,8 +179,8 @@
         "path": "CHANGELOG.md"
       },
       {
-        "commits": 31,
-        "lines": 5696,
+        "commits": 32,
+        "lines": 5714,
         "path": "Cargo.lock"
       },
       {
@@ -249,8 +249,8 @@
         "path": "SHIP_GATE.md"
       },
       {
-        "commits": 40,
-        "lines": 1087,
+        "commits": 41,
+        "lines": 1121,
         "path": "atlas/README.md"
       },
       {
@@ -259,18 +259,18 @@
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 40,
-        "lines": 4727,
+        "commits": 41,
+        "lines": 4992,
         "path": "atlas/page.json"
       },
       {
-        "commits": 40,
-        "lines": 7232,
+        "commits": 41,
+        "lines": 7418,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 40,
-        "lines": 25774,
+        "commits": 41,
+        "lines": 32913,
         "path": "atlas/structure.json"
       },
       {
@@ -719,14 +719,24 @@
         "path": "crates/offrig-mcp/src/complete.rs"
       },
       {
-        "commits": 40,
-        "lines": 5709,
+        "commits": 41,
+        "lines": 8578,
         "path": "crates/offrig-mcp/src/main.rs"
       },
       {
-        "commits": 26,
-        "lines": 4034,
+        "commits": 27,
+        "lines": 4555,
         "path": "crates/offrig-mcp/src/ops.rs"
+      },
+      {
+        "commits": 1,
+        "lines": 143,
+        "path": "crates/offrig-mcp/src/persist.rs"
+      },
+      {
+        "commits": 1,
+        "lines": 203,
+        "path": "crates/offrig-mcp/src/process.rs"
       },
       {
         "commits": 6,
@@ -742,6 +752,41 @@
         "commits": 1,
         "lines": 614,
         "path": "crates/offrig-mcp/src/tasks.rs"
+      },
+      {
+        "commits": 1,
+        "lines": 267,
+        "path": "crates/offrig-mcp/src/tools/args.rs"
+      },
+      {
+        "commits": 1,
+        "lines": 1467,
+        "path": "crates/offrig-mcp/src/tools/launch.rs"
+      },
+      {
+        "commits": 1,
+        "lines": 712,
+        "path": "crates/offrig-mcp/src/tools/memory.rs"
+      },
+      {
+        "commits": 1,
+        "lines": 218,
+        "path": "crates/offrig-mcp/src/tools/mod.rs"
+      },
+      {
+        "commits": 1,
+        "lines": 440,
+        "path": "crates/offrig-mcp/src/tools/planning.rs"
+      },
+      {
+        "commits": 1,
+        "lines": 739,
+        "path": "crates/offrig-mcp/src/tools/status.rs"
+      },
+      {
+        "commits": 1,
+        "lines": 125,
+        "path": "crates/offrig-mcp/src/tools/work.rs"
       },
       {
         "commits": 2,
@@ -1179,8 +1224,8 @@
         "path": "site/astro.config.mjs"
       },
       {
-        "commits": 3,
-        "lines": 7787,
+        "commits": 4,
+        "lines": 7793,
         "path": "site/package-lock.json"
       },
       {
@@ -1309,9 +1354,9 @@
     "level": "low",
     "reason": "fewer than 25 source files reach 10 revisions in the window"
   },
-  "generatedAt": "2027-01-02T01:17:56.932Z",
+  "generatedAt": "2027-01-02T02:24:37.212Z",
   "generatedFrom": {
-    "commit": "bafc5ccc712ccf3f32c2d1a54af7a8eae7f898aa"
+    "commit": "a3f6cc98d2ae2e6e6dd13d0d4c90db39c3dc923b"
   },
   "packageImports": {
     "filesWithLeftOutImports": 0,
@@ -1325,9 +1370,9 @@
     {
       "a": "Cargo.lock",
       "b": "Cargo.toml",
-      "either": 32,
+      "either": 33,
       "shared": 17,
-      "strength": 0.53125
+      "strength": 0.515152
     },
     {
       "a": "README.es.md",
@@ -1479,43 +1524,43 @@
     {
       "a": "atlas/README.md",
       "b": "atlas/page.json",
-      "either": 38,
-      "shared": 38,
+      "either": 39,
+      "shared": 39,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/statistics.json",
-      "either": 38,
-      "shared": 38,
+      "either": 39,
+      "shared": 39,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/structure.json",
-      "either": 38,
-      "shared": 38,
+      "either": 39,
+      "shared": 39,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/statistics.json",
-      "either": 38,
-      "shared": 38,
+      "either": 39,
+      "shared": 39,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/structure.json",
-      "either": 38,
-      "shared": 38,
+      "either": 39,
+      "shared": 39,
       "strength": 1
     },
     {
       "a": "atlas/statistics.json",
       "b": "atlas/structure.json",
-      "either": 38,
-      "shared": 38,
+      "either": 39,
+      "shared": 39,
       "strength": 1
     },
     {
@@ -1555,7 +1600,7 @@
     }
   ],
   "parameters": {
-    "appliedChangesetLimit": 49,
+    "appliedChangesetLimit": 50,
     "changeset": 50,
     "changesetFraction": 0.25,
     "cohesionDrop": 0.2,
@@ -1564,16 +1609,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "revision-depth",
-    "headDate": "2026-12-29T21:25:57-05:00",
-    "inScopeFiles": 196,
+    "headDate": "2027-01-01T20:49:47-05:00",
+    "inScopeFiles": 208,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 108,
+    "qualifyingCommits": 109,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-07-03T02:25:57.000Z",
+    "since": "2026-07-06T01:49:47.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",
