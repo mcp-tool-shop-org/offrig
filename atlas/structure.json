@@ -919,7 +919,7 @@
             "crates/offrig-core/src/account.rs",
             "crates/offrig-core/src/balances.rs",
             "crates/offrig-core/src/lanes.rs",
-            "crates/offrig-core/src/store.rs"
+            "crates/offrig-core/src/store/mod.rs"
           ],
           "path": "crates/offrig-cli/src/budget_menu.rs",
           "sequences": [
@@ -1085,7 +1085,7 @@
             "crates/offrig-core/src/siblings.rs",
             "crates/offrig-core/src/spec.rs",
             "crates/offrig-core/src/stage.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/trace.rs",
             "crates/offrig-core/src/tunnel.rs",
             "crates/offrig-core/src/zed.rs"
@@ -1141,7 +1141,7 @@
                   "line": 455,
                   "name": "open",
                   "target": {
-                    "file": "crates/offrig-core/src/store.rs"
+                    "file": "crates/offrig-core/src/store/mod.rs"
                   },
                   "via": "run"
                 },
@@ -1150,7 +1150,7 @@
                   "name": "parse",
                   "receiver": "Provider",
                   "target": {
-                    "file": "crates/offrig-core/src/store.rs"
+                    "file": "crates/offrig-core/src/store/mod.rs"
                   },
                   "via": "budget_target"
                 },
@@ -1245,7 +1245,7 @@
                   "line": 541,
                   "name": "open",
                   "target": {
-                    "file": "crates/offrig-core/src/store.rs"
+                    "file": "crates/offrig-core/src/store/mod.rs"
                   },
                   "via": "run"
                 },
@@ -1436,7 +1436,7 @@
                       "name": "open_read_only_classified",
                       "receiver": "Store",
                       "target": {
-                        "file": "crates/offrig-core/src/store.rs"
+                        "file": "crates/offrig-core/src/store/mod.rs"
                       }
                     },
                     {
@@ -1547,7 +1547,7 @@
                   "name": "parse",
                   "receiver": "Provider",
                   "target": {
-                    "file": "crates/offrig-core/src/store.rs"
+                    "file": "crates/offrig-core/src/store/mod.rs"
                   }
                 }
               ],
@@ -1562,7 +1562,7 @@
                   "line": 455,
                   "name": "open",
                   "target": {
-                    "file": "crates/offrig-core/src/store.rs"
+                    "file": "crates/offrig-core/src/store/mod.rs"
                   }
                 },
                 {
@@ -1570,7 +1570,7 @@
                   "name": "parse",
                   "receiver": "Provider",
                   "target": {
-                    "file": "crates/offrig-core/src/store.rs"
+                    "file": "crates/offrig-core/src/store/mod.rs"
                   },
                   "via": "budget_target"
                 },
@@ -1608,7 +1608,7 @@
                   "line": 541,
                   "name": "open",
                   "target": {
-                    "file": "crates/offrig-core/src/store.rs"
+                    "file": "crates/offrig-core/src/store/mod.rs"
                   }
                 },
                 {
@@ -1887,7 +1887,7 @@
             "crates/offrig-core/src/calibrate_run.rs",
             "crates/offrig-core/src/cost.rs",
             "crates/offrig-core/src/ollama.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/trace.rs",
             "crates/offrig-core/src/verify.rs",
             "crates/offrig-core/src/lib.rs"
@@ -1897,7 +1897,7 @@
             "crates/offrig-core/src/cost.rs",
             "crates/offrig-core/src/lib.rs",
             "crates/offrig-core/src/ollama.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/trace.rs",
             "crates/offrig-core/src/verify.rs"
           ],
@@ -1910,13 +1910,13 @@
             "crates/offrig-core/src/config.rs",
             "crates/offrig-cli/tests/common/mod.rs",
             "crates/offrig-core/src/lanes.rs",
-            "crates/offrig-core/src/store.rs"
+            "crates/offrig-core/src/store/mod.rs"
           ],
           "importsFiles": [
             "crates/offrig-cli/tests/common/mod.rs",
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/lanes.rs",
-            "crates/offrig-core/src/store.rs"
+            "crates/offrig-core/src/store/mod.rs"
           ],
           "path": "crates/offrig-cli/tests/commands.rs",
           "testsInside": true
@@ -1996,7 +1996,7 @@
       "unresolvedSites": 0
     },
     {
-      "dynamicReads": 4,
+      "dynamicReads": 5,
       "dynamicSpawns": 0,
       "dynamicSpawnsInTests": 0,
       "dynamicWrites": 11,
@@ -2144,7 +2144,7 @@
             "crates/offrig-core/src/error.rs",
             "crates/offrig-core/src/fsutil.rs",
             "crates/offrig-core/src/lanes.rs",
-            "crates/offrig-core/src/store.rs"
+            "crates/offrig-core/src/store/mod.rs"
           ],
           "path": "crates/offrig-core/src/account.rs",
           "sequences": [
@@ -2155,7 +2155,7 @@
                   "name": "of_error",
                   "receiver": "ReadSkip",
                   "target": {
-                    "file": "crates/offrig-core/src/store.rs"
+                    "file": "crates/offrig-core/src/store/mod.rs"
                   }
                 }
               ],
@@ -2171,7 +2171,7 @@
                   "name": "probe_read_only",
                   "receiver": "Store",
                   "target": {
-                    "file": "crates/offrig-core/src/store.rs"
+                    "file": "crates/offrig-core/src/store/mod.rs"
                   }
                 },
                 {
@@ -2179,7 +2179,7 @@
                   "name": "of_error",
                   "receiver": "ReadSkip",
                   "target": {
-                    "file": "crates/offrig-core/src/store.rs"
+                    "file": "crates/offrig-core/src/store/mod.rs"
                   },
                   "via": "budget_for_retry"
                 }
@@ -2196,7 +2196,7 @@
                   "name": "of_error",
                   "receiver": "ReadSkip",
                   "target": {
-                    "file": "crates/offrig-core/src/store.rs"
+                    "file": "crates/offrig-core/src/store/mod.rs"
                   },
                   "via": "budget_for_retry"
                 }
@@ -2213,7 +2213,7 @@
                   "name": "of_error",
                   "receiver": "ReadSkip",
                   "target": {
-                    "file": "crates/offrig-core/src/store.rs"
+                    "file": "crates/offrig-core/src/store/mod.rs"
                   },
                   "via": "budget_for_retry"
                 }
@@ -2230,7 +2230,7 @@
                   "name": "of_error",
                   "receiver": "ReadSkip",
                   "target": {
-                    "file": "crates/offrig-core/src/store.rs"
+                    "file": "crates/offrig-core/src/store/mod.rs"
                   }
                 },
                 {
@@ -2238,7 +2238,7 @@
                   "name": "probe_read_only",
                   "receiver": "Store",
                   "target": {
-                    "file": "crates/offrig-core/src/store.rs"
+                    "file": "crates/offrig-core/src/store/mod.rs"
                   },
                   "via": "read_project"
                 },
@@ -2247,7 +2247,7 @@
                   "name": "of_error",
                   "receiver": "ReadSkip",
                   "target": {
-                    "file": "crates/offrig-core/src/store.rs"
+                    "file": "crates/offrig-core/src/store/mod.rs"
                   },
                   "via": "budget_for_retry"
                 }
@@ -2275,7 +2275,7 @@
           ],
           "hash": "49aafc946899e8ca28fb976f27bb762cc91b4b93812146ebd8c32ea38a1e3769",
           "importOrder": [
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/lib.rs",
             "crates/offrig-core/src/runpod.rs",
             "crates/offrig-core/src/openrouter.rs",
@@ -2286,7 +2286,7 @@
             "crates/offrig-core/src/lib.rs",
             "crates/offrig-core/src/openrouter.rs",
             "crates/offrig-core/src/runpod.rs",
-            "crates/offrig-core/src/store.rs"
+            "crates/offrig-core/src/store/mod.rs"
           ],
           "path": "crates/offrig-core/src/balances.rs",
           "testsInside": true
@@ -2516,7 +2516,7 @@
             "crates/offrig-core/src/error.rs",
             "crates/offrig-core/src/index.rs",
             "crates/offrig-core/src/ollama.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/verify.rs",
             "crates/offrig-core/src/fsutil.rs"
           ],
@@ -2527,7 +2527,7 @@
             "crates/offrig-core/src/fsutil.rs",
             "crates/offrig-core/src/index.rs",
             "crates/offrig-core/src/ollama.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/verify.rs"
           ],
           "path": "crates/offrig-core/src/calibrate_run.rs",
@@ -2726,12 +2726,12 @@
           ],
           "hash": "21ce48939c0d0c18710a692d9e0392f12e057f6537f7b386ffe4c732c6ef8711",
           "importOrder": [
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/cost.rs"
           ],
           "importsFiles": [
             "crates/offrig-core/src/cost.rs",
-            "crates/offrig-core/src/store.rs"
+            "crates/offrig-core/src/store/mod.rs"
           ],
           "path": "crates/offrig-core/src/context.rs",
           "testsInside": true
@@ -2990,7 +2990,7 @@
             "crates/offrig-core/src/error.rs",
             "crates/offrig-core/src/lanes.rs",
             "crates/offrig-core/src/ollama.rs",
-            "crates/offrig-core/src/store.rs"
+            "crates/offrig-core/src/store/mod.rs"
           ],
           "path": "crates/offrig-core/src/index.rs",
           "sequences": [
@@ -3619,7 +3619,7 @@
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/error.rs",
             "crates/offrig-core/src/fsutil.rs",
-            "crates/offrig-core/src/store.rs"
+            "crates/offrig-core/src/store/mod.rs"
           ],
           "path": "crates/offrig-core/src/lanes.rs",
           "sequences": [
@@ -3673,7 +3673,7 @@
             "crates/offrig-core/src/spec.rs",
             "crates/offrig-core/src/sshconfig.rs",
             "crates/offrig-core/src/stage.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/trace.rs",
             "crates/offrig-core/src/tunnel.rs",
             "crates/offrig-core/src/verify.rs",
@@ -3916,7 +3916,7 @@
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/error.rs",
             "crates/offrig-core/src/runpod.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/remote.rs"
           ],
           "importsFiles": [
@@ -3924,7 +3924,7 @@
             "crates/offrig-core/src/error.rs",
             "crates/offrig-core/src/remote.rs",
             "crates/offrig-core/src/runpod.rs",
-            "crates/offrig-core/src/store.rs"
+            "crates/offrig-core/src/store/mod.rs"
           ],
           "path": "crates/offrig-core/src/planning.rs",
           "testsInside": true
@@ -3993,7 +3993,7 @@
           "hash": "4128167e7824e9dc6875d39cb5953c132976ad33190c7bb774cc207bba73993b",
           "importsFiles": [
             "crates/offrig-core/src/error.rs",
-            "crates/offrig-core/src/store.rs"
+            "crates/offrig-core/src/store/mod.rs"
           ],
           "path": "crates/offrig-core/src/proc.rs",
           "testsInside": true
@@ -4486,7 +4486,7 @@
             "crates/offrig-core/src/error.rs",
             "crates/offrig-core/src/index.rs",
             "crates/offrig-core/src/roles.rs",
-            "crates/offrig-core/src/store.rs"
+            "crates/offrig-core/src/store/mod.rs"
           ],
           "path": "crates/offrig-core/src/runner.rs",
           "testsInside": true
@@ -5047,7 +5047,7 @@
             "crates/offrig-core/src/lanes.rs",
             "crates/offrig-core/src/planning.rs",
             "crates/offrig-core/src/runpod.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/watchdog.rs"
           ],
           "path": "crates/offrig-core/src/siblings.rs",
@@ -5081,7 +5081,7 @@
                   "name": "open_read_only_classified",
                   "receiver": "Store",
                   "target": {
-                    "file": "crates/offrig-core/src/store.rs"
+                    "file": "crates/offrig-core/src/store/mod.rs"
                   }
                 },
                 {
@@ -5218,7 +5218,7 @@
                   "name": "open_read_only_classified",
                   "receiver": "Store",
                   "target": {
-                    "file": "crates/offrig-core/src/store.rs"
+                    "file": "crates/offrig-core/src/store/mod.rs"
                   },
                   "via": "read_plan"
                 },
@@ -5296,7 +5296,7 @@
             "crates/offrig-core/src/remote.rs",
             "crates/offrig-core/src/runpod.rs",
             "crates/offrig-core/src/stage.rs",
-            "crates/offrig-core/src/store.rs"
+            "crates/offrig-core/src/store/mod.rs"
           ],
           "path": "crates/offrig-core/src/spec.rs",
           "sequences": [
@@ -5592,276 +5592,469 @@
         },
         {
           "exports": [
-            "fits",
-            "fts_query",
-            "is_stale",
-            "plan_worst_case"
+            "fits"
+          ],
+          "hash": "8ade82da64ddf6b763c2edbfc00c7f8509af4459efeb12ea2b72eb324356048a",
+          "importsFiles": [
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/store/mod.rs"
+          ],
+          "path": "crates/offrig-core/src/store/budget.rs"
+        },
+        {
+          "failurePaths": [
+            {
+              "in": "commit_completion_checked",
+              "kind": "err",
+              "line": 121
+            },
+            {
+              "in": "commit_completion_locked",
+              "kind": "err",
+              "line": 143
+            }
+          ],
+          "hash": "472a3b0ce62d64be51ba1d9c7c27bf4b49592534ed4b8348ec1d87a34f24f0ce",
+          "importsFiles": [
+            "crates/offrig-core/src/account.rs",
+            "crates/offrig-core/src/cost.rs",
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/store/budget.rs",
+            "crates/offrig-core/src/store/mod.rs"
+          ],
+          "path": "crates/offrig-core/src/store/completions.rs"
+        },
+        {
+          "exports": [
+            "is_stale"
           ],
           "failurePaths": [
             {
               "in": "parse",
               "kind": "err",
-              "line": 296
+              "line": 51
             },
             {
-              "in": "parse",
+              "in": "add_handoff",
               "kind": "err",
-              "line": 755
+              "line": 194
             },
+            {
+              "in": "add_handoff",
+              "kind": "err",
+              "line": 199
+            },
+            {
+              "in": "add_handoff",
+              "kind": "err",
+              "line": 206
+            },
+            {
+              "in": "add_handoff",
+              "kind": "err",
+              "line": 213
+            },
+            {
+              "in": "transition",
+              "kind": "err",
+              "line": 304
+            },
+            {
+              "in": "transition",
+              "kind": "err",
+              "line": 317
+            }
+          ],
+          "hash": "41fbef65c9fccf95fbb85afac834e67ae643591cda8845698773030f3f98e0b3",
+          "importsFiles": [
+            "crates/offrig-core/src/checks.rs",
+            "crates/offrig-core/src/cost.rs",
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/store/mod.rs"
+          ],
+          "path": "crates/offrig-core/src/store/handoffs.rs"
+        },
+        {
+          "hash": "14ee7e303594dcc1f11277ea7c80e5890ba23b99ceb731e3c80e4d78f114c50a",
+          "importOrder": [
+            "crates/offrig-core/src/cost.rs",
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/store/records.rs",
+            "crates/offrig-core/src/store/mod.rs"
+          ],
+          "importsFiles": [
+            "crates/offrig-core/src/cost.rs",
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/store/mod.rs",
+            "crates/offrig-core/src/store/records.rs"
+          ],
+          "path": "crates/offrig-core/src/store/index.rs"
+        },
+        {
+          "hash": "8841fc002820f0bb9ea72f0039daaeb68064c9fa087bb8ac51ec94b97752f890",
+          "importsFiles": [
+            "crates/offrig-core/src/cost.rs",
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/store/mod.rs"
+          ],
+          "path": "crates/offrig-core/src/store/jobs.rs"
+        },
+        {
+          "hash": "ae87b4797c7eb8d310531bce1b5e7ee7e54cf4e4f706d97f5b10923def9278bf",
+          "importOrder": [
+            "crates/offrig-core/src/cost.rs",
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/store/plans.rs",
+            "crates/offrig-core/src/store/mod.rs"
+          ],
+          "importsFiles": [
+            "crates/offrig-core/src/cost.rs",
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/store/mod.rs",
+            "crates/offrig-core/src/store/plans.rs"
+          ],
+          "path": "crates/offrig-core/src/store/journal.rs"
+        },
+        {
+          "exports": [
+            "db",
+            "plain_uri"
+          ],
+          "failurePaths": [
             {
               "in": "open_read_only_classified",
               "kind": "err",
-              "line": 935
+              "line": 162
             },
             {
               "in": "open_ro_retry",
               "kind": "match-err",
-              "line": 951
+              "line": 178
             },
             {
               "in": "open_ro_once",
               "kind": "err",
-              "line": 988
+              "line": 215
             },
             {
               "in": "open_ro_once",
               "kind": "err",
-              "line": 996
+              "line": 223
             },
             {
-              "in": "init",
-              "kind": "err",
-              "line": 1021
-            },
-            {
-              "in": "set_budget_cap",
-              "kind": "err",
-              "line": 1149
-            },
-            {
-              "in": "set_budget_cap",
-              "kind": "err",
-              "line": 1156
-            },
-            {
-              "in": "set_provider_cap",
-              "kind": "err",
-              "line": 1171
-            },
-            {
-              "in": "set_provider_cap",
-              "kind": "err",
-              "line": 1177
-            },
-            {
-              "in": "clear_budget_cap",
-              "kind": "err",
-              "line": 1194
-            },
-            {
-              "in": "cap_setting",
-              "kind": "err",
-              "line": 1233
-            },
-            {
-              "in": "record",
-              "kind": "err",
-              "line": 1290
-            },
-            {
-              "in": "record",
-              "kind": "err",
-              "line": 1293
-            },
-            {
-              "in": "record",
-              "kind": "err",
-              "line": 1304
-            },
-            {
-              "in": "record",
-              "kind": "err",
-              "line": 1319
-            },
-            {
-              "in": "record",
-              "kind": "err",
-              "line": 1323
-            },
-            {
-              "in": "withdraw",
-              "kind": "err",
-              "line": 1363
-            },
-            {
-              "in": "withdraw",
-              "kind": "err",
-              "line": 1373
-            },
-            {
-              "in": "create_plan",
-              "kind": "err",
-              "line": 1899
-            },
-            {
-              "in": "create_plan",
-              "kind": "err",
-              "line": 1902
-            },
-            {
-              "in": "create_plan",
-              "kind": "err",
-              "line": 1908
-            },
-            {
-              "in": "commit_plan_checked",
-              "kind": "err",
-              "line": 1991
-            },
-            {
-              "in": "commit_plan_checked",
-              "kind": "err",
-              "line": 2010
-            },
-            {
-              "in": "commit_plan_checked",
+              "in": "with_immediate_tx",
               "kind": "match-err",
-              "line": 2037
+              "line": 250
             },
             {
-              "in": "commit_plan_checked",
+              "in": "with_immediate_tx",
               "kind": "err",
-              "line": 2039
+              "line": 252
             },
             {
-              "in": "attach_pod",
-              "kind": "err",
-              "line": 2081
-            },
-            {
-              "in": "attach_pod",
-              "kind": "err",
-              "line": 2140
-            },
-            {
-              "in": "attach_pod",
-              "kind": "err",
-              "line": 2143
-            },
-            {
-              "in": "attach_pod",
+              "in": "with_immediate_tx",
               "kind": "match-err",
-              "line": 2148
+              "line": 256
             },
             {
-              "in": "attach_pod",
+              "in": "with_immediate_tx",
               "kind": "err",
-              "line": 2150
-            },
-            {
-              "in": "begin_launch_with_account",
-              "kind": "err",
-              "line": 2183
-            },
-            {
-              "in": "begin_launch_with_account",
-              "kind": "err",
-              "line": 2194
-            },
-            {
-              "in": "begin_launch_with_account",
-              "kind": "err",
-              "line": 2216
-            },
-            {
-              "in": "begin_launch_with_account",
-              "kind": "err",
-              "line": 2239
-            },
-            {
-              "in": "begin_launch_with_account",
-              "kind": "match-err",
-              "line": 2251
-            },
-            {
-              "in": "begin_launch_with_account",
-              "kind": "err",
-              "line": 2253
-            },
-            {
-              "in": "commit_completion_checked",
-              "kind": "err",
-              "line": 2611
-            },
-            {
-              "in": "commit_completion_checked",
-              "kind": "match-err",
-              "line": 2632
-            },
-            {
-              "in": "commit_completion_checked",
-              "kind": "err",
-              "line": 2634
-            },
-            {
-              "in": "commit_completion_locked",
-              "kind": "err",
-              "line": 2645
-            },
-            {
-              "in": "add_handoff",
-              "kind": "err",
-              "line": 3038
-            },
-            {
-              "in": "add_handoff",
-              "kind": "err",
-              "line": 3043
-            },
-            {
-              "in": "add_handoff",
-              "kind": "err",
-              "line": 3050
-            },
-            {
-              "in": "add_handoff",
-              "kind": "err",
-              "line": 3057
-            },
-            {
-              "in": "transition",
-              "kind": "err",
-              "line": 3148
-            },
-            {
-              "in": "transition",
-              "kind": "err",
-              "line": 3161
+              "line": 258
             }
           ],
-          "hash": "42b631a97f0e061ffec97e7e581f08cc8f7c6fa94b3ddc951280663358470f13",
+          "hash": "001d86ad928808068aea6308c7b989345f56a0687a57fb03ee102744f98c01f2",
+          "importOrder": [
+            "crates/offrig-core/src/store/budget.rs",
+            "crates/offrig-core/src/store/completions.rs",
+            "crates/offrig-core/src/store/handoffs.rs",
+            "crates/offrig-core/src/store/index.rs",
+            "crates/offrig-core/src/store/jobs.rs",
+            "crates/offrig-core/src/store/journal.rs",
+            "crates/offrig-core/src/store/plans.rs",
+            "crates/offrig-core/src/store/records.rs",
+            "crates/offrig-core/src/store/schema.rs",
+            "crates/offrig-core/src/store/settings.rs",
+            "crates/offrig-core/src/store/verdicts.rs",
+            "crates/offrig-core/src/store/tests.rs",
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/fsutil.rs"
+          ],
+          "importsFiles": [
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/fsutil.rs",
+            "crates/offrig-core/src/store/budget.rs",
+            "crates/offrig-core/src/store/completions.rs",
+            "crates/offrig-core/src/store/handoffs.rs",
+            "crates/offrig-core/src/store/index.rs",
+            "crates/offrig-core/src/store/jobs.rs",
+            "crates/offrig-core/src/store/journal.rs",
+            "crates/offrig-core/src/store/plans.rs",
+            "crates/offrig-core/src/store/records.rs",
+            "crates/offrig-core/src/store/schema.rs",
+            "crates/offrig-core/src/store/settings.rs",
+            "crates/offrig-core/src/store/tests.rs",
+            "crates/offrig-core/src/store/verdicts.rs"
+          ],
+          "path": "crates/offrig-core/src/store/mod.rs"
+        },
+        {
+          "exports": [
+            "plan_worst_case"
+          ],
+          "failurePaths": [
+            {
+              "in": "create_plan",
+              "kind": "err",
+              "line": 72
+            },
+            {
+              "in": "create_plan",
+              "kind": "err",
+              "line": 75
+            },
+            {
+              "in": "create_plan",
+              "kind": "err",
+              "line": 81
+            },
+            {
+              "in": "commit_plan_checked",
+              "kind": "err",
+              "line": 164
+            },
+            {
+              "in": "commit_plan_checked",
+              "kind": "err",
+              "line": 180
+            },
+            {
+              "in": "attach_pod",
+              "kind": "err",
+              "line": 238
+            },
+            {
+              "in": "attach_pod",
+              "kind": "err",
+              "line": 289
+            },
+            {
+              "in": "attach_pod",
+              "kind": "err",
+              "line": 292
+            },
+            {
+              "in": "begin_launch_with_account",
+              "kind": "err",
+              "line": 323
+            },
+            {
+              "in": "begin_launch_with_account",
+              "kind": "err",
+              "line": 334
+            },
+            {
+              "in": "begin_launch_with_account",
+              "kind": "err",
+              "line": 356
+            },
+            {
+              "in": "begin_launch_with_account",
+              "kind": "err",
+              "line": 379
+            }
+          ],
+          "hash": "a4f343bd88b44296d63235d42f1ba829f48f238f4220ec2f9dfd1adaa9c977f3",
           "importOrder": [
             "crates/offrig-core/src/account.rs",
-            "crates/offrig-core/src/checks.rs",
             "crates/offrig-core/src/cost.rs",
             "crates/offrig-core/src/error.rs",
-            "crates/offrig-core/src/verify.rs",
-            "crates/offrig-core/src/fsutil.rs",
-            "crates/offrig-core/src/index.rs",
+            "crates/offrig-core/src/store/budget.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/spec.rs"
           ],
           "importsFiles": [
             "crates/offrig-core/src/account.rs",
-            "crates/offrig-core/src/checks.rs",
             "crates/offrig-core/src/cost.rs",
             "crates/offrig-core/src/error.rs",
-            "crates/offrig-core/src/fsutil.rs",
-            "crates/offrig-core/src/index.rs",
             "crates/offrig-core/src/spec.rs",
+            "crates/offrig-core/src/store/budget.rs",
+            "crates/offrig-core/src/store/mod.rs"
+          ],
+          "path": "crates/offrig-core/src/store/plans.rs"
+        },
+        {
+          "exports": [
+            "fts_query",
+            "record_row"
+          ],
+          "failurePaths": [
+            {
+              "in": "parse",
+              "kind": "err",
+              "line": 38
+            },
+            {
+              "in": "record",
+              "kind": "err",
+              "line": 152
+            },
+            {
+              "in": "record",
+              "kind": "err",
+              "line": 155
+            },
+            {
+              "in": "record",
+              "kind": "err",
+              "line": 166
+            },
+            {
+              "in": "record",
+              "kind": "err",
+              "line": 181
+            },
+            {
+              "in": "record",
+              "kind": "err",
+              "line": 185
+            },
+            {
+              "in": "withdraw",
+              "kind": "err",
+              "line": 225
+            },
+            {
+              "in": "withdraw",
+              "kind": "err",
+              "line": 235
+            }
+          ],
+          "hash": "1355fad77c139fcbfb1257ef4727660ebf01e8179367a83d48fb796aa6a6e440",
+          "importOrder": [
+            "crates/offrig-core/src/cost.rs",
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/store/mod.rs",
+            "crates/offrig-core/src/index.rs"
+          ],
+          "importsFiles": [
+            "crates/offrig-core/src/cost.rs",
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/index.rs",
+            "crates/offrig-core/src/store/mod.rs"
+          ],
+          "path": "crates/offrig-core/src/store/records.rs"
+        },
+        {
+          "exports": [
+            "table_lacks"
+          ],
+          "failurePaths": [
+            {
+              "in": "init",
+              "kind": "err",
+              "line": 230
+            }
+          ],
+          "hash": "389a31a38b4957736a2be557408967ded050df58270bd26fcad1f82e25be1721",
+          "importOrder": [
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/store/records.rs",
+            "crates/offrig-core/src/store/mod.rs"
+          ],
+          "importsFiles": [
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/store/mod.rs",
+            "crates/offrig-core/src/store/records.rs"
+          ],
+          "path": "crates/offrig-core/src/store/schema.rs"
+        },
+        {
+          "failurePaths": [
+            {
+              "in": "set_budget_cap",
+              "kind": "err",
+              "line": 46
+            },
+            {
+              "in": "set_budget_cap",
+              "kind": "err",
+              "line": 53
+            },
+            {
+              "in": "set_provider_cap",
+              "kind": "err",
+              "line": 68
+            },
+            {
+              "in": "set_provider_cap",
+              "kind": "err",
+              "line": 74
+            },
+            {
+              "in": "clear_budget_cap",
+              "kind": "err",
+              "line": 91
+            },
+            {
+              "in": "cap_setting",
+              "kind": "err",
+              "line": 130
+            }
+          ],
+          "hash": "002631578c73a8f56213c98c50b96dc160640b3d64f8347f436665d133369c73",
+          "importsFiles": [
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/store/budget.rs",
+            "crates/offrig-core/src/store/mod.rs"
+          ],
+          "path": "crates/offrig-core/src/store/settings.rs"
+        },
+        {
+          "failurePaths": [
+            {
+              "in": "begin_launch_atomically_commits_or_reuses_and_rolls_back_on_error",
+              "kind": "err",
+              "line": 1558
+            },
+            {
+              "in": "with_immediate_tx_commits_rolls_back_and_surfaces_begin_and_commit_errors",
+              "kind": "err",
+              "line": 1631
+            }
+          ],
+          "hash": "056e300317d75b98ac1efa2b927a903d56fcdd70061ec90af79a783de6a42963",
+          "importOrder": [
+            "crates/offrig-core/src/checks.rs",
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/verify.rs",
+            "crates/offrig-core/src/store/schema.rs",
+            "crates/offrig-core/src/store/mod.rs"
+          ],
+          "importsFiles": [
+            "crates/offrig-core/src/checks.rs",
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/store/mod.rs",
+            "crates/offrig-core/src/store/schema.rs",
             "crates/offrig-core/src/verify.rs"
           ],
-          "path": "crates/offrig-core/src/store.rs",
+          "path": "crates/offrig-core/src/store/tests.rs",
           "testsInside": true
+        },
+        {
+          "hash": "b95fe2c16c5a615fa697e41d766204f7cd01a6c0a0435523f43d9efbb3325d1d",
+          "importOrder": [
+            "crates/offrig-core/src/cost.rs",
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/verify.rs",
+            "crates/offrig-core/src/store/mod.rs"
+          ],
+          "importsFiles": [
+            "crates/offrig-core/src/cost.rs",
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/store/mod.rs",
+            "crates/offrig-core/src/verify.rs"
+          ],
+          "path": "crates/offrig-core/src/store/verdicts.rs"
         },
         {
           "exports": [
@@ -6230,7 +6423,7 @@
             "crates/offrig-core/src/error.rs",
             "crates/offrig-core/src/proc.rs",
             "crates/offrig-core/src/runpod.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/spec.rs",
             "crates/offrig-core/src/trace.rs",
@@ -6246,7 +6439,7 @@
             "crates/offrig-core/src/proc.rs",
             "crates/offrig-core/src/runpod.rs",
             "crates/offrig-core/src/spec.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/trace.rs"
           ],
           "path": "crates/offrig-core/src/watchdog.rs",
@@ -6480,12 +6673,12 @@
             "crates/offrig-core/tests/support/mod.rs",
             "crates/offrig-core/src/index.rs",
             "crates/offrig-core/src/ollama.rs",
-            "crates/offrig-core/src/store.rs"
+            "crates/offrig-core/src/store/mod.rs"
           ],
           "importsFiles": [
             "crates/offrig-core/src/index.rs",
             "crates/offrig-core/src/ollama.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/tests/support/mod.rs"
           ],
           "library": "crates/offrig-core/src/lib.rs",
@@ -6499,13 +6692,13 @@
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/error.rs",
             "crates/offrig-core/src/lanes.rs",
-            "crates/offrig-core/src/store.rs"
+            "crates/offrig-core/src/store/mod.rs"
           ],
           "importsFiles": [
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/error.rs",
             "crates/offrig-core/src/lanes.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/tests/support/mod.rs"
           ],
           "library": "crates/offrig-core/src/lib.rs",
@@ -6613,11 +6806,11 @@
           "importOrder": [
             "crates/offrig-core/tests/support/mod.rs",
             "crates/offrig-core/src/error.rs",
-            "crates/offrig-core/src/store.rs"
+            "crates/offrig-core/src/store/mod.rs"
           ],
           "importsFiles": [
             "crates/offrig-core/src/error.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/tests/support/mod.rs"
           ],
           "library": "crates/offrig-core/src/lib.rs",
@@ -6640,7 +6833,7 @@
           "importOrder": [
             "crates/offrig-core/tests/support/mod.rs",
             "crates/offrig-core/src/runpod.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/watchdog.rs",
             "crates/offrig-core/src/cost.rs",
             "crates/offrig-core/src/config.rs",
@@ -6653,7 +6846,7 @@
             "crates/offrig-core/src/proc.rs",
             "crates/offrig-core/src/runpod.rs",
             "crates/offrig-core/src/spec.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/watchdog.rs",
             "crates/offrig-core/tests/support/mod.rs"
           ],
@@ -6686,15 +6879,22 @@
       "origin": "authored",
       "outsidePlaces": [
         {
-          "reads": 12,
+          "reads": 13,
           "where": [
             "caller"
           ],
           "writes": 7
+        },
+        {
+          "reads": 0,
+          "where": [
+            "temp"
+          ],
+          "writes": 2
         }
       ],
-      "outsideReads": 12,
-      "outsideWrites": 7,
+      "outsideReads": 13,
+      "outsideWrites": 9,
       "role": "code",
       "testRunners": [
         "cargo test"
@@ -6801,7 +7001,7 @@
             "crates/offrig-core/src/error.rs",
             "crates/offrig-core/src/lanes.rs",
             "crates/offrig-core/src/openrouter.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/lib.rs",
             "crates/offrig-core/src/fsutil.rs",
             "crates/offrig-core/src/trace.rs"
@@ -6815,7 +7015,7 @@
             "crates/offrig-core/src/lanes.rs",
             "crates/offrig-core/src/lib.rs",
             "crates/offrig-core/src/openrouter.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/trace.rs"
           ],
           "path": "crates/offrig-mcp/src/complete.rs",
@@ -6877,7 +7077,7 @@
             "crates/offrig-core/src/cost.rs",
             "crates/offrig-core/src/lanes.rs",
             "crates/offrig-core/src/lib.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/watchdog.rs",
             "crates/offrig-mcp/src/complete.rs",
             "crates/offrig-mcp/src/ops.rs",
@@ -6923,7 +7123,7 @@
                       "name": "open",
                       "receiver": "Store",
                       "target": {
-                        "file": "crates/offrig-core/src/store.rs"
+                        "file": "crates/offrig-core/src/store/mod.rs"
                       }
                     },
                     {
@@ -7079,7 +7279,7 @@
                       "name": "open",
                       "receiver": "Store",
                       "target": {
-                        "file": "crates/offrig-core/src/store.rs"
+                        "file": "crates/offrig-core/src/store/mod.rs"
                       }
                     },
                     {
@@ -7565,7 +7765,7 @@
               "line": 1878
             }
           ],
-          "hash": "6fe3140f7753bf51428d2985fc51e17e28850edf38e01cd4700ce12d0d8a5970",
+          "hash": "11aaed57c129812ca3d7e785c65f475366c0baa90b7bbb3bba7515a34f5295f8",
           "importOrder": [
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/cost.rs",
@@ -7576,7 +7776,7 @@
             "crates/offrig-core/src/remote.rs",
             "crates/offrig-core/src/runpod.rs",
             "crates/offrig-core/src/session.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/tunnel.rs",
             "crates/offrig-core/src/lib.rs",
             "crates/offrig-core/src/roles.rs",
@@ -7608,7 +7808,7 @@
             "crates/offrig-core/src/session.rs",
             "crates/offrig-core/src/spec.rs",
             "crates/offrig-core/src/sshconfig.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/tunnel.rs",
             "crates/offrig-core/src/watchdog.rs",
             "crates/offrig-mcp/src/persist.rs",
@@ -7680,7 +7880,7 @@
             "crates/offrig-core/src/lanes.rs",
             "crates/offrig-core/src/runpod.rs",
             "crates/offrig-core/src/sidecar_port.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/watchdog.rs",
             "crates/offrig-mcp/src/persist.rs",
             "crates/offrig-mcp/src/tools/mod.rs"
@@ -7716,7 +7916,7 @@
                   "name": "open",
                   "receiver": "Store",
                   "target": {
-                    "file": "crates/offrig-core/src/store.rs"
+                    "file": "crates/offrig-core/src/store/mod.rs"
                   }
                 },
                 {
@@ -7890,7 +8090,7 @@
             "crates/offrig-core/src/runner.rs",
             "crates/offrig-core/src/runpod.rs",
             "crates/offrig-core/src/session.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/tunnel.rs",
             "crates/offrig-mcp/src/ops.rs"
           ],
@@ -7965,7 +8165,7 @@
                   "name": "open",
                   "receiver": "Store",
                   "target": {
-                    "file": "crates/offrig-core/src/store.rs"
+                    "file": "crates/offrig-core/src/store/mod.rs"
                   }
                 },
                 {
@@ -8134,13 +8334,13 @@
           "hash": "ac7f93bfba8f7444cc1f4a928b4c1bba04b4c0e745c609ff54b256a05b1851d0",
           "importOrder": [
             "crates/offrig-core/src/cost.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/lib.rs"
           ],
           "importsFiles": [
             "crates/offrig-core/src/cost.rs",
             "crates/offrig-core/src/lib.rs",
-            "crates/offrig-core/src/store.rs"
+            "crates/offrig-core/src/store/mod.rs"
           ],
           "path": "crates/offrig-mcp/src/tasks.rs",
           "testsInside": true
@@ -8450,7 +8650,7 @@
               "line": 1029
             }
           ],
-          "hash": "f2d38173c733eaad54e878a0b88946456ad3f887da5c2f279734cbde3b800614",
+          "hash": "1d316cb54ab9297ad9eaad857538a8f6b76c4c6064a3cce684a53ebceddd4335",
           "importOrder": [
             "crates/offrig-core/src/account.rs",
             "crates/offrig-core/src/balances.rs",
@@ -8458,7 +8658,7 @@
             "crates/offrig-core/src/error.rs",
             "crates/offrig-core/src/runpod.rs",
             "crates/offrig-core/src/session.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/watchdog.rs",
             "crates/offrig-mcp/src/main.rs",
             "crates/offrig-mcp/src/ops.rs",
@@ -8485,7 +8685,7 @@
             "crates/offrig-core/src/runpod.rs",
             "crates/offrig-core/src/session.rs",
             "crates/offrig-core/src/spec.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/watchdog.rs",
             "crates/offrig-mcp/src/main.rs",
             "crates/offrig-mcp/src/ops.rs",
@@ -8586,12 +8786,12 @@
               "line": 386
             }
           ],
-          "hash": "4f37429407c5fd6dfd9135022e6812f3bb94d164b8354fcb3dd7d8bd832381f0",
+          "hash": "667d288126ab2921281264a5ccb170583dfddd82ee1ac94fb3f32302d2aee935",
           "importOrder": [
             "crates/offrig-core/src/cost.rs",
             "crates/offrig-core/src/index.rs",
             "crates/offrig-core/src/roles.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-mcp/src/main.rs",
             "crates/offrig-mcp/src/runner.rs",
             "crates/offrig-mcp/src/tools/args.rs",
@@ -8599,23 +8799,28 @@
             "crates/offrig-core/src/lib.rs",
             "crates/offrig-core/src/checks.rs",
             "crates/offrig-core/src/runner.rs",
-            "crates/offrig-core/src/fsutil.rs"
+            "crates/offrig-core/src/fsutil.rs",
+            "crates/offrig-core/src/config.rs",
+            "crates/offrig-core/src/lanes.rs"
           ],
           "importsFiles": [
             "crates/offrig-core/src/checks.rs",
+            "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/cost.rs",
             "crates/offrig-core/src/fsutil.rs",
             "crates/offrig-core/src/index.rs",
+            "crates/offrig-core/src/lanes.rs",
             "crates/offrig-core/src/lib.rs",
             "crates/offrig-core/src/roles.rs",
             "crates/offrig-core/src/runner.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-mcp/src/main.rs",
             "crates/offrig-mcp/src/runner.rs",
             "crates/offrig-mcp/src/tools/args.rs",
             "crates/offrig-mcp/src/tools/mod.rs"
           ],
-          "path": "crates/offrig-mcp/src/tools/memory.rs"
+          "path": "crates/offrig-mcp/src/tools/memory.rs",
+          "testsInside": true
         },
         {
           "exports": [
@@ -8648,7 +8853,7 @@
             "crates/offrig-core/src/balances.rs",
             "crates/offrig-core/src/cost.rs",
             "crates/offrig-core/src/error.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/trace.rs",
             "crates/offrig-core/src/lib.rs"
           ],
@@ -8658,7 +8863,7 @@
             "crates/offrig-core/src/cost.rs",
             "crates/offrig-core/src/error.rs",
             "crates/offrig-core/src/lib.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/trace.rs",
             "crates/offrig-mcp/src/tools/args.rs",
             "crates/offrig-mcp/src/tools/launch.rs",
@@ -8670,170 +8875,152 @@
           "path": "crates/offrig-mcp/src/tools/mod.rs"
         },
         {
+          "exports": [
+            "persist_plan_record",
+            "plan_persist_err_reply"
+          ],
           "failurePaths": [
             {
-              "in": "handle_offers",
+              "in": "persist_plan_record",
               "kind": "match-err",
-              "line": 28
+              "line": 35
             },
             {
-              "in": "handle_offers",
-              "kind": "match-err",
-              "line": 29
+              "in": "persist_plan_record",
+              "kind": "err",
+              "line": 35
             },
             {
-              "in": "handle_plan",
+              "in": "persist_plan_record",
               "kind": "match-err",
+              "line": 38
+            },
+            {
+              "in": "persist_plan_record",
+              "kind": "err",
+              "line": 39
+            },
+            {
+              "in": "persist_plan_record",
+              "kind": "match-err",
+              "line": 42
+            },
+            {
+              "in": "persist_plan_record",
+              "kind": "err",
+              "line": 44
+            },
+            {
+              "in": "persist_plan_record",
+              "kind": "match-err",
+              "line": 47
+            },
+            {
+              "in": "persist_plan_record",
+              "kind": "err",
               "line": 49
             },
             {
-              "in": "handle_plan",
+              "in": "persist_plan_record",
               "kind": "match-err",
-              "line": 65
+              "line": 52
             },
             {
-              "in": "handle_plan",
-              "kind": "match-err",
-              "line": 81
-            },
-            {
-              "in": "handle_plan",
-              "kind": "match-err",
-              "line": 87
-            },
-            {
-              "in": "handle_plan",
-              "kind": "match-err",
-              "line": 101
-            },
-            {
-              "in": "handle_plan",
-              "kind": "match-err",
-              "line": 121
-            },
-            {
-              "in": "handle_plan",
-              "kind": "match-err",
-              "line": 127
-            },
-            {
-              "in": "handle_plan",
-              "kind": "match-err",
-              "line": 152
-            },
-            {
-              "in": "handle_plan",
+              "in": "persist_plan_record",
               "kind": "err",
-              "line": 152
+              "line": 54
+            },
+            {
+              "in": "persist_plan_record",
+              "kind": "match-err",
+              "line": 57
+            },
+            {
+              "in": "persist_plan_record",
+              "kind": "err",
+              "line": 59
+            },
+            {
+              "in": "handle_offers",
+              "kind": "match-err",
+              "line": 107
+            },
+            {
+              "in": "handle_offers",
+              "kind": "match-err",
+              "line": 108
             },
             {
               "in": "handle_plan",
               "kind": "match-err",
-              "line": 155
-            },
-            {
-              "in": "handle_plan",
-              "kind": "err",
-              "line": 156
+              "line": 128
             },
             {
               "in": "handle_plan",
               "kind": "match-err",
-              "line": 159
-            },
-            {
-              "in": "handle_plan",
-              "kind": "err",
-              "line": 161
+              "line": 144
             },
             {
               "in": "handle_plan",
               "kind": "match-err",
-              "line": 164
+              "line": 160
             },
             {
               "in": "handle_plan",
-              "kind": "err",
+              "kind": "match-err",
               "line": 166
             },
             {
               "in": "handle_plan",
               "kind": "match-err",
-              "line": 169
-            },
-            {
-              "in": "handle_plan",
-              "kind": "err",
-              "line": 171
+              "line": 180
             },
             {
               "in": "handle_plan",
               "kind": "match-err",
-              "line": 174
-            },
-            {
-              "in": "handle_plan",
-              "kind": "err",
-              "line": 176
+              "line": 200
             },
             {
               "in": "handle_plan",
               "kind": "match-err",
-              "line": 184
+              "line": 206
             },
             {
               "in": "handle_plan",
               "kind": "match-err",
-              "line": 190
+              "line": 234
             },
             {
               "in": "handle_plan",
               "kind": "match-err",
-              "line": 196
-            },
-            {
-              "in": "handle_plan",
-              "kind": "match-err",
-              "line": 202
-            },
-            {
-              "in": "handle_plan",
-              "kind": "match-err",
-              "line": 208
-            },
-            {
-              "in": "handle_plan",
-              "kind": "match-err",
-              "line": 214
-            },
-            {
-              "in": "handle_plan",
-              "kind": "match-err",
-              "line": 220
+              "line": 235
             }
           ],
-          "hash": "8b7447aebca93bc957d3b83493c148e5a359ede852fc5ced00d19be979a25fb9",
+          "hash": "35686d9c0c2acfecf82fdbb31cce8cbbef5b260e0782a7908c65f5276878af91",
           "importOrder": [
             "crates/offrig-core/src/planning.rs",
             "crates/offrig-core/src/runpod.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-mcp/src/main.rs",
             "crates/offrig-mcp/src/tools/args.rs",
             "crates/offrig-mcp/src/tools/mod.rs",
             "crates/offrig-core/src/lib.rs",
-            "crates/offrig-core/src/config.rs"
+            "crates/offrig-core/src/config.rs",
+            "crates/offrig-core/src/lanes.rs"
           ],
           "importsFiles": [
             "crates/offrig-core/src/config.rs",
+            "crates/offrig-core/src/lanes.rs",
             "crates/offrig-core/src/lib.rs",
             "crates/offrig-core/src/planning.rs",
             "crates/offrig-core/src/runpod.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-mcp/src/main.rs",
             "crates/offrig-mcp/src/tools/args.rs",
             "crates/offrig-mcp/src/tools/mod.rs"
           ],
-          "path": "crates/offrig-mcp/src/tools/planning.rs"
+          "path": "crates/offrig-mcp/src/tools/planning.rs",
+          "testsInside": true
         },
         {
           "exports": [
@@ -8889,7 +9076,7 @@
             "crates/offrig-core/src/planning.rs",
             "crates/offrig-core/src/runpod.rs",
             "crates/offrig-core/src/siblings.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/watchdog.rs",
             "crates/offrig-mcp/src/main.rs",
             "crates/offrig-mcp/src/complete.rs",
@@ -8912,7 +9099,7 @@
             "crates/offrig-core/src/runpod.rs",
             "crates/offrig-core/src/siblings.rs",
             "crates/offrig-core/src/spec.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/watchdog.rs",
             "crates/offrig-mcp/src/complete.rs",
             "crates/offrig-mcp/src/main.rs",
@@ -9001,14 +9188,14 @@
             "crates/offrig-mcp/tests/common/mod.rs",
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/session.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/lanes.rs"
           ],
           "importsFiles": [
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/lanes.rs",
             "crates/offrig-core/src/session.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-mcp/tests/common/mod.rs"
           ],
           "path": "crates/offrig-mcp/tests/engine_ready.rs",
@@ -9024,10 +9211,10 @@
           "hash": "ae05fcf36e97c22a14ebaac8005b86de6cf0e57c000292026f64ea74953e1cc8",
           "importOrder": [
             "crates/offrig-mcp/tests/common/mod.rs",
-            "crates/offrig-core/src/store.rs"
+            "crates/offrig-core/src/store/mod.rs"
           ],
           "importsFiles": [
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-mcp/tests/common/mod.rs"
           ],
           "path": "crates/offrig-mcp/tests/error_codes.rs",
@@ -9046,13 +9233,13 @@
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/planning.rs",
             "crates/offrig-core/src/runpod.rs",
-            "crates/offrig-core/src/store.rs"
+            "crates/offrig-core/src/store/mod.rs"
           ],
           "importsFiles": [
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/planning.rs",
             "crates/offrig-core/src/runpod.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-mcp/tests/common/mod.rs"
           ],
           "path": "crates/offrig-mcp/tests/fake_ssh_session.rs",
@@ -9086,10 +9273,10 @@
           "hash": "a7315a347ae26b59933855fcd63a68134103b1964667674c2ead221a4b465131",
           "importOrder": [
             "crates/offrig-mcp/tests/common/mod.rs",
-            "crates/offrig-core/src/store.rs"
+            "crates/offrig-core/src/store/mod.rs"
           ],
           "importsFiles": [
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-mcp/tests/common/mod.rs"
           ],
           "path": "crates/offrig-mcp/tests/lanes_disk.rs",
@@ -9105,10 +9292,10 @@
           "hash": "9e515c92d8820f8030ad0b0266f2b1f22ced26817c958c4b76e28fb023cb3e94",
           "importOrder": [
             "crates/offrig-mcp/tests/common/mod.rs",
-            "crates/offrig-core/src/store.rs"
+            "crates/offrig-core/src/store/mod.rs"
           ],
           "importsFiles": [
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-mcp/tests/common/mod.rs"
           ],
           "path": "crates/offrig-mcp/tests/launch_failure.rs",
@@ -9124,12 +9311,12 @@
           "hash": "09ee8947b6f73c98fcff84bff8d55f9fc49dcc4a71179806ac19783a6ab15ef4",
           "importOrder": [
             "crates/offrig-mcp/tests/common/mod.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/cost.rs"
           ],
           "importsFiles": [
             "crates/offrig-core/src/cost.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-mcp/tests/common/mod.rs"
           ],
           "path": "crates/offrig-mcp/tests/launch_wait.rs",
@@ -9147,12 +9334,12 @@
             "crates/offrig-mcp/tests/common/mod.rs",
             "crates/offrig-core/src/index.rs",
             "crates/offrig-core/src/ollama.rs",
-            "crates/offrig-core/src/store.rs"
+            "crates/offrig-core/src/store/mod.rs"
           ],
           "importsFiles": [
             "crates/offrig-core/src/index.rs",
             "crates/offrig-core/src/ollama.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-mcp/tests/common/mod.rs"
           ],
           "path": "crates/offrig-mcp/tests/memory_index.rs",
@@ -9170,12 +9357,12 @@
             "crates/offrig-mcp/tests/common/mod.rs",
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/lanes.rs",
-            "crates/offrig-core/src/store.rs"
+            "crates/offrig-core/src/store/mod.rs"
           ],
           "importsFiles": [
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/lanes.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-mcp/tests/common/mod.rs"
           ],
           "path": "crates/offrig-mcp/tests/oneplan.rs",
@@ -9192,11 +9379,11 @@
           "importOrder": [
             "crates/offrig-mcp/tests/common/mod.rs",
             "crates/offrig-core/src/lanes.rs",
-            "crates/offrig-core/src/store.rs"
+            "crates/offrig-core/src/store/mod.rs"
           ],
           "importsFiles": [
             "crates/offrig-core/src/lanes.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-mcp/tests/common/mod.rs"
           ],
           "path": "crates/offrig-mcp/tests/openrouter.rs",
@@ -9214,7 +9401,7 @@
             "crates/offrig-mcp/tests/common/mod.rs",
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/lanes.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/runpod.rs",
             "crates/offrig-core/src/spec.rs",
             "crates/offrig-core/src/cost.rs",
@@ -9228,7 +9415,7 @@
             "crates/offrig-core/src/proc.rs",
             "crates/offrig-core/src/runpod.rs",
             "crates/offrig-core/src/spec.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/watchdog.rs",
             "crates/offrig-mcp/tests/common/mod.rs"
           ],
@@ -9245,14 +9432,14 @@
           "hash": "a0be0f695fafc708fdeb9c281c8be26596b18106842a5aef67a86a18bbadd749",
           "importOrder": [
             "crates/offrig-mcp/tests/common/mod.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/lanes.rs",
             "crates/offrig-core/src/config.rs"
           ],
           "importsFiles": [
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/lanes.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-mcp/tests/common/mod.rs"
           ],
           "path": "crates/offrig-mcp/tests/phase2.rs",
@@ -9269,13 +9456,13 @@
           "importOrder": [
             "crates/offrig-mcp/tests/common/mod.rs",
             "crates/offrig-core/src/config.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/planning.rs"
           ],
           "importsFiles": [
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/planning.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-mcp/tests/common/mod.rs"
           ],
           "path": "crates/offrig-mcp/tests/plan_limits.rs",
@@ -9292,11 +9479,11 @@
           "importOrder": [
             "crates/offrig-mcp/tests/common/mod.rs",
             "crates/offrig-core/src/checks.rs",
-            "crates/offrig-core/src/store.rs"
+            "crates/offrig-core/src/store/mod.rs"
           ],
           "importsFiles": [
             "crates/offrig-core/src/checks.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-mcp/tests/common/mod.rs"
           ],
           "path": "crates/offrig-mcp/tests/runner.rs",
@@ -9314,14 +9501,14 @@
             "crates/offrig-mcp/tests/common/mod.rs",
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/lanes.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-core/src/account.rs"
           ],
           "importsFiles": [
             "crates/offrig-core/src/account.rs",
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/lanes.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-mcp/tests/common/mod.rs"
           ],
           "path": "crates/offrig-mcp/tests/sibling_pods.rs",
@@ -9350,7 +9537,7 @@
         {
           "hash": "cb49304d61642d03acd9a6f7a48d3f8e1f5602991ac139fe1a99b9f4d4556967",
           "importsFiles": [
-            "crates/offrig-core/src/store.rs"
+            "crates/offrig-core/src/store/mod.rs"
           ],
           "path": "crates/offrig-mcp/tests/stdio.rs",
           "spawns": [
@@ -9368,13 +9555,13 @@
             "crates/offrig-core/src/account.rs",
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/lanes.rs",
-            "crates/offrig-core/src/store.rs"
+            "crates/offrig-core/src/store/mod.rs"
           ],
           "importsFiles": [
             "crates/offrig-core/src/account.rs",
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/lanes.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-mcp/tests/common/mod.rs"
           ],
           "path": "crates/offrig-mcp/tests/stitch_hardening.rs",
@@ -9392,12 +9579,12 @@
             "crates/offrig-mcp/tests/common/mod.rs",
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/lanes.rs",
-            "crates/offrig-core/src/store.rs"
+            "crates/offrig-core/src/store/mod.rs"
           ],
           "importsFiles": [
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/lanes.rs",
-            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/store/mod.rs",
             "crates/offrig-mcp/tests/common/mod.rs"
           ],
           "path": "crates/offrig-mcp/tests/tasks_skills.rs",
@@ -9444,7 +9631,7 @@
       "testRunners": [
         "cargo test"
       ],
-      "testedBy": 28,
+      "testedBy": 30,
       "testedInside": true,
       "unresolvedSites": 0
     },
@@ -9497,7 +9684,7 @@
           "path": "CHANGELOG.md"
         },
         {
-          "hash": "ca3f31d68bc3ec72ce19c0622c9c9ac11e7f6e11eca051b9d34441f017c7704c",
+          "hash": "7819690f261b1a0e90538bbe1275c1874865819e1cee57f8029b4a8aef7e9daf",
           "path": "Cargo.lock"
         },
         {
@@ -9881,7 +10068,7 @@
         {
           "boundary": "offrig-core",
           "depth": 0,
-          "files": 51
+          "files": 63
         },
         {
           "boundary": "offrig-mcp",
@@ -10446,14 +10633,14 @@
         {
           "job": "rust",
           "matched": true,
-          "path": "crates/offrig-core/src/store.rs",
+          "path": "crates/offrig-core/src/store/tests.rs",
           "runKind": "executes",
           "via": "cargo test"
         },
         {
           "job": "windows",
           "matched": true,
-          "path": "crates/offrig-core/src/store.rs",
+          "path": "crates/offrig-core/src/store/tests.rs",
           "runKind": "executes",
           "via": "cargo test"
         },
@@ -10824,6 +11011,34 @@
         {
           "job": "rust",
           "matched": true,
+          "path": "crates/offrig-mcp/src/tools/memory.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/src/tools/memory.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "rust",
+          "matched": true,
+          "path": "crates/offrig-mcp/src/tools/planning.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/src/tools/planning.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "rust",
+          "matched": true,
           "path": "crates/offrig-mcp/src/tools/status.rs",
           "runKind": "executes",
           "via": "cargo test"
@@ -11165,7 +11380,7 @@
           "via": "unittest"
         }
       ],
-      "runsCount": 95,
+      "runsCount": 97,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -11181,7 +11396,7 @@
       "tests": [
         {
           "coverage": true,
-          "files": 88,
+          "files": 90,
           "job": "rust",
           "runner": "cargo test",
           "step": "Test with coverage"
@@ -11195,7 +11410,7 @@
           "step": "Release binaries contain no test switches"
         },
         {
-          "files": 88,
+          "files": 90,
           "job": "windows",
           "runner": "cargo test",
           "step": "Test workspace on Windows"
@@ -11563,7 +11778,7 @@
         {
           "boundary": "offrig-core",
           "depth": 0,
-          "files": 50
+          "files": 62
         },
         {
           "boundary": "offrig-mcp",
@@ -11855,7 +12070,7 @@
         {
           "job": "build",
           "matched": true,
-          "path": "crates/offrig-core/src/store.rs",
+          "path": "crates/offrig-core/src/store/tests.rs",
           "runKind": "executes",
           "via": "cargo test"
         },
@@ -12044,6 +12259,20 @@
         {
           "job": "build",
           "matched": true,
+          "path": "crates/offrig-mcp/src/tools/memory.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/src/tools/planning.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
           "path": "crates/offrig-mcp/src/tools/status.rs",
           "runKind": "executes",
           "via": "cargo test"
@@ -12189,7 +12418,7 @@
           "via": "cargo test"
         }
       ],
-      "runsCount": 87,
+      "runsCount": 89,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -12204,7 +12433,7 @@
       "stages": [],
       "tests": [
         {
-          "files": 88,
+          "files": 90,
           "job": "build",
           "runner": "cargo test",
           "step": "Test workspace on Windows"
@@ -12323,7 +12552,7 @@
             "file": "crates/offrig-core/src/config.rs",
             "from": "crates/offrig-app/src/main.rs"
           },
-          "files": 35
+          "files": 47
         }
       ],
       "readers": [],
@@ -12374,7 +12603,7 @@
             "file": "crates/offrig-core/src/config.rs",
             "from": "crates/offrig-cli/src/main.rs"
           },
-          "files": 35
+          "files": 47
         }
       ],
       "readers": [],
@@ -12469,7 +12698,7 @@
             "file": "crates/offrig-core/src/config.rs",
             "from": "crates/offrig-mcp/src/main.rs"
           },
-          "files": 35
+          "files": 47
         }
       ],
       "readers": [],
@@ -12520,7 +12749,7 @@
             "file": "crates/offrig-core/src/config.rs",
             "from": "fuzz/fuzz_targets/config_and_manifest.rs"
           },
-          "files": 35
+          "files": 47
         }
       ],
       "readers": [],
@@ -12572,7 +12801,7 @@
             "file": "crates/offrig-core/src/cost.rs",
             "from": "fuzz/fuzz_targets/runpod_api.rs"
           },
-          "files": 35
+          "files": 47
         }
       ],
       "readers": [],
@@ -12624,7 +12853,7 @@
             "file": "crates/offrig-core/src/ollama.rs",
             "from": "fuzz/fuzz_targets/verify_and_redaction.rs"
           },
-          "files": 35
+          "files": 47
         }
       ],
       "readers": [],
@@ -12677,8 +12906,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "bafc5ccc712ccf3f32c2d1a54af7a8eae7f898aa",
-    "tracked": 191
+    "commit": "a3f6cc98d2ae2e6e6dd13d0d4c90db39c3dc923b",
+    "tracked": 203
   },
   "landings": [
     {
@@ -13087,7 +13316,7 @@
   "packagesPublished": [],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 94,
+  "testFiles": 96,
   "unassigned": [
     {
       "hash": "dcbf41d0fdd670bfc18f0839c46cdb4f4eb14f2e432acd0ce80d9ccc098b9eef",
