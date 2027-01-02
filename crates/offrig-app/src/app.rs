@@ -17,7 +17,7 @@ use offrig_core::runpod::{Account, GpuOffer, Pod};
 use offrig_core::spec;
 use offrig_core::watchdog::UnguardedPlan;
 
-use crate::theme::{self, Palette, destructive_button};
+use crate::theme::{self, Palette, add_destructive_button};
 use crate::worker::{self, Cmd, Outbox, Update, ZedStatus};
 
 const LOG_CAP: usize = 400;
@@ -109,6 +109,34 @@ fn mark_invalid(ctx: &egui::Context, id: egui::Id) {
     ctx.accesskit_node_builder(id, |node| {
         node.set_invalid(egui::accesskit::Invalid::True);
     });
+}
+
+fn set_accessible_expanded(resp: &egui::Response, expanded: bool) {
+    resp.ctx.accesskit_node_builder(resp.id, |node| {
+        node.set_expanded(expanded);
+    });
+}
+
+fn mark_modal_dialog(ui: &egui::Ui, title_id: egui::Id) {
+    ui.ctx().accesskit_node_builder(ui.unique_id(), |node| {
+        node.set_role(egui::accesskit::Role::Dialog);
+        node.set_modal();
+        node.push_labelled_by(title_id.accesskit_id());
+    });
+}
+
+fn accessible_collapsing<R>(
+    ui: &mut egui::Ui,
+    heading: impl Into<egui::WidgetText>,
+    palette: Palette,
+    add_body: impl FnOnce(&mut egui::Ui) -> R,
+) -> egui::CollapsingResponse<R> {
+    let cr = ui.collapsing(heading, add_body);
+    set_accessible_expanded(&cr.header_response, cr.body_returned.is_some());
+    if cr.header_response.has_focus() {
+        theme::draw_focus_ring(ui, cr.header_response.rect, palette);
+    }
+    cr
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -544,7 +572,7 @@ impl App {
             self.ui.modal_return_focus = Some(launch_btn.id);
         }
         ui.separator();
-        ui.collapsing("GPU market", |ui| {
+        accessible_collapsing(ui, "GPU market", palette, |ui| {
             if let Some(offers) = self.st.offers.get(&p.gpu_count) {
                 egui::Grid::new("market").striped(true).show(ui, |ui| {
                     ui.label(RichText::new(format!("GPU ×{}", p.gpu_count)).strong());
@@ -567,7 +595,7 @@ impl App {
                 });
             }
         });
-        ui.collapsing("Auto-stop", |ui| {
+        accessible_collapsing(ui, "Auto-stop", palette, |ui| {
             let current = cfg.auto_stop_idle_minutes;
             ui.label(match current {
                 Some(m) => format!("Terminate the pod after {m} minutes with every GPU idle."),
@@ -735,7 +763,7 @@ impl App {
             if ui.button("Open /workspace in Zed").clicked() {
                 self.send(Cmd::OpenZedRemote);
             }
-            let shutdown_btn = ui.add(destructive_button("Shut down", palette));
+            let shutdown_btn = add_destructive_button(ui, "Shut down", palette);
             if shutdown_btn.clicked() {
                 self.ui.confirm_shutdown = true;
                 self.ui.modal_return_focus = Some(shutdown_btn.id);
@@ -774,11 +802,15 @@ impl App {
                     total,
                 } if *total > 0 => {
                     let frac = *completed as f32 / *total as f32;
-                    ui.add(egui::ProgressBar::new(frac).text(format!(
-                        "{model}: {:.1} / {:.1} GB ({status})",
-                        *completed as f64 / 1e9,
-                        *total as f64 / 1e9
-                    )));
+                    ui.add(theme::progress_bar(
+                        frac,
+                        format!(
+                            "{model}: {:.1} / {:.1} GB ({status})",
+                            *completed as f64 / 1e9,
+                            *total as f64 / 1e9
+                        ),
+                        palette,
+                    ));
                 }
                 PullState::Running { status, .. } => {
                     ui.label(format!("{model}: {status}"));
@@ -866,7 +898,7 @@ impl App {
                 .active_profile()
                 .map(|p| p.models.iter().map(|m| m.name.clone()).collect())
                 .unwrap_or_default();
-            egui::ComboBox::new("default_model", "Default Zed model")
+            let combo = egui::ComboBox::new("default_model", "Default Zed model")
                 .selected_text(
                     self.ui
                         .default_model
@@ -879,6 +911,8 @@ impl App {
                         ui.selectable_value(&mut self.ui.default_model, Some(n.clone()), n);
                     }
                 });
+            let combo_open = egui::ComboBox::is_open(ui.ctx(), combo.response.id);
+            set_accessible_expanded(&combo.response, combo_open);
             if ui
                 .add_enabled(
                     self.st.busy.is_none(),
@@ -932,7 +966,8 @@ impl App {
             let offer = p.as_ref().and_then(|p| self.st.best_offer(p)).cloned();
             let r = egui::Modal::new(egui::Id::new("confirm_launch")).show(ctx, |ui| {
                 let palette = Palette::for_ui(ui);
-                ui.heading("Launch pod?");
+                let title_resp = ui.heading("Launch pod?");
+                mark_modal_dialog(ui, title_resp.id);
                 let Some(p) = p else {
                     ui.label("No active profile is selected.");
                     let close_btn = ui.button("Close");
@@ -997,7 +1032,8 @@ impl App {
             let r = egui::Modal::new(egui::Id::new("confirm_shutdown")).show(ctx, |ui| {
                 let palette = Palette::for_ui(ui);
                 let Some(pod) = pod else {
-                    ui.label("The pod is already gone.");
+                    let title_resp = ui.label("The pod is already gone.");
+                    mark_modal_dialog(ui, title_resp.id);
                     let ok_btn = ui.button("OK");
                     if just_opened {
                         ok_btn.request_focus();
@@ -1012,11 +1048,12 @@ impl App {
                     }
                     return;
                 };
-                ui.heading(if closing {
+                let title_resp = ui.heading(if closing {
                     "The pod is still running"
                 } else {
                     "Shut down the pod?"
                 });
+                mark_modal_dialog(ui, title_resp.id);
                 ui.label(format!(
                     "{} costs {}/hr while it runs.",
                     pod.name,
@@ -1028,7 +1065,7 @@ impl App {
                     "Terminating deletes the pod disk and the models pulled onto it."
                 });
                 ui.horizontal_wrapped(|ui| {
-                    if ui.add(destructive_button("Terminate", palette)).clicked() {
+                    if add_destructive_button(ui, "Terminate", palette).clicked() {
                         // Close the tunnel on purpose first, so the supervisor does
                         // not try to reopen it to a pod that is going away.
                         self.send(Cmd::CloseTunnel);

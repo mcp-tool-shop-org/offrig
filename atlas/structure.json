@@ -263,10 +263,10 @@
             {
               "in": "profiles_panel",
               "kind": "match-err",
-              "line": 605
+              "line": 633
             }
           ],
-          "hash": "7ff6657fc496e36163899bb83093a42683fb23dfbc40c8196c58b510b924708d",
+          "hash": "a10b3c04b30e45a9a37e4b365a8611039df5ec97b5abad5db93be5c50ce7c374",
           "importOrder": [
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/cost.rs",
@@ -296,10 +296,27 @@
             "crates/offrig-core/src/zed.rs"
           ],
           "path": "crates/offrig-app/src/app.rs",
+          "sequences": [
+            {
+              "calls": [
+                {
+                  "line": 137,
+                  "name": "draw_focus_ring",
+                  "target": {
+                    "file": "crates/offrig-app/src/theme.rs"
+                  }
+                }
+              ],
+              "exported": false,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "accessible_collapsing"
+            }
+          ],
           "testsInside": true
         },
         {
-          "hash": "880efa7c874e2d5901bbc3a1dbdab9ed4e0ff4fa5e1eec2da768a3da07bcfb6c",
+          "hash": "f1290713b1d341d9b3d3e80c7b3d782b45d351d3bf8a6d553948c97cbfb76b28",
           "importOrder": [
             "crates/offrig-app/src/app.rs",
             "crates/offrig-app/src/worker/tests.rs",
@@ -478,12 +495,15 @@
         },
         {
           "exports": [
+            "add_destructive_button",
             "configure_style",
             "contrast_ratio",
             "destructive_button",
+            "draw_focus_ring",
+            "progress_bar",
             "relative_luminance"
           ],
-          "hash": "640d88e3b63db82638e1b9bcfaba142987c0a35168f0e6030a9d299ce73158b7",
+          "hash": "975d4d91995b83799b4b75e947517dbfba09efdf813f9d9ad314b9ed9e48d8d6",
           "path": "crates/offrig-app/src/theme.rs",
           "testsInside": true
         },
@@ -888,7 +908,7 @@
           "why": "other"
         }
       ],
-      "unresolvedSites": 5
+      "unresolvedSites": 6
     },
     {
       "dynamicReads": 0,
@@ -9549,7 +9569,7 @@
           "testsInside": true
         },
         {
-          "hash": "01b88fec0bfad9d51760869c82d39a4f40aa7c25b7cea6f094474a27ddfab341",
+          "hash": "fd7533d3a85f918f2ebdc04ceba901ee1c0ea6cb5a17fac998ff0b64fdc8544a",
           "importOrder": [
             "crates/offrig-mcp/tests/common/mod.rs",
             "crates/offrig-core/src/account.rs",
@@ -12906,8 +12926,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "a3f6cc98d2ae2e6e6dd13d0d4c90db39c3dc923b",
-    "tracked": 203
+    "commit": "58f17300227acb75a914341ab626bad77b650816",
+    "tracked": 205
   },
   "landings": [
     {
@@ -13229,6 +13249,17 @@
     {
       "readers": [
         {
+          "by": "site/scripts/verify-a11y.mjs",
+          "call": "readFileSync",
+          "confidence": "ast"
+        }
+      ],
+      "target": "site/src/components/Search.astro",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
           "by": "site/astro.config.mjs",
           "call": "content-collection",
           "confidence": "ast"
@@ -13327,7 +13358,7 @@
       "path": "scripts/verify.sh"
     },
     {
-      "hash": "9b245ca2bd77392bd7d4d4b7339808b0aa1730c647404f0d7d6fb81f6defd379",
+      "hash": "1a07474d7aec408e23d99a149c0d74c23981fabb7aed8bf7121bcd6b019a209b",
       "importNames": [
         {
           "form": "import",
@@ -13397,7 +13428,7 @@
     {
       "entry": "check",
       "entryRule": 1,
-      "hash": "c0900fc5d97ee5ff4947684cb78f292bee3454937f0385bbae246c95b88549c1",
+      "hash": "d98f537df3347c12015ffb1bcb94ba4f490840ccfcab7cb35b537aed7f6011e1",
       "path": "site/scripts/verify-a11y.mjs",
       "sequences": []
     },
@@ -13408,6 +13439,51 @@
     {
       "hash": "63bd595e8e774db75c7ca4f3c314e2d29133316a3639942d68b6c0c7d31266b3",
       "path": "site/src/components/Hero.astro"
+    },
+    {
+      "hash": "d3f7838ecaf6fa4198f8f79d0cb56c9e101bf582b5ea4e7edcd8445a6c98d17d",
+      "importNames": [
+        {
+          "form": "import",
+          "line": 2,
+          "names": [],
+          "purl": "pkg:npm/%40astrojs/starlight",
+          "sideEffect": true,
+          "specifier": "@astrojs/starlight/style/markdown.css",
+          "typeOnly": false
+        }
+      ],
+      "packages": [
+        {
+          "manifest": "site/package.json",
+          "purl": "pkg:npm/%40astrojs/starlight"
+        }
+      ],
+      "path": "site/src/components/MarkdownContent.astro"
+    },
+    {
+      "hash": "20aad08b5a85d75901aac6d7d507157e4b06b182d9734303737baf6c0c37668d",
+      "importNames": [
+        {
+          "form": "import",
+          "line": 2,
+          "names": [
+            {
+              "name": "Icon"
+            }
+          ],
+          "purl": "pkg:npm/%40astrojs/starlight",
+          "specifier": "@astrojs/starlight/components",
+          "typeOnly": false
+        }
+      ],
+      "packages": [
+        {
+          "manifest": "site/package.json",
+          "purl": "pkg:npm/%40astrojs/starlight"
+        }
+      ],
+      "path": "site/src/components/Search.astro"
     },
     {
       "constantOnly": true,
@@ -13603,7 +13679,7 @@
       "path": "site/src/styles/global.css"
     },
     {
-      "hash": "25a209a2f13c72848769085c272c9ed3c1cacbf3f9975c402d54a498dfbb3e1c",
+      "hash": "3eba1c433c8c01151bb590595b8d62a32458aeaa4cf6216cad7eee35c2e3bae9",
       "path": "site/src/styles/starlight-custom.css"
     },
     {

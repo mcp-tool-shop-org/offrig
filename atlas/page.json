@@ -51,57 +51,46 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 13,
+      "added": 2,
       "assigned": 0,
-      "changed": 5,
+      "changed": 7,
       "moved": 0,
-      "parts": 3,
-      "removed": 1,
+      "parts": 2,
+      "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
-        "kind": "door",
-        "sentence": "ci now also runs crates/offrig-core/src/store/tests.rs, crates/offrig-mcp/src/tools/memory.rs and crates/offrig-mcp/src/tools/planning.rs.",
+        "kind": "landing",
+        "sentence": "site/src/components/Search.astro is now read by site/scripts/verify-a11y.mjs.",
         "subjects": [
-          ".github/workflows/ci.yml",
-          "crates/offrig-core/src/store/tests.rs",
-          "crates/offrig-mcp/src/tools/memory.rs",
-          "crates/offrig-mcp/src/tools/planning.rs"
+          "site/src/components/Search.astro",
+          "site/scripts/verify-a11y.mjs"
         ]
       },
       {
-        "kind": "door",
-        "sentence": "ci no longer runs crates/offrig-core/src/store.rs.",
+        "kind": "unassigned",
+        "sentence": "site/src/components/MarkdownContent.astro is new and belongs to no part, so atlas check fails on it against the previous map.",
         "subjects": [
-          ".github/workflows/ci.yml",
-          "crates/offrig-core/src/store.rs"
+          "site/src/components/MarkdownContent.astro"
         ]
       },
       {
-        "kind": "door",
-        "sentence": "release now also runs crates/offrig-core/src/store/tests.rs, crates/offrig-mcp/src/tools/memory.rs and crates/offrig-mcp/src/tools/planning.rs.",
+        "kind": "unassigned",
+        "sentence": "site/src/components/Search.astro is new and belongs to no part, so atlas check fails on it against the previous map.",
         "subjects": [
-          ".github/workflows/release.yml",
-          "crates/offrig-core/src/store/tests.rs",
-          "crates/offrig-mcp/src/tools/memory.rs",
-          "crates/offrig-mcp/src/tools/planning.rs"
+          "site/src/components/Search.astro"
         ]
-      },
-      {
-        "kind": "door",
-        "sentence": "And 1 more change to a door.",
-        "subjects": []
       },
       {
         "kind": "counts",
-        "sentence": "13 files added, 1 removed and 5 changed content, across 3 parts.",
+        "sentence": "2 files added and 7 changed content, across 2 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "bafc5ccc712ccf3f32c2d1a54af7a8eae7f898aa",
-      "generatedAt": "2027-01-02T01:17:56.932Z"
+      "commit": "a3f6cc98d2ae2e6e6dd13d0d4c90db39c3dc923b",
+      "generatedAt": "2027-01-02T02:24:37.212Z"
     },
     "unchanged": false
   },
@@ -172,9 +161,9 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 12 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "a3f6cc98d2ae2e6e6dd13d0d4c90db39c3dc923b",
+  "commit": "58f17300227acb75a914341ab626bad77b650816",
   "defaultBranch": "main",
-  "derived": "7 parts, mostly Rust (117 files), Python (3), Astro (2), CSS (2), JavaScript (2), TypeScript (2), PowerShell (1) and shell (1). Work enters through 11 doors; the busiest is ci, which reaches 6 parts. It deploys a site to GitHub Pages. People run offrig-app and offrig-mcp. config_and_manifest, offrig, runpod_api and verify_and_redaction are commands built from crates/offrig-cli and fuzz (nothing ships them).",
+  "derived": "7 parts, mostly Rust (117 files), Astro (4), Python (3), CSS (2), JavaScript (2), TypeScript (2), PowerShell (1) and shell (1). Work enters through 11 doors; the busiest is ci, which reaches 6 parts. It deploys a site to GitHub Pages. People run offrig-app and offrig-mcp. config_and_manifest, offrig, runpod_api and verify_and_redaction are commands built from crates/offrig-cli and fuzz (nothing ships them).",
   "doors": [
     {
       "checks": [
@@ -773,13 +762,13 @@
       ]
     }
   ],
-  "generatedAt": "2027-01-02T02:24:37.212Z",
+  "generatedAt": "2027-01-02T03:04:38.293Z",
   "limits": [
-    "5 imports could not be resolved: `crates/offrig-app/src/app/more_ui_tests.rs` imports `egui::accesskit::Invalid`; `crates/offrig-app/src/app/more_ui_tests.rs` imports `egui::accesskit::Live`; `crates/offrig-app/src/app/more_ui_tests.rs` imports `egui::accesskit::Role`; and 2 more.",
+    "6 imports could not be resolved: `crates/offrig-app/src/app/more_ui_tests.rs` imports `egui::accesskit::Invalid`; `crates/offrig-app/src/app/more_ui_tests.rs` imports `egui::accesskit::Live`; `crates/offrig-app/src/app/more_ui_tests.rs` imports `egui::accesskit::Role`; and 3 more.",
     "14 writes and 9 reads use paths built at run time and are not named here.",
     "11 writes and 14 reads go to a path their caller passes, not to this repository.",
     "6 writes go to a temporary directory, not to this repository.",
-    "23 files belong to no part: scripts/verify.ps1, scripts/verify.sh, site/astro.config.mjs and 20 more.",
+    "25 files belong to no part: scripts/verify.ps1, scripts/verify.sh, site/astro.config.mjs and 22 more.",
     "Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window."
   ],
   "mainDoor": ".github/workflows/ci.yml",

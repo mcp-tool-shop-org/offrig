@@ -33,8 +33,10 @@ function readReferencedCss(html) {
 
 const landingHtml = readDist('index.html');
 const handbookHtml = readDist('handbook/index.html');
+const handbookConfigHtml = readDist('handbook/configuration/index.html');
 const landingCssBundle = readReferencedCss(landingHtml).map((f) => f.css).join('\n');
 const handbookCssBundle = readReferencedCss(handbookHtml).map((f) => f.css).join('\n');
+const searchComponentSrc = readFileSync(resolve(siteDir, 'src/components/Search.astro'), 'utf8');
 
 // 1. Placeholder tokens preserved intact (escaped as &lt;...&gt;, zero bare tags, zero double-escaping)
 for (const token of ['id', 'version', 'path', 'project']) {
@@ -181,6 +183,49 @@ check(
     /\.expressive-code\s+\.copy\s+button/.test(handbookCssBundle) &&
     /--ec-frm-inlBtnBrd\s*:\s*#555962/i.test(handbookCssBundle),
   'missing focus-visible or Expressive Code copy-button border rules',
+);
+check(
+  'handbook CSS defines >= 3:1 --ec-focusBrd in dark (#67e8f9) & light (#0e7490) and pre:focus-visible outline',
+  /--ec-focusBrd\s*:\s*#67e8f9\b/i.test(handbookCssBundle) &&
+    /--ec-focusBrd\s*:\s*#0e7490\b/i.test(handbookCssBundle) &&
+    /pre:focus-visible/.test(handbookCssBundle),
+  'missing --ec-focusBrd dark/light tokens or pre:focus-visible outline',
+);
+check(
+  'handbook CSS defines >= 3:1 search borders (--sl-color-hairline) and >= 4.5:1 placeholder with opacity: 1',
+  /--sl-color-hairline\s*:\s*#8c92a4\b/i.test(handbookCssBundle) &&
+    /--sl-color-hairline\s*:\s*#686e7a\b/i.test(handbookCssBundle) &&
+    /\.pagefind-ui__search-input::placeholder\s*\{[^}]*opacity\s*:\s*1\b/i.test(handbookCssBundle),
+  'missing high-contrast search hairline or placeholder opacity: 1 rule',
+);
+check(
+  'handbook CSS defines .sl-table-scroll keyboard scroll wrapper with inner table display: table',
+  /\.sl-table-scroll\s*\{[^}]*overflow-x\s*:\s*auto\b/i.test(handbookCssBundle) &&
+    /\.sl-table-scroll\s+table\s*\{[^}]*display\s*:\s*table\b/i.test(handbookCssBundle),
+  'missing .sl-table-scroll overflow-x: auto or inner table display: table',
+);
+check(
+  'handbook configuration page wraps tables in keyboard-focusable .sl-table-scroll regions',
+  /<div\s+class="sl-table-scroll"\s+tabindex="0"\s+role="region"\s+aria-label="[^"]+">[\s\S]*?<table\b/i.test(
+    handbookConfigHtml,
+  ),
+  'missing .sl-table-scroll wrapper around handbook table',
+);
+check(
+  'handbook configuration page renders keyboard-focusable <pre tabindex="0" role="region" aria-label="..."> blocks',
+  /<pre\b[^>]*\btabindex="0"[^>]*\brole="region"[^>]*\baria-label="[^"]+"/i.test(handbookConfigHtml) ||
+    /<pre\b[^>]*\brole="region"[^>]*\btabindex="0"[^>]*\baria-label="[^"]+"/i.test(handbookConfigHtml),
+  'missing focusable <pre> with tabindex="0" role="region" aria-label',
+);
+check(
+  'Search.astro observes #starlight__search for .pagefind-ui__message live region with disconnectedCallback cleanup',
+  searchComponentSrc.includes('MutationObserver') &&
+    searchComponentSrc.includes('.pagefind-ui__message') &&
+    searchComponentSrc.includes("setAttribute('role', 'status')") &&
+    searchComponentSrc.includes("setAttribute('aria-live', 'polite')") &&
+    searchComponentSrc.includes("setAttribute('aria-atomic', 'true')") &&
+    searchComponentSrc.includes('disconnectedCallback()'),
+  'Search.astro missing MutationObserver live-region attributes or disconnectedCallback cleanup',
 );
 
 // 6. npm audit --audit-level=moderate (covers moderate, high, critical) exits 0 with 0 vulnerabilities

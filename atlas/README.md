@@ -1,20 +1,19 @@
 # offrig: how it works
 
-Mapped at 2027-01-02 from commit a3f6cc9 by Atlas 1.28.0.
+Mapped at 2027-01-02 from commit 58f1730 by Atlas 1.28.0.
 
 ## What this is
 
 Runs big models on RunPod and wires them into Zed through an SSH tunnel, so they never run on the local GPU. A Rust core library with a CLI and an egui desktop app on top. (written by a person)
 
-7 parts, mostly Rust (117 files), Python (3), Astro (2), CSS (2), JavaScript (2), TypeScript (2), PowerShell (1) and shell (1). Work enters through 11 doors; the busiest is ci, which reaches 6 parts. It deploys a site to GitHub Pages. People run offrig-app and offrig-mcp. config_and_manifest, offrig, runpod_api and verify_and_redaction are commands built from crates/offrig-cli and fuzz (nothing ships them).
+7 parts, mostly Rust (117 files), Astro (4), Python (3), CSS (2), JavaScript (2), TypeScript (2), PowerShell (1) and shell (1). Work enters through 11 doors; the busiest is ci, which reaches 6 parts. It deploys a site to GitHub Pages. People run offrig-app and offrig-mcp. config_and_manifest, offrig, runpod_api and verify_and_redaction are commands built from crates/offrig-cli and fuzz (nothing ships them).
 
-## What changed since 2027-01-02 (bafc5cc)
+## What changed since 2027-01-02 (a3f6cc9)
 
-- ci now also runs crates/offrig-core/src/store/tests.rs, crates/offrig-mcp/src/tools/memory.rs and crates/offrig-mcp/src/tools/planning.rs.
-- ci no longer runs crates/offrig-core/src/store.rs.
-- release now also runs crates/offrig-core/src/store/tests.rs, crates/offrig-mcp/src/tools/memory.rs and crates/offrig-mcp/src/tools/planning.rs.
-- And 1 more change to a door.
-- 13 files added, 1 removed and 5 changed content, across 3 parts.
+- site/src/components/Search.astro is now read by site/scripts/verify-a11y.mjs.
+- site/src/components/MarkdownContent.astro is new and belongs to no part, so atlas check fails on it against the previous map.
+- site/src/components/Search.astro is new and belongs to no part, so atlas check fails on it against the previous map.
+- 2 files added and 7 changed content, across 2 parts.
 
 ## What comes in
 
@@ -112,11 +111,11 @@ Start at fuzz/fuzz_targets/config_and_manifest.rs, which leads on to crates/offr
 
 ## What this map cannot see
 
-- 5 imports could not be resolved: `crates/offrig-app/src/app/more_ui_tests.rs` imports `egui::accesskit::Invalid`; `crates/offrig-app/src/app/more_ui_tests.rs` imports `egui::accesskit::Live`; `crates/offrig-app/src/app/more_ui_tests.rs` imports `egui::accesskit::Role`; and 2 more.
+- 6 imports could not be resolved: `crates/offrig-app/src/app/more_ui_tests.rs` imports `egui::accesskit::Invalid`; `crates/offrig-app/src/app/more_ui_tests.rs` imports `egui::accesskit::Live`; `crates/offrig-app/src/app/more_ui_tests.rs` imports `egui::accesskit::Role`; and 3 more.
 - 14 writes and 9 reads use paths built at run time and are not named here.
 - 11 writes and 14 reads go to a path their caller passes, not to this repository.
 - 6 writes go to a temporary directory, not to this repository.
-- 23 files belong to no part: scripts/verify.ps1, scripts/verify.sh, site/astro.config.mjs and 20 more.
+- 25 files belong to no part: scripts/verify.ps1, scripts/verify.sh, site/astro.config.mjs and 22 more.
 - Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window.
 
 Regenerate with `npx --yes @dogfood-lab/atlas map`.
