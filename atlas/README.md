@@ -1,6 +1,6 @@
 # offrig: how it works
 
-Mapped at 2027-01-02 from commit 58f1730 by Atlas 1.28.0.
+Mapped at 2027-01-02 from commit e9637fe by Atlas 1.28.0.
 
 ## What this is
 
@@ -8,12 +8,9 @@ Runs big models on RunPod and wires them into Zed through an SSH tunnel, so they
 
 7 parts, mostly Rust (117 files), Astro (4), Python (3), CSS (2), JavaScript (2), TypeScript (2), PowerShell (1) and shell (1). Work enters through 11 doors; the busiest is ci, which reaches 6 parts. It deploys a site to GitHub Pages. People run offrig-app and offrig-mcp. config_and_manifest, offrig, runpod_api and verify_and_redaction are commands built from crates/offrig-cli and fuzz (nothing ships them).
 
-## What changed since 2027-01-02 (a3f6cc9)
+## What changed since 2027-01-02 (58f1730)
 
-- site/src/components/Search.astro is now read by site/scripts/verify-a11y.mjs.
-- site/src/components/MarkdownContent.astro is new and belongs to no part, so atlas check fails on it against the previous map.
-- site/src/components/Search.astro is new and belongs to no part, so atlas check fails on it against the previous map.
-- 2 files added and 7 changed content, across 2 parts.
+Nothing structural changed since 2027-01-02; 7 files changed content.
 
 ## What comes in
 
@@ -70,14 +67,9 @@ ci writes nothing this map can see.
 
 ## What tends to change together
 
-- **crates/offrig-cli/src/verify_cmd.rs** and **crates/offrig-core/src/calibrate_run.rs** changed together in 7 of 10 commits, and the offrig-cli part imports the offrig-core part.
-- **crates/offrig-app/src/app.rs** and **crates/offrig-app/src/main.rs** changed together in 4 of 7 commits, inside the offrig-app part.
-- **crates/offrig-app/src/app.rs** and **crates/offrig-app/src/worker.rs** changed together in 5 of 10 commits, inside the offrig-app part.
-- **crates/offrig-core/src/calibrate_run.rs** and **crates/offrig-core/src/verify.rs** changed together in 5 of 10 commits, inside the offrig-core part.
+No two source files changed together often enough to name.
 
-Confidence is low: fewer than 25 source files reach 10 revisions in the window.
-
-Window: 180 days; a pair counts from 3 shared commits, since 12 source files reach 10 revisions; the floor rises to 10 when 25 do.
+Window: 180 days; a pair counts from 3 shared commits, since the window holds fewer than 30 qualifying commits.
 
 ## What no test touches
 
@@ -111,11 +103,11 @@ Start at fuzz/fuzz_targets/config_and_manifest.rs, which leads on to crates/offr
 
 ## What this map cannot see
 
-- 6 imports could not be resolved: `crates/offrig-app/src/app/more_ui_tests.rs` imports `egui::accesskit::Invalid`; `crates/offrig-app/src/app/more_ui_tests.rs` imports `egui::accesskit::Live`; `crates/offrig-app/src/app/more_ui_tests.rs` imports `egui::accesskit::Role`; and 3 more.
+- 9 imports could not be resolved: `crates/offrig-app/src/app/more_ui_tests.rs` imports `egui::accesskit::Invalid`; `crates/offrig-app/src/app/more_ui_tests.rs` imports `egui::accesskit::Live`; `crates/offrig-app/src/app/more_ui_tests.rs` imports `egui::accesskit::Role`; and 6 more.
 - 14 writes and 9 reads use paths built at run time and are not named here.
 - 11 writes and 14 reads go to a path their caller passes, not to this repository.
 - 6 writes go to a temporary directory, not to this repository.
 - 25 files belong to no part: scripts/verify.ps1, scripts/verify.sh, site/astro.config.mjs and 22 more.
-- Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window.
+- Statistics confidence is low: fewer than 30 qualifying commits in the window, and fewer than 25 source files reach 10 revisions.
 
 Regenerate with `npx --yes @dogfood-lab/atlas map`.
