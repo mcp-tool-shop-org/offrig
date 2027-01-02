@@ -125,6 +125,62 @@ fn mark_modal_dialog(ui: &egui::Ui, title_id: egui::Id) {
     });
 }
 
+fn mark_heading(resp: &egui::Response, level: usize) {
+    resp.ctx.accesskit_node_builder(resp.id, |node| {
+        if let Some(val) = node.value().map(str::to_owned) {
+            node.set_label(val);
+        }
+        node.set_role(egui::accesskit::Role::Heading);
+        node.set_level(level);
+    });
+}
+
+fn accessible_heading(
+    ui: &mut egui::Ui,
+    text: impl Into<egui::RichText>,
+    level: usize,
+) -> egui::Response {
+    let resp = ui.heading(text);
+    mark_heading(&resp, level);
+    resp
+}
+
+fn mark_table(ui: &egui::Ui, label: &str, rows: usize, cols: usize) {
+    let label: Box<str> = label.into();
+    ui.ctx().accesskit_node_builder(ui.unique_id(), |node| {
+        node.set_role(egui::accesskit::Role::Table);
+        node.set_label(label);
+        node.set_row_count(rows);
+        node.set_column_count(cols);
+    });
+}
+
+fn mark_table_cell(resp: &egui::Response, role: egui::accesskit::Role, row: usize, col: usize) {
+    resp.ctx.accesskit_node_builder(resp.id, |node| {
+        if let Some(val) = node.value().map(str::to_owned) {
+            node.set_label(val);
+        }
+        node.set_role(role);
+        node.set_row_index(row);
+        node.set_column_index(col);
+    });
+}
+
+fn scroll_focused_into_view(ui: &mut egui::Ui, last_focused: Option<egui::Id>) {
+    let Some(id) = ui.ctx().memory(|m| m.focused()) else {
+        return;
+    };
+    if last_focused == Some(id) {
+        return;
+    }
+    if let Some(resp) = ui.ctx().read_response(id)
+        && ui.min_rect().intersects(resp.rect)
+    {
+        ui.scroll_to_rect(resp.rect, None);
+        ui.ctx().request_repaint();
+    }
+}
+
 fn accessible_collapsing<R>(
     ui: &mut egui::Ui,
     heading: impl Into<egui::WidgetText>,
@@ -155,6 +211,7 @@ pub struct State {
     pub error: Option<String>,
     pub busy: Option<String>,
     pub pulls: BTreeMap<String, PullState>,
+    pub last_pull_completed: Option<String>,
     pub tunnel: bool,
     pub pod_models: Vec<Tag>,
     pub guard: Vec<Check>,
@@ -176,6 +233,7 @@ impl State {
                     self.tunnel = false;
                     self.gpus.clear();
                     self.idle = None;
+                    self.last_pull_completed = None;
                 }
             }
             Update::Offers(n, o) => {
@@ -190,7 +248,11 @@ impl State {
             Update::Pull { model, state } => {
                 if state == PullState::Done {
                     self.pulls.remove(&model);
+                    self.last_pull_completed = Some(model);
                 } else {
+                    if self.last_pull_completed.as_deref() == Some(model.as_str()) {
+                        self.last_pull_completed = None;
+                    }
                     self.pulls.insert(model, state);
                 }
             }
@@ -280,6 +342,9 @@ struct Ui {
     active_modal: Option<ActiveModal>,
     modal_return_focus: Option<egui::Id>,
     pending_focus_restore: Option<egui::Id>,
+    log_unpinned: bool,
+    last_focused: Option<egui::Id>,
+    zed_combo_was_open: bool,
 }
 
 pub struct App {
@@ -337,6 +402,7 @@ impl App {
                 ctx.request_repaint();
             }
         }
+        let last_focused = self.ui.last_focused;
         egui::Panel::top("top").show(root, |ui| self.top_bar(ui));
         egui::Panel::bottom("log")
             .resizable(true)
@@ -350,12 +416,21 @@ impl App {
                     .id_salt("profiles_scroll")
                     .auto_shrink([false, false])
                     .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible)
-                    .show(ui, |ui| self.profiles_panel(ui));
+                    .show(ui, |ui| {
+                        self.profiles_panel(ui);
+                        scroll_focused_into_view(ui, last_focused);
+                    });
             });
         egui::CentralPanel::default().show(root, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| self.pod_panel(ui));
+            egui::ScrollArea::vertical()
+                .id_salt("pod_scroll")
+                .show(ui, |ui| {
+                    self.pod_panel(ui);
+                    scroll_focused_into_view(ui, last_focused);
+                });
         });
         self.modals(&ctx);
+        self.ui.last_focused = ctx.memory(|m| m.focused());
     }
 
     fn active_modal(&self) -> Option<ActiveModal> {
@@ -382,7 +457,7 @@ impl App {
     fn top_bar(&mut self, ui: &mut egui::Ui) {
         let palette = Palette::for_ui(ui);
         ui.horizontal_wrapped(|ui| {
-            ui.heading("offrig");
+            accessible_heading(ui, "offrig", 1);
             ui.separator();
             match &self.st.account {
                 Some(a) => {
@@ -438,9 +513,11 @@ impl App {
 
     fn log_panel(&mut self, ui: &mut egui::Ui) {
         let palette = Palette::for_ui(ui);
-        ui.label(RichText::new("Activity").strong());
-        egui::ScrollArea::vertical()
-            .stick_to_bottom(true)
+        let heading = ui.label(RichText::new("Activity").strong());
+        mark_heading(&heading, 2);
+        let scroll_out = egui::ScrollArea::vertical()
+            .id_salt("activity_log_scroll")
+            .stick_to_bottom(!self.ui.log_unpinned)
             .auto_shrink([false, false])
             .show(ui, |ui| {
                 for line in &self.st.log {
@@ -452,23 +529,70 @@ impl App {
                     ui.label(RichText::new(line).monospace().color(color));
                 }
             });
+        let log_region = ui.interact(
+            scroll_out.inner_rect,
+            ui.id().with("activity_log_region"),
+            egui::Sense::click(),
+        );
+        ui.ctx().accesskit_node_builder(log_region.id, |node| {
+            node.set_role(egui::accesskit::Role::Log);
+            node.set_label("Activity log");
+        });
+        if log_region.clicked() {
+            log_region.request_focus();
+        }
+        if log_region.has_focus() {
+            theme::draw_focus_ring(ui, scroll_out.inner_rect, palette);
+            let max_offset = (scroll_out.content_size.y - scroll_out.inner_rect.height()).max(0.0);
+            let line_step = 24.0;
+            let page_step = (scroll_out.inner_rect.height() - line_step).max(line_step);
+            let mut next_y = None;
+            ui.input_mut(|i| {
+                if i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowDown) {
+                    next_y = Some((scroll_out.state.offset.y + line_step).clamp(0.0, max_offset));
+                } else if i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowUp) {
+                    next_y = Some((scroll_out.state.offset.y - line_step).clamp(0.0, max_offset));
+                } else if i.consume_key(egui::Modifiers::NONE, egui::Key::PageDown) {
+                    next_y = Some((scroll_out.state.offset.y + page_step).clamp(0.0, max_offset));
+                } else if i.consume_key(egui::Modifiers::NONE, egui::Key::PageUp) {
+                    next_y = Some((scroll_out.state.offset.y - page_step).clamp(0.0, max_offset));
+                } else if i.consume_key(egui::Modifiers::NONE, egui::Key::Home) {
+                    next_y = Some(0.0);
+                } else if i.consume_key(egui::Modifiers::NONE, egui::Key::End) {
+                    next_y = Some(max_offset);
+                }
+            });
+            if let Some(y) = next_y {
+                let mut state = scroll_out.state;
+                state.offset.y = y;
+                state.store(ui.ctx(), scroll_out.id);
+                self.ui.log_unpinned = y < max_offset - 1.0;
+                ui.ctx().request_repaint();
+            }
+        }
     }
 
     fn profiles_panel(&mut self, ui: &mut egui::Ui) {
         let palette = Palette::for_ui(ui);
-        ui.heading("Profiles");
+        let profiles_heading = accessible_heading(ui, "Profiles", 2);
         let Some(cfg) = self.st.cfg.clone() else {
             ui.label("Loading…");
             return;
         };
         let mut chosen = cfg.active_profile.clone();
-        for p in &cfg.profiles {
-            ui.radio_value(
-                &mut chosen,
-                p.name.clone(),
-                format!("{} ({:?})", p.name, p.tier),
-            );
-        }
+        ui.scope(|ui| {
+            ui.ctx().accesskit_node_builder(ui.unique_id(), |node| {
+                node.set_role(egui::accesskit::Role::RadioGroup);
+                node.push_labelled_by(profiles_heading.id.accesskit_id());
+            });
+            for p in &cfg.profiles {
+                ui.radio_value(
+                    &mut chosen,
+                    p.name.clone(),
+                    format!("{} ({:?})", p.name, p.tier),
+                );
+            }
+        });
         if chosen != cfg.active_profile {
             self.send(Cmd::SetProfile(chosen));
         }
@@ -476,43 +600,65 @@ impl App {
         let Some(p) = self.st.active_profile().cloned() else {
             return;
         };
-        egui::Grid::new("profile").num_columns(2).show(ui, |ui| {
-            ui.label("GPUs");
-            ui.label(format!("{} × first free of:", p.gpu_count));
-            ui.end_row();
-            for g in &p.gpu_type_ids {
-                ui.label("");
-                ui.label(g.trim_start_matches("NVIDIA "));
+        let profile_rows = 5 + p.gpu_type_ids.len();
+        ui.scope(|ui| {
+            mark_table(ui, "Profile details", profile_rows, 2);
+            egui::Grid::new("profile").num_columns(2).show(ui, |ui| {
+                let mut row = 0;
+                let k = ui.label("GPUs");
+                let v = ui.label(format!("{} × first free of:", p.gpu_count));
+                mark_table_cell(&k, egui::accesskit::Role::RowHeader, row, 0);
+                mark_table_cell(&v, egui::accesskit::Role::Cell, row, 1);
                 ui.end_row();
-            }
-            ui.label("Models");
-            ui.label(
-                p.models
-                    .iter()
-                    .map(|m| format!("{} ({:.0} GB)", m.name, m.size_gb))
-                    .collect::<Vec<_>>()
-                    .join("\n"),
-            );
-            ui.end_row();
-            ui.label("Context");
-            ui.label(format!("{} tokens", p.context_length));
-            ui.end_row();
-            ui.label("If no GPUs");
-            ui.label(if p.wait_for_gpu_minutes > 0 {
-                format!(
-                    "wait up to {} min (nothing rented while waiting)",
-                    p.wait_for_gpu_minutes
-                )
-            } else {
-                "fail at once".to_string()
+                row += 1;
+                for g in &p.gpu_type_ids {
+                    let k = ui.label("");
+                    let v = ui.label(g.trim_start_matches("NVIDIA "));
+                    mark_table_cell(&k, egui::accesskit::Role::RowHeader, row, 0);
+                    mark_table_cell(&v, egui::accesskit::Role::Cell, row, 1);
+                    ui.end_row();
+                    row += 1;
+                }
+                let k = ui.label("Models");
+                let v = ui.label(
+                    p.models
+                        .iter()
+                        .map(|m| format!("{} ({:.0} GB)", m.name, m.size_gb))
+                        .collect::<Vec<_>>()
+                        .join("\n"),
+                );
+                mark_table_cell(&k, egui::accesskit::Role::RowHeader, row, 0);
+                mark_table_cell(&v, egui::accesskit::Role::Cell, row, 1);
+                ui.end_row();
+                row += 1;
+                let k = ui.label("Context");
+                let v = ui.label(format!("{} tokens", p.context_length));
+                mark_table_cell(&k, egui::accesskit::Role::RowHeader, row, 0);
+                mark_table_cell(&v, egui::accesskit::Role::Cell, row, 1);
+                ui.end_row();
+                row += 1;
+                let k = ui.label("If no GPUs");
+                let v = ui.label(if p.wait_for_gpu_minutes > 0 {
+                    format!(
+                        "wait up to {} min (nothing rented while waiting)",
+                        p.wait_for_gpu_minutes
+                    )
+                } else {
+                    "fail at once".to_string()
+                });
+                mark_table_cell(&k, egui::accesskit::Role::RowHeader, row, 0);
+                mark_table_cell(&v, egui::accesskit::Role::Cell, row, 1);
+                ui.end_row();
+                row += 1;
+                let k = ui.label("Storage");
+                let v = ui.label(match &p.network_volume_id {
+                    Some(v) => format!("network volume {v} (kept between pods)"),
+                    None => format!("{} GB pod disk (deleted with the pod)", p.volume_gb),
+                });
+                mark_table_cell(&k, egui::accesskit::Role::RowHeader, row, 0);
+                mark_table_cell(&v, egui::accesskit::Role::Cell, row, 1);
+                ui.end_row();
             });
-            ui.end_row();
-            ui.label("Storage");
-            ui.label(match &p.network_volume_id {
-                Some(v) => format!("network volume {v} (kept between pods)"),
-                None => format!("{} GB pod disk (deleted with the pod)", p.volume_gb),
-            });
-            ui.end_row();
         });
         ui.separator();
         match self.st.best_offer(&p) {
@@ -574,33 +720,46 @@ impl App {
         ui.separator();
         accessible_collapsing(ui, "GPU market", palette, |ui| {
             if let Some(offers) = self.st.offers.get(&p.gpu_count) {
-                egui::Grid::new("market").striped(true).show(ui, |ui| {
-                    ui.label(RichText::new(format!("GPU ×{}", p.gpu_count)).strong());
-                    ui.label(RichText::new("VRAM").strong());
-                    ui.label(RichText::new("$/hr").strong());
-                    ui.end_row();
-                    for o in offers.iter().filter(|o| o.price_per_hr.is_some()) {
-                        let listed = p.gpu_type_ids.contains(&o.id);
-                        let short_name = o.id.trim_start_matches("NVIDIA ");
-                        let name = if listed {
-                            RichText::new(format!("{short_name} [Active]")).strong()
-                        } else {
-                            RichText::new(short_name)
-                        };
-                        ui.label(name);
-                        ui.label(format!("{} GB", o.total_vram_gb()));
-                        ui.label(o.price_per_hr.map(money).unwrap_or_default());
+                let priced: Vec<&GpuOffer> =
+                    offers.iter().filter(|o| o.price_per_hr.is_some()).collect();
+                ui.scope(|ui| {
+                    mark_table(ui, "GPU market offers", 1 + priced.len(), 3);
+                    egui::Grid::new("market").striped(true).show(ui, |ui| {
+                        let h0 = ui.label(RichText::new(format!("GPU ×{}", p.gpu_count)).strong());
+                        let h1 = ui.label(RichText::new("VRAM").strong());
+                        let h2 = ui.label(RichText::new("$/hr").strong());
+                        mark_table_cell(&h0, egui::accesskit::Role::ColumnHeader, 0, 0);
+                        mark_table_cell(&h1, egui::accesskit::Role::ColumnHeader, 0, 1);
+                        mark_table_cell(&h2, egui::accesskit::Role::ColumnHeader, 0, 2);
                         ui.end_row();
-                    }
+                        for (idx, o) in priced.iter().enumerate() {
+                            let row = idx + 1;
+                            let listed = p.gpu_type_ids.contains(&o.id);
+                            let short_name = o.id.trim_start_matches("NVIDIA ");
+                            let name = if listed {
+                                RichText::new(format!("{short_name} [Active]")).strong()
+                            } else {
+                                RichText::new(short_name)
+                            };
+                            let c0 = ui.label(name);
+                            let c1 = ui.label(format!("{} GB", o.total_vram_gb()));
+                            let c2 = ui.label(o.price_per_hr.map(money).unwrap_or_default());
+                            mark_table_cell(&c0, egui::accesskit::Role::RowHeader, row, 0);
+                            mark_table_cell(&c1, egui::accesskit::Role::Cell, row, 1);
+                            mark_table_cell(&c2, egui::accesskit::Role::Cell, row, 2);
+                            ui.end_row();
+                        }
+                    });
                 });
             }
         });
         accessible_collapsing(ui, "Auto-stop", palette, |ui| {
             let current = cfg.auto_stop_idle_minutes;
-            ui.label(match current {
+            let auto_stop_status = ui.label(match current {
                 Some(m) => format!("Terminate the pod after {m} minutes with every GPU idle."),
                 None => "Off: the pod runs until you shut it down.".into(),
             });
+            mark_live(&auto_stop_status, egui::accesskit::Live::Polite);
             let hint_resp = ui.label(
                 RichText::new(format!(
                     "Enter a whole number of minutes (minimum {MIN_AUTO_STOP_MINUTES})."
@@ -656,7 +815,7 @@ impl App {
     fn pod_panel(&mut self, ui: &mut egui::Ui) {
         let palette = Palette::for_ui(ui);
         let Some(pod) = self.st.current_pod().cloned() else {
-            ui.heading("No pod running");
+            accessible_heading(ui, "No pod running", 2);
             ui.label("Pick a profile and launch it. Models then run on RunPod, and Zed reaches them only through offrig's tunnel.");
             let others: Vec<&Pod> = self
                 .st
@@ -681,72 +840,99 @@ impl App {
             }
             return;
         };
-        ui.heading(format!("{} ({})", pod.name, pod.id));
-        egui::Grid::new("pod").num_columns(2).show(ui, |ui| {
-            ui.label("Status");
-            ui.label(&pod.desired_status);
-            ui.end_row();
-            ui.label("GPU");
-            ui.label(format!(
-                "{} × {}",
-                pod.gpu_count.max(1),
-                pod.gpu_type().unwrap_or("?")
-            ));
-            ui.end_row();
-            ui.label("Cost");
-            ui.label(format!(
-                "{}/hr, {} since start",
-                money(pod.cost_per_hr),
-                self.st
-                    .pod_session_cost(cost::now_unix())
-                    .map(money)
-                    .unwrap_or_else(|| "?".into())
-            ));
-            ui.end_row();
-            ui.label("SSH");
-            ui.label(
-                pod.ssh_endpoint()
-                    .map_or("not yet".into(), |(h, p)| format!("{h}:{p}")),
-            );
-            ui.end_row();
-            ui.label("Tunnel");
-            let port = self.st.cfg.as_ref().map_or(0, |c| c.tunnel_port);
-            ui.label(if self.st.tunnel {
-                RichText::new(format!("open on 127.0.0.1:{port}")).color(palette.ok)
-            } else {
-                RichText::new("closed: Zed's pod models are unreachable").color(palette.warn)
-            });
-            ui.end_row();
-            if !self.st.gpus.is_empty() {
-                ui.label("GPU load");
-                ui.label(
+        accessible_heading(ui, format!("{} ({})", pod.name, pod.id), 2);
+        let pod_rows =
+            5 + usize::from(!self.st.gpus.is_empty()) + usize::from(self.st.idle.is_some());
+        ui.scope(|ui| {
+            mark_table(ui, "Pod details", pod_rows, 2);
+            egui::Grid::new("pod").num_columns(2).show(ui, |ui| {
+                let mut row = 0;
+                let k = ui.label("Status");
+                let v = ui.label(&pod.desired_status);
+                mark_table_cell(&k, egui::accesskit::Role::RowHeader, row, 0);
+                mark_table_cell(&v, egui::accesskit::Role::Cell, row, 1);
+                ui.end_row();
+                row += 1;
+                let k = ui.label("GPU");
+                let v = ui.label(format!(
+                    "{} × {}",
+                    pod.gpu_count.max(1),
+                    pod.gpu_type().unwrap_or("?")
+                ));
+                mark_table_cell(&k, egui::accesskit::Role::RowHeader, row, 0);
+                mark_table_cell(&v, egui::accesskit::Role::Cell, row, 1);
+                ui.end_row();
+                row += 1;
+                let k = ui.label("Cost");
+                let v = ui.label(format!(
+                    "{}/hr, {} since start",
+                    money(pod.cost_per_hr),
                     self.st
-                        .gpus
-                        .iter()
-                        .map(|g| {
-                            format!(
-                                "#{} {}% · {:.0}/{:.0} GB",
-                                g.index,
-                                g.util_pct,
-                                g.mem_used_mb as f64 / 1024.0,
-                                g.mem_total_mb as f64 / 1024.0
-                            )
-                        })
-                        .collect::<Vec<_>>()
-                        .join("\n"),
+                        .pod_session_cost(cost::now_unix())
+                        .map(money)
+                        .unwrap_or_else(|| "?".into())
+                ));
+                mark_table_cell(&k, egui::accesskit::Role::RowHeader, row, 0);
+                mark_table_cell(&v, egui::accesskit::Role::Cell, row, 1);
+                ui.end_row();
+                row += 1;
+                let k = ui.label("SSH");
+                let v = ui.label(
+                    pod.ssh_endpoint()
+                        .map_or("not yet".into(), |(h, p)| format!("{h}:{p}")),
                 );
+                mark_table_cell(&k, egui::accesskit::Role::RowHeader, row, 0);
+                mark_table_cell(&v, egui::accesskit::Role::Cell, row, 1);
                 ui.end_row();
-            }
-            if let Some(i) = self.st.idle {
-                ui.label("Idle");
-                ui.label(match i {
-                    Idle::Busy => "busy".to_string(),
-                    Idle::Idle(d) => format!("idle {} min", d.as_secs() / 60),
-                    Idle::Stop => "idle limit reached".to_string(),
-                    Idle::Unknown => "no GPU reading".to_string(),
+                row += 1;
+                let k = ui.label("Tunnel");
+                let port = self.st.cfg.as_ref().map_or(0, |c| c.tunnel_port);
+                let tunnel_resp = ui.label(if self.st.tunnel {
+                    RichText::new(format!("open on 127.0.0.1:{port}")).color(palette.ok)
+                } else {
+                    RichText::new("closed: Zed's pod models are unreachable").color(palette.warn)
                 });
+                mark_table_cell(&k, egui::accesskit::Role::RowHeader, row, 0);
+                mark_table_cell(&tunnel_resp, egui::accesskit::Role::Cell, row, 1);
+                mark_live(&tunnel_resp, egui::accesskit::Live::Polite);
                 ui.end_row();
-            }
+                row += 1;
+                if !self.st.gpus.is_empty() {
+                    let k = ui.label("GPU load");
+                    let v = ui.label(
+                        self.st
+                            .gpus
+                            .iter()
+                            .map(|g| {
+                                format!(
+                                    "#{} {}% · {:.0}/{:.0} GB",
+                                    g.index,
+                                    g.util_pct,
+                                    g.mem_used_mb as f64 / 1024.0,
+                                    g.mem_total_mb as f64 / 1024.0
+                                )
+                            })
+                            .collect::<Vec<_>>()
+                            .join("\n"),
+                    );
+                    mark_table_cell(&k, egui::accesskit::Role::RowHeader, row, 0);
+                    mark_table_cell(&v, egui::accesskit::Role::Cell, row, 1);
+                    ui.end_row();
+                    row += 1;
+                }
+                if let Some(i) = self.st.idle {
+                    let k = ui.label("Idle");
+                    let v = ui.label(match i {
+                        Idle::Busy => "busy".to_string(),
+                        Idle::Idle(d) => format!("idle {} min", d.as_secs() / 60),
+                        Idle::Stop => "idle limit reached".to_string(),
+                        Idle::Unknown => "no GPU reading".to_string(),
+                    });
+                    mark_table_cell(&k, egui::accesskit::Role::RowHeader, row, 0);
+                    mark_table_cell(&v, egui::accesskit::Role::Cell, row, 1);
+                    ui.end_row();
+                }
+            });
         });
         ui.horizontal_wrapped(|ui| {
             let busy = self.st.busy.is_some();
@@ -771,7 +957,7 @@ impl App {
         });
 
         ui.separator();
-        ui.heading("Models on the pod");
+        accessible_heading(ui, "Models on the pod", 3);
         if self.st.pod_models.is_empty() {
             ui.label(RichText::new("Open the tunnel to list them.").color(palette.secondary));
         }
@@ -823,6 +1009,11 @@ impl App {
                 PullState::NotStarted | PullState::Done => {}
             }
         }
+        if let Some(model) = &self.st.last_pull_completed {
+            let done_resp =
+                ui.label(RichText::new(format!("Finished pulling {model}.")).color(palette.ok));
+            mark_live(&done_resp, egui::accesskit::Live::Polite);
+        }
         ui.horizontal_wrapped(|ui| {
             let pull_label = ui.label("Pull model:");
             let pull_edit = ui
@@ -862,27 +1053,29 @@ impl App {
         }
 
         ui.separator();
-        ui.heading("Zed");
+        accessible_heading(ui, "Zed", 3);
         let provider = self
             .st
             .cfg
             .as_ref()
             .map_or("offrig".into(), |c| c.zed_provider.clone());
-        if self.st.zed.provider_models.is_empty() {
+        let zed_provider_resp = if self.st.zed.provider_models.is_empty() {
             ui.label(
                 RichText::new("offrig's provider is not in Zed's settings yet.")
                     .color(palette.warn),
-            );
+            )
         } else {
             ui.label(format!(
                 "Provider \"{provider}\" offers: {}",
                 self.st.zed.provider_models.join(", ")
-            ));
-        }
-        ui.label(match &self.st.zed.default {
+            ))
+        };
+        mark_live(&zed_provider_resp, egui::accesskit::Live::Polite);
+        let zed_default_resp = ui.label(match &self.st.zed.default {
             Some(d) => format!("Zed's default agent model: {} / {}", d.provider, d.model),
             None => "Zed has no default agent model set.".into(),
         });
+        mark_live(&zed_default_resp, egui::accesskit::Live::Polite);
         if !self.st.zed.key_env {
             ui.label(
                 RichText::new(format!(
@@ -898,6 +1091,7 @@ impl App {
                 .active_profile()
                 .map(|p| p.models.iter().map(|m| m.name.clone()).collect())
                 .unwrap_or_default();
+            let mut picked = false;
             let combo = egui::ComboBox::new("default_model", "Default Zed model")
                 .selected_text(
                     self.ui
@@ -906,13 +1100,31 @@ impl App {
                         .unwrap_or_else(|| "keep Zed's default".into()),
                 )
                 .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut self.ui.default_model, None, "keep Zed's default");
+                    if ui
+                        .selectable_value(&mut self.ui.default_model, None, "keep Zed's default")
+                        .clicked()
+                    {
+                        picked = true;
+                        ui.close();
+                    }
                     for n in names {
-                        ui.selectable_value(&mut self.ui.default_model, Some(n.clone()), n);
+                        if ui
+                            .selectable_value(&mut self.ui.default_model, Some(n.clone()), n)
+                            .clicked()
+                        {
+                            picked = true;
+                            ui.close();
+                        }
                     }
                 });
-            let combo_open = egui::ComboBox::is_open(ui.ctx(), combo.response.id);
+            let combo_open = egui::ComboBox::is_open(ui.ctx(), combo.response.id) && !picked;
             set_accessible_expanded(&combo.response, combo_open);
+            let pointer_interacted =
+                ui.input(|i| i.pointer.any_pressed() || i.pointer.any_released());
+            if picked || (self.ui.zed_combo_was_open && !combo_open && !pointer_interacted) {
+                combo.response.request_focus();
+            }
+            self.ui.zed_combo_was_open = combo_open;
             if ui
                 .add_enabled(
                     self.st.busy.is_none(),
@@ -931,7 +1143,7 @@ impl App {
 
         ui.separator();
         ui.horizontal_wrapped(|ui| {
-            ui.heading("Never on this GPU");
+            accessible_heading(ui, "Never on this GPU", 3);
             if ui
                 .add_enabled(self.st.busy.is_none(), egui::Button::new("Run checks"))
                 .clicked()
@@ -941,6 +1153,20 @@ impl App {
         });
         if self.st.guard.is_empty() {
             ui.label(RichText::new("Not run yet.").color(palette.secondary));
+        } else {
+            let passed = self.st.guard.iter().filter(|c| c.ok).count();
+            let total = self.st.guard.len();
+            let summary = ui.label(
+                RichText::new(format!(
+                    "Guard checks finished: {passed} of {total} passed."
+                ))
+                .color(if passed == total {
+                    palette.ok
+                } else {
+                    palette.bad
+                }),
+            );
+            mark_live(&summary, egui::accesskit::Live::Polite);
         }
         for c in &self.st.guard {
             ui.horizontal_wrapped(|ui| {
@@ -966,7 +1192,7 @@ impl App {
             let offer = p.as_ref().and_then(|p| self.st.best_offer(p)).cloned();
             let r = egui::Modal::new(egui::Id::new("confirm_launch")).show(ctx, |ui| {
                 let palette = Palette::for_ui(ui);
-                let title_resp = ui.heading("Launch pod?");
+                let title_resp = accessible_heading(ui, "Launch pod?", 2);
                 mark_modal_dialog(ui, title_resp.id);
                 let Some(p) = p else {
                     ui.label("No active profile is selected.");
@@ -1048,11 +1274,15 @@ impl App {
                     }
                     return;
                 };
-                let title_resp = ui.heading(if closing {
-                    "The pod is still running"
-                } else {
-                    "Shut down the pod?"
-                });
+                let title_resp = accessible_heading(
+                    ui,
+                    if closing {
+                        "The pod is still running"
+                    } else {
+                        "Shut down the pod?"
+                    },
+                    2,
+                );
                 mark_modal_dialog(ui, title_resp.id);
                 ui.label(format!(
                     "{} costs {}/hr while it runs.",

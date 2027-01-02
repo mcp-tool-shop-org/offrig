@@ -13,7 +13,7 @@ use crate::cost::now_unix;
 use crate::error::{Error, Result};
 use crate::proc::{LivenessSnapshot, job_pid_target, launch_job_proven_dead_with_snapshot};
 use crate::runpod::{Pod, RunPod};
-use crate::store::{Job, Plan, Store};
+use crate::store::{Job, JournalEntry, Plan, Store};
 
 /// Step/code recorded when a launch terminates unexpectedly while `create_pod` has no outcome.
 pub const FAILED_CREATE_UNKNOWN_STEP: &str = "failed_create_unknown";
@@ -65,6 +65,98 @@ pub fn job_has_failed_create_unknown(job: &Job) -> bool {
             || job.progress["create_unknown"] == true)
 }
 
+/// Resolve the creator job referenced by an unfinished `create_pod` journal entry,
+/// propagating store errors instead of collapsing them to `None`.
+fn creator_job_for_entry(
+    store: &Store,
+    plan_id: i64,
+    entry: Option<&JournalEntry>,
+    fallback: Option<Job>,
+) -> Result<Option<Job>> {
+    if let Some(entry) = entry
+        && let Some(jid) = serde_json::from_str::<Value>(&entry.intent)
+            .ok()
+            .and_then(|v| v["job_id"].as_i64())
+        && let Some(job) = store.job(jid)?
+    {
+        return Ok(Some(job));
+    }
+    match fallback {
+        Some(job) => Ok(Some(job)),
+        None => store.job_for_plan(plan_id, "launch"),
+    }
+}
+
+/// Resolved lane ownership view for a single plan.
+struct PlanLaneView {
+    lane_tag: Option<String>,
+    cfg: crate::config::Config,
+    expected_name: String,
+    expected_lane: String,
+}
+
+fn load_plan_lane(
+    store: &Store,
+    base_cfg: &crate::config::Config,
+    plan_id: i64,
+    profile: &str,
+) -> Result<PlanLaneView> {
+    let lane_tag = store.plan_lane(plan_id)?;
+    let cfg = cfg_in_plan_lane(base_cfg, lane_tag.as_deref());
+    let expected_name = expected_pod_name(cfg.lane_tag.as_deref(), profile);
+    let expected_lane = cfg.lane_tag.as_deref().unwrap_or("plain").to_string();
+    Ok(PlanLaneView {
+        lane_tag,
+        cfg,
+        expected_name,
+        expected_lane,
+    })
+}
+
+/// Pod IDs currently attached to other open plans.
+fn taken_pod_ids(store: &Store, exclude_plan_id: i64) -> Result<Vec<String>> {
+    Ok(store
+        .open_plans()?
+        .into_iter()
+        .filter(|p| p.id != exclude_plan_id)
+        .filter_map(|p| p.pod_id)
+        .collect())
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum DeleteOutcome {
+    Terminated,
+    Failed(String),
+}
+
+/// Journal and delete a pod through RunPod, treating 404 as already terminated
+/// and always persisting the journal outcome.
+fn delete_pod_and_journal(
+    store: &Store,
+    rp: &RunPod,
+    plan_id: i64,
+    action: &str,
+    pod_id: &str,
+    reason: Option<&str>,
+) -> Result<DeleteOutcome> {
+    let intent = match reason {
+        Some(r) => serde_json::json!({ "pod": pod_id, "reason": r }),
+        None => serde_json::json!({ "pod": pod_id }),
+    };
+    let j = store.journal(action, Some(plan_id), &intent)?;
+    match rp.delete_pod(pod_id) {
+        Ok(()) | Err(crate::error::Error::Api { status: 404, .. }) => {
+            store.journal_outcome(j, "terminated")?;
+            Ok(DeleteOutcome::Terminated)
+        }
+        Err(e) => {
+            let msg = e.to_string();
+            store.journal_outcome(j, &format!("terminate failed: {msg}"))?;
+            Ok(DeleteOutcome::Failed(msg))
+        }
+    }
+}
+
 /// Collect any `(pid, pid_started_at)` targets and whether `failed_create_unknown` is active
 /// before acquiring a SQLite write lock.
 pub fn collect_relaunch_probe_targets(
@@ -73,15 +165,8 @@ pub fn collect_relaunch_probe_targets(
 ) -> Result<(Vec<PidProbeTarget>, bool)> {
     let latest_launch = store.job_for_plan(plan_id, "launch")?;
     let unfinished = store.unfinished_create_pod(plan_id)?;
-    let creator_job = unfinished
-        .as_ref()
-        .and_then(|entry| {
-            serde_json::from_str::<Value>(&entry.intent)
-                .ok()
-                .and_then(|v| v["job_id"].as_i64())
-                .and_then(|jid| store.job(jid).ok().flatten())
-        })
-        .or_else(|| latest_launch.clone());
+    let creator_job =
+        creator_job_for_entry(store, plan_id, unfinished.as_ref(), latest_launch.clone())?;
     let has_unknown_create = latest_launch
         .as_ref()
         .is_some_and(job_has_failed_create_unknown)
@@ -116,15 +201,9 @@ pub fn check_relaunch_allowed_with_snapshot(
     let unfinished = store
         .unfinished_create_pod(plan_id)
         .map_err(RelaunchBlock::Refused)?;
-    let creator_job = unfinished
-        .as_ref()
-        .and_then(|entry| {
-            serde_json::from_str::<Value>(&entry.intent)
-                .ok()
-                .and_then(|v| v["job_id"].as_i64())
-                .and_then(|jid| store.job(jid).ok().flatten())
-        })
-        .or_else(|| latest_launch.clone());
+    let creator_job =
+        creator_job_for_entry(store, plan_id, unfinished.as_ref(), latest_launch.clone())
+            .map_err(RelaunchBlock::Refused)?;
 
     let unknown_stands = latest_launch
         .as_ref()
@@ -525,16 +604,12 @@ fn sweep_unresolved_duplicates(
     let Ok(pods) = rp.list_pods() else {
         return Ok(false);
     };
-    let lane_tag = store.plan_lane(plan.id)?;
-    let cfg = cfg_in_plan_lane(base_cfg, lane_tag.as_deref());
-    let expected_name = expected_pod_name(cfg.lane_tag.as_deref(), &plan.profile);
-    let open = store.open_plans()?;
+    let lane = load_plan_lane(store, base_cfg, plan.id, &plan.profile)?;
+    let taken = taken_pod_ids(store, plan.id)?;
     let mut all_resolved = true;
     for dup in dups {
         if plan.pod_id.as_deref() == Some(dup.pod_id.as_str())
-            || open
-                .iter()
-                .any(|p| p.pod_id.as_deref() == Some(dup.pod_id.as_str()))
+            || taken.iter().any(|id| id == &dup.pod_id)
         {
             store.journal_outcome(dup.journal_id, "refused sweep: pod is held by an open plan")?;
             continue;
@@ -558,7 +633,7 @@ fn sweep_unresolved_duplicates(
                     ),
                 )?;
             }
-            Some(p) if !cfg.owns_pod(&p.name) || p.name != expected_name => {
+            Some(p) if !lane.cfg.owns_pod(&p.name) || p.name != lane.expected_name => {
                 store.journal_outcome(
                     dup.journal_id,
                     &format!(
@@ -567,20 +642,21 @@ fn sweep_unresolved_duplicates(
                     ),
                 )?;
             }
-            Some(_) => match rp.delete_pod(&dup.pod_id) {
-                Ok(()) | Err(crate::error::Error::Api { status: 404, .. }) => {
-                    let jw = store.journal(
-                        "watchdog_sweep_duplicate",
-                        Some(plan.id),
-                        &serde_json::json!({ "pod": dup.pod_id }),
-                    )?;
-                    let _ = store.journal_outcome(jw, "terminated");
+            Some(_) => match delete_pod_and_journal(
+                store,
+                rp,
+                plan.id,
+                "watchdog_sweep_duplicate",
+                &dup.pod_id,
+                None,
+            )? {
+                DeleteOutcome::Terminated => {
                     store.journal_outcome(
                         dup.journal_id,
                         &format!("terminated duplicate pod {} on watchdog sweep", dup.pod_id),
                     )?;
                 }
-                Err(_) => {
+                DeleteOutcome::Failed(_) => {
                     all_resolved = false;
                 }
             },
@@ -589,10 +665,9 @@ fn sweep_unresolved_duplicates(
     Ok(all_resolved)
 }
 
-fn pod_already_terminated_in_journal(store: &Store, plan_id: i64, pod_id: &str) -> bool {
-    store
-        .journal_for_plan(plan_id)
-        .unwrap_or_default()
+fn pod_already_terminated_in_journal(store: &Store, plan_id: i64, pod_id: &str) -> Result<bool> {
+    Ok(store
+        .journal_for_plan(plan_id)?
         .into_iter()
         .any(|(action, intent, outcome)| {
             matches!(
@@ -602,7 +677,7 @@ fn pod_already_terminated_in_journal(store: &Store, plan_id: i64, pod_id: &str) 
                 && outcome.as_deref().is_some_and(|o| {
                     !o.starts_with("delete_failed:") && !o.starts_with("terminate failed")
                 })
-        })
+        }))
 }
 
 fn terminate_closed_plan_create_pod(
@@ -624,14 +699,15 @@ fn terminate_closed_plan_create_pod(
             plan.state
         )
     };
-    let j = store.journal(
+    match delete_pod_and_journal(
+        store,
+        rp,
+        plan.id,
         "watchdog_terminate",
-        Some(plan.id),
-        &serde_json::json!({ "pod": pod_id, "reason": reason }),
-    )?;
-    match rp.delete_pod(pod_id) {
-        Ok(()) | Err(crate::error::Error::Api { status: 404, .. }) => {
-            store.journal_outcome(j, "terminated")?;
+        pod_id,
+        Some(&reason),
+    )? {
+        DeleteOutcome::Terminated => {
             let create_outcome = match via {
                 Some(how) => {
                     format!(
@@ -641,15 +717,12 @@ fn terminate_closed_plan_create_pod(
                 None => format!("created pod {pod_id} (terminated by watchdog on closed plan)"),
             };
             store.journal_outcome(entry_id, &create_outcome)?;
-            let _ = store.clear_setting(&unknown_pods_key(plan.id));
+            store.clear_setting(&unknown_pods_key(plan.id))?;
             Ok(Verdict::Terminate {
                 reason: format!("plan is {}; terminated pod {pod_id}", plan.state),
             })
         }
-        Err(e) => {
-            store.journal_outcome(j, &format!("terminate failed: {e}"))?;
-            Ok(Verdict::Wait)
-        }
+        DeleteOutcome::Failed(_) => Ok(Verdict::Wait),
     }
 }
 
@@ -664,22 +737,24 @@ fn unresolved_create_after_close(
         let Ok(pods) = rp.list_pods() else {
             return Ok(Verdict::Wait);
         };
-        let lane_tag = store.plan_lane(plan.id)?;
-        let cfg = cfg_in_plan_lane(base_cfg, lane_tag.as_deref());
-        let expected_lane = cfg.lane_tag.as_deref().unwrap_or("plain");
+        let lane = load_plan_lane(store, base_cfg, plan.id, &plan.profile)?;
         let journal_id = store.journaled_pod_id(plan.id)?;
-        let owned: Vec<Pod> = pods.into_iter().filter(|p| cfg.owns_pod(&p.name)).collect();
-        let open = store.open_plans()?;
-        let taken: Vec<&str> = open
-            .iter()
-            .filter(|p| p.id != plan.id)
-            .filter_map(|p| p.pod_id.as_deref())
+        let owned: Vec<Pod> = pods
+            .into_iter()
+            .filter(|p| lane.cfg.owns_pod(&p.name))
             .collect();
+        let taken_owned = taken_pod_ids(store, plan.id)?;
+        let taken: Vec<&str> = taken_owned.iter().map(String::as_str).collect();
         // Closed plans match ONLY by this plan's own identity (journaled pod id or
         // OFFRIG_PLAN == plan.id in its lane), never by pod name alone.
-        if let Some((found, how)) =
-            match_plan_pod(plan, &cfg, journal_id.as_deref(), &taken, &owned, false)
-        {
+        if let Some((found, how)) = match_plan_pod(
+            plan,
+            &lane.cfg,
+            journal_id.as_deref(),
+            &taken,
+            &owned,
+            false,
+        ) {
             return terminate_closed_plan_create_pod(
                 store,
                 rp,
@@ -689,11 +764,7 @@ fn unresolved_create_after_close(
                 Some(how.as_str()),
             );
         }
-        let creator_job = serde_json::from_str::<serde_json::Value>(&entry.intent)
-            .ok()
-            .and_then(|v| v["job_id"].as_i64())
-            .and_then(|jid| store.job(jid).ok().flatten())
-            .or_else(|| store.job_for_plan(plan.id, "launch").ok().flatten());
+        let creator_job = creator_job_for_entry(store, plan.id, Some(&entry), None)?;
         let proven_dead = creator_job
             .as_ref()
             .is_some_and(|j| crate::proc::launch_job_proven_dead(j, now));
@@ -714,7 +785,7 @@ fn unresolved_create_after_close(
                         == Some(plan_str.as_str())
                         && p.env
                             .get(crate::spec::ENV_LANE)
-                            .is_none_or(|l| l == expected_lane))
+                            .is_none_or(|l| *l == lane.expected_lane))
             }) {
                 return terminate_closed_plan_create_pod(
                     store, rp, plan, entry.id, &marked.id, None,
@@ -737,11 +808,11 @@ fn unresolved_create_after_close(
                 let warn = UnknownCreateWarning {
                     plan_id: plan.id,
                     profile: plan.profile.clone(),
-                    lane: lane_tag,
+                    lane: lane.lane_tag,
                     candidates: cand_list,
                 };
                 if let Ok(json_str) = serde_json::to_string(&warn) {
-                    let _ = store.set_setting(&unknown_pods_key(plan.id), &json_str);
+                    store.set_setting(&unknown_pods_key(plan.id), &json_str)?;
                 }
                 store.journal_outcome(
                     entry.id,
@@ -757,47 +828,38 @@ fn unresolved_create_after_close(
     }
     if plan.pod_id.is_none()
         && let Some(jid) = store.journaled_pod_id(plan.id)?
-        && !pod_already_terminated_in_journal(store, plan.id, &jid)
+        && !pod_already_terminated_in_journal(store, plan.id, &jid)?
     {
         let Ok(pods) = rp.list_pods() else {
             return Ok(Verdict::Wait);
         };
-        let open = store.open_plans()?;
-        if open
-            .iter()
-            .any(|p| p.id != plan.id && p.pod_id.as_deref() == Some(jid.as_str()))
-        {
+        let taken = taken_pod_ids(store, plan.id)?;
+        if taken.iter().any(|id| id == &jid) {
             return Ok(Verdict::Exit);
         }
-        let lane_tag = store.plan_lane(plan.id)?;
-        let cfg = cfg_in_plan_lane(base_cfg, lane_tag.as_deref());
-        let expected_name = expected_pod_name(cfg.lane_tag.as_deref(), &plan.profile);
+        let lane = load_plan_lane(store, base_cfg, plan.id, &plan.profile)?;
         if let Some(p) = pods.iter().find(|p| {
             p.id == jid
                 && p.desired_status != "TERMINATED"
-                && cfg.owns_pod(&p.name)
-                && p.name == expected_name
+                && lane.cfg.owns_pod(&p.name)
+                && p.name == lane.expected_name
         }) {
-            let j = store.journal(
-                "watchdog_terminate",
-                Some(plan.id),
-                &serde_json::json!({
-                    "pod": p.id,
-                    "reason": format!("plan is {}; terminating journaled pod", plan.state)
-                }),
-            )?;
-            match rp.delete_pod(&p.id) {
-                Ok(()) | Err(crate::error::Error::Api { status: 404, .. }) => {
-                    store.journal_outcome(j, "terminated")?;
-                    return Ok(Verdict::Terminate {
+            let reason = format!("plan is {}; terminating journaled pod", plan.state);
+            return Ok(
+                match delete_pod_and_journal(
+                    store,
+                    rp,
+                    plan.id,
+                    "watchdog_terminate",
+                    &p.id,
+                    Some(&reason),
+                )? {
+                    DeleteOutcome::Terminated => Verdict::Terminate {
                         reason: format!("plan is {}; terminated pod {}", plan.state, p.id),
-                    });
-                }
-                Err(e) => {
-                    store.journal_outcome(j, &format!("terminate failed: {e}"))?;
-                    return Ok(Verdict::Wait);
-                }
-            }
+                    },
+                    DeleteOutcome::Failed(_) => Verdict::Wait,
+                },
+            );
         }
     }
     Ok(Verdict::Exit)
@@ -838,19 +900,17 @@ pub fn step_with_config(
             Err(_) => PodSeen::Unknown,
             Ok(pods) => {
                 let journal_id = store.journaled_pod_id(plan_id)?;
-                let lane_tag = store.plan_lane(plan_id)?;
-                let cfg = cfg_in_plan_lane(base_cfg, lane_tag.as_deref());
+                let lane = load_plan_lane(store, base_cfg, plan_id, &plan.profile)?;
                 let listing_omitted_env = pods.iter().all(|p| p.env.is_empty());
-                let owned: Vec<Pod> = pods.into_iter().filter(|p| cfg.owns_pod(&p.name)).collect();
-                let open = store.open_plans()?;
-                let taken: Vec<&str> = open
-                    .iter()
-                    .filter(|p| p.id != plan_id)
-                    .filter_map(|p| p.pod_id.as_deref())
+                let owned: Vec<Pod> = pods
+                    .into_iter()
+                    .filter(|p| lane.cfg.owns_pod(&p.name))
                     .collect();
+                let taken_owned = taken_pod_ids(store, plan_id)?;
+                let taken: Vec<&str> = taken_owned.iter().map(String::as_str).collect();
                 if let Some((found, how)) = match_plan_pod(
                     &plan,
-                    &cfg,
+                    &lane.cfg,
                     journal_id.as_deref(),
                     &taken,
                     &owned,
@@ -869,7 +929,9 @@ pub fn step_with_config(
                     if found.desired_status.eq_ignore_ascii_case("RUNNING")
                         && let Err(e) = store.set_plan_cost_per_hr(plan_id, found.cost_per_hr)
                     {
-                        eprintln!("[offrig-watchdog] failed saving plan {plan_id} rate: {e}");
+                        eprintln!(
+                            "offrig watchdog: failed to record orphan cost_per_hr for plan {plan_id}: {e}"
+                        );
                     }
                     store.journal_outcome(
                         ja,
@@ -887,24 +949,24 @@ pub fn step_with_config(
     };
     if let PodSeen::Present(p) = &seen {
         if let Err(e) = store.set_plan_last_seen(plan_id, now) {
-            eprintln!("[offrig-watchdog] failed saving plan {plan_id} last_seen: {e}");
+            eprintln!("offrig watchdog: failed to record last_seen for plan {plan_id}: {e}");
         }
         if p.desired_status.eq_ignore_ascii_case("RUNNING")
             && let Err(e) = store.set_plan_cost_per_hr(plan_id, p.cost_per_hr)
         {
-            eprintln!("[offrig-watchdog] failed saving plan {plan_id} rate: {e}");
+            eprintln!("offrig watchdog: failed to record cost_per_hr for plan {plan_id}: {e}");
         }
         if plan.deadline().is_some_and(|d| now >= d)
             && crate::spec::pod_is_stopped(&p.desired_status)
             && let Err(e) = store.set_plan_self_stop(plan_id, crate::spec::SELF_STOP_STOPPED_LINE)
         {
-            eprintln!("[offrig-watchdog] failed saving plan {plan_id} self_stop: {e}");
+            eprintln!("offrig watchdog: failed to record self_stop for plan {plan_id}: {e}");
         }
     }
     let verdict = decide(&plan, &seen, now);
     match &verdict {
         Verdict::Terminate { reason } => {
-            let saved = store.plan_cost_per_hr(plan_id).ok().flatten();
+            let saved = store.plan_cost_per_hr(plan_id)?;
             let rate = match &seen {
                 PodSeen::Present(p) if p.cost_per_hr > 0.0 && p.cost_per_hr.is_finite() => {
                     saved.map_or(p.cost_per_hr, |s| s.max(p.cost_per_hr))
@@ -928,12 +990,10 @@ pub fn step_with_config(
             // max(min(now, deadline + SELF_STOP_MARGIN_SECS + SELF_STOP_MAX_RETRY_SECS), last_seen) only when armed.
             let cost = if plan.pod_id.is_some() {
                 let rate = store
-                    .plan_cost_per_hr(plan_id)
-                    .ok()
-                    .flatten()
+                    .plan_cost_per_hr(plan_id)?
                     .unwrap_or(plan.max_price_hr);
-                let self_stop = store.plan_self_stop(plan_id).ok().flatten();
-                let last_seen = store.plan_last_seen(plan_id).ok().flatten();
+                let self_stop = store.plan_self_stop(plan_id)?;
+                let last_seen = store.plan_last_seen(plan_id)?;
                 spend_when_gone(&plan, rate, now, self_stop.as_deref(), last_seen)
             } else {
                 0.0
@@ -1123,5 +1183,94 @@ mod tests {
         assert_eq!(alerts[0].lane.as_deref(), Some("proj-a"));
         assert!(alerts[0].error.contains("RUNPOD_API_KEY"));
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn reconciliation_helpers_resolve_lane_taken_pods_creator_and_journal_status() {
+        let s = Store::open_in_memory().expect("store");
+        s.set_budget_cap(50.0).expect("cap");
+        let p1 = s
+            .create_plan(crate::store::NewPlan {
+                profile: "small".into(),
+                gpu_count: 1,
+                gpu_types: vec![],
+                max_hours: 1.0,
+                max_price_hr: 0.5,
+                note: None,
+            })
+            .expect("p1");
+        let p2 = s
+            .create_plan(crate::store::NewPlan {
+                profile: "medium".into(),
+                gpu_count: 1,
+                gpu_types: vec![],
+                max_hours: 1.0,
+                max_price_hr: 1.0,
+                note: None,
+            })
+            .expect("p2");
+        s.set_plan_lane(p1.id, "alpha").expect("lane");
+        s.commit_plan(p1.id).expect("commit p1");
+        s.commit_plan(p2.id).expect("commit p2");
+        s.attach_pod(p1.id, "pod-1").expect("attach p1");
+        s.attach_pod(p2.id, "pod-2").expect("attach p2");
+
+        let base = crate::config::Config::default();
+        let lane = load_plan_lane(&s, &base, p1.id, "small").expect("lane view");
+        assert_eq!(lane.lane_tag.as_deref(), Some("alpha"));
+        assert_eq!(lane.expected_name, "offrig-alpha-small");
+        assert_eq!(lane.expected_lane, "alpha");
+
+        let plain = load_plan_lane(&s, &base, p2.id, "medium").expect("plain view");
+        assert_eq!(plain.lane_tag, None);
+        assert_eq!(plain.expected_name, "offrig-medium");
+        assert_eq!(plain.expected_lane, "plain");
+
+        assert_eq!(taken_pod_ids(&s, p1.id).expect("taken"), vec!["pod-2"]);
+        assert_eq!(taken_pod_ids(&s, p2.id).expect("taken"), vec!["pod-1"]);
+
+        let job_id = s.create_job(p1.id, "launch").expect("job");
+        let j_create = s
+            .journal(
+                "create_pod",
+                Some(p1.id),
+                &serde_json::json!({ "job_id": job_id }),
+            )
+            .expect("journal create");
+        let unfinished = s.unfinished_create_pod(p1.id).expect("unfinished");
+        let creator = creator_job_for_entry(&s, p1.id, unfinished.as_ref(), None).expect("creator");
+        assert_eq!(creator.map(|j| j.id), Some(job_id));
+        s.journal_outcome(j_create, "created pod pod-1")
+            .expect("close create");
+
+        assert!(
+            !pod_already_terminated_in_journal(&s, p1.id, "pod-1").expect("check"),
+            "no termination recorded yet"
+        );
+        let j_fail = s
+            .journal(
+                "watchdog_terminate",
+                Some(p1.id),
+                &serde_json::json!({ "pod": "pod-1" }),
+            )
+            .expect("journal fail");
+        s.journal_outcome(j_fail, "terminate failed: 500")
+            .expect("outcome fail");
+        assert!(
+            !pod_already_terminated_in_journal(&s, p1.id, "pod-1").expect("check"),
+            "failed termination does not count as terminated"
+        );
+        let j_ok = s
+            .journal(
+                "watchdog_terminate",
+                Some(p1.id),
+                &serde_json::json!({ "pod": "pod-1" }),
+            )
+            .expect("journal ok");
+        s.journal_outcome(j_ok, "terminated").expect("outcome ok");
+        assert!(
+            pod_already_terminated_in_journal(&s, p1.id, "pod-1").expect("check"),
+            "successful termination is recognized"
+        );
     }
 }

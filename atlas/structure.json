@@ -263,10 +263,10 @@
             {
               "in": "profiles_panel",
               "kind": "match-err",
-              "line": 633
+              "line": 800
             }
           ],
-          "hash": "a10b3c04b30e45a9a37e4b365a8611039df5ec97b5abad5db93be5c50ce7c374",
+          "hash": "04e3e25148350a2a38bc1da6374bdf8a7e73251975b17f89d1d422f7e84fd848",
           "importOrder": [
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/cost.rs",
@@ -300,7 +300,7 @@
             {
               "calls": [
                 {
-                  "line": 137,
+                  "line": 198,
                   "name": "draw_focus_ring",
                   "target": {
                     "file": "crates/offrig-app/src/theme.rs"
@@ -316,7 +316,7 @@
           "testsInside": true
         },
         {
-          "hash": "f1290713b1d341d9b3d3e80c7b3d782b45d351d3bf8a6d553948c97cbfb76b28",
+          "hash": "f0a278f0f3863183493d320baba9aeff2db2785d5d2f054ba42746ebf6d40db4",
           "importOrder": [
             "crates/offrig-app/src/app.rs",
             "crates/offrig-app/src/worker/tests.rs",
@@ -908,7 +908,7 @@
           "why": "other"
         }
       ],
-      "unresolvedSites": 6
+      "unresolvedSites": 9
     },
     {
       "dynamicReads": 0,
@@ -3858,40 +3858,40 @@
             {
               "in": "price_for",
               "kind": "err",
-              "line": 249
+              "line": 253
             },
             {
               "in": "complete",
               "kind": "err",
-              "line": 293
+              "line": 297
             },
             {
               "in": "complete",
               "kind": "err",
-              "line": 325
+              "line": 329
             },
             {
               "in": "complete",
               "kind": "err",
-              "line": 347
+              "line": 351
             },
             {
               "in": "generation_cost",
               "kind": "err",
-              "line": 368
+              "line": 372
             },
             {
               "in": "generation_cost",
               "kind": "err",
-              "line": 387
+              "line": 391
             },
             {
               "in": "credits",
               "kind": "err",
-              "line": 414
+              "line": 418
             }
           ],
-          "hash": "84cc61cc94f80e02a0875e86312e43baa5cf9742555b74b7e8fe20dcc764ac6c",
+          "hash": "bc866b04883d37ad0cbc3f304c1c69baee61e31aeee73fbfd2472a867eaa0534",
           "importsFiles": [
             "crates/offrig-core/src/error.rs",
             "crates/offrig-core/src/trace.rs"
@@ -4570,10 +4570,10 @@
             {
               "in": "read_body",
               "kind": "err",
-              "line": 1198
+              "line": 1203
             }
           ],
-          "hash": "f0f44c9ad80cc1e257ab081ab43341e0494f016c4805da39781d539738e31692",
+          "hash": "b5ffbd204c9ee81be43d64ab6da8fc44aa7ae5e536ca451a5aff2a46a24dba00",
           "importOrder": [
             "crates/offrig-core/src/error.rs",
             "crates/offrig-core/src/trace.rs",
@@ -4605,7 +4605,7 @@
             {
               "calls": [
                 {
-                  "line": 1195,
+                  "line": 1200,
                   "name": "http",
                   "receiver": "Error",
                   "target": {
@@ -4614,7 +4614,7 @@
                 },
                 {
                   "branch": "!(200..300).contains(&status)",
-                  "line": 1197,
+                  "line": 1202,
                   "name": "debug",
                   "target": {
                     "file": "crates/offrig-core/src/trace.rs"
@@ -4629,7 +4629,7 @@
             {
               "calls": [
                 {
-                  "line": 1195,
+                  "line": 1200,
                   "name": "http",
                   "receiver": "Error",
                   "target": {
@@ -4639,7 +4639,7 @@
                 },
                 {
                   "branch": "!(200..300).contains(&status)",
-                  "line": 1197,
+                  "line": 1202,
                   "name": "debug",
                   "target": {
                     "file": "crates/offrig-core/src/trace.rs"
@@ -4655,7 +4655,7 @@
             {
               "calls": [
                 {
-                  "line": 1248,
+                  "line": 1255,
                   "name": "decode",
                   "receiver": "Error",
                   "target": {
@@ -4664,7 +4664,7 @@
                 },
                 {
                   "branch": "let Some(arr) = v.as_array()",
-                  "line": 1251,
+                  "line": 1258,
                   "name": "decode",
                   "receiver": "Error",
                   "target": {
@@ -4672,7 +4672,7 @@
                   }
                 },
                 {
-                  "line": 1269,
+                  "line": 1276,
                   "name": "decode",
                   "receiver": "Error",
                   "target": {
@@ -4689,7 +4689,7 @@
             {
               "calls": [
                 {
-                  "line": 1269,
+                  "line": 1276,
                   "name": "decode",
                   "receiver": "Error",
                   "target": {
@@ -4705,7 +4705,7 @@
             {
               "calls": [
                 {
-                  "line": 1195,
+                  "line": 1200,
                   "name": "http",
                   "receiver": "Error",
                   "target": {
@@ -4715,7 +4715,7 @@
                 },
                 {
                   "branch": "!(200..300).contains(&status)",
-                  "line": 1197,
+                  "line": 1202,
                   "name": "debug",
                   "target": {
                     "file": "crates/offrig-core/src/trace.rs"
@@ -4723,7 +4723,7 @@
                   "via": "read_body"
                 },
                 {
-                  "line": 1285,
+                  "line": 1292,
                   "name": "decode",
                   "receiver": "Error",
                   "target": {
@@ -4739,7 +4739,7 @@
             {
               "calls": [
                 {
-                  "line": 1195,
+                  "line": 1200,
                   "name": "http",
                   "receiver": "Error",
                   "target": {
@@ -4749,7 +4749,7 @@
                 },
                 {
                   "branch": "!(200..300).contains(&status)",
-                  "line": 1197,
+                  "line": 1202,
                   "name": "debug",
                   "target": {
                     "file": "crates/offrig-core/src/trace.rs"
@@ -6096,40 +6096,72 @@
           "exports": [
             "forward_spec",
             "is_lane_tunnel",
+            "normalize_unix_comm",
+            "parse_unix_lsof_pid",
+            "parse_unix_ss_pid",
             "port_open",
             "reclaim_orphan",
             "reclaim_orphan_with",
-            "ssh_args"
+            "ssh_args",
+            "unix_kill_with",
+            "unix_listener_with"
           ],
           "failurePaths": [
             {
-              "in": "start_with",
-              "kind": "err",
-              "line": 175
+              "in": "unix_listener_with",
+              "kind": "match-err",
+              "line": 153
+            },
+            {
+              "in": "unix_listener_with",
+              "kind": "match-err",
+              "line": 161
             },
             {
               "in": "start_with",
               "kind": "err",
-              "line": 183
+              "line": 283
             },
             {
               "in": "start_with",
               "kind": "err",
-              "line": 223
+              "line": 291
             },
             {
               "in": "start_with",
               "kind": "err",
-              "line": 234
+              "line": 331
+            },
+            {
+              "in": "start_with",
+              "kind": "err",
+              "line": 342
             }
           ],
-          "hash": "72f831cbe7625ee1182edec6bdd5f973e443e1c8a6fefcbad4e4d2fb990c772f",
+          "hash": "27371efb051b0dc9a8eeda85b52eac4b906fe00b2778e813d40c2296ea03f1ad",
           "importsFiles": [
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/error.rs",
             "crates/offrig-core/src/proc.rs"
           ],
           "path": "crates/offrig-core/src/tunnel.rs",
+          "sequences": [
+            {
+              "calls": [
+                {
+                  "line": 122,
+                  "name": "run_with_timeout",
+                  "target": {
+                    "file": "crates/offrig-core/src/proc.rs"
+                  }
+                }
+              ],
+              "exported": false,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "run_unix_cmd"
+            }
+          ],
           "testsInside": true
         },
         {
@@ -6292,152 +6324,112 @@
           ],
           "failurePaths": [
             {
-              "in": "check_relaunch_allowed_with_snapshot",
-              "kind": "err",
-              "line": 138
+              "in": "delete_pod_and_journal",
+              "kind": "match-err",
+              "line": 148
+            },
+            {
+              "in": "delete_pod_and_journal",
+              "kind": "match-err",
+              "line": 152
             },
             {
               "in": "check_relaunch_allowed_with_snapshot",
               "kind": "err",
-              "line": 166
+              "line": 217
+            },
+            {
+              "in": "check_relaunch_allowed_with_snapshot",
+              "kind": "err",
+              "line": 245
             },
             {
               "in": "check_relaunch_allowed_with_snapshot",
               "kind": "match-err",
-              "line": 175
+              "line": 254
             },
             {
               "in": "check_relaunch_allowed_with_snapshot",
               "kind": "err",
-              "line": 175
+              "line": 254
             },
             {
               "in": "check_relaunch_allowed_with_snapshot",
               "kind": "err",
-              "line": 180
+              "line": 259
             },
             {
               "in": "check_relaunch_allowed_with_snapshot",
               "kind": "err",
-              "line": 194
+              "line": 273
             },
             {
               "in": "check_relaunch_allowed_with_snapshot",
               "kind": "match-err",
-              "line": 199
+              "line": 278
             },
             {
               "in": "check_relaunch_allowed_with_snapshot",
               "kind": "err",
-              "line": 199
+              "line": 278
             },
             {
               "in": "check_relaunch_allowed",
               "kind": "err",
-              "line": 220
+              "line": 299
             },
             {
               "in": "check_relaunch_allowed",
               "kind": "match-err",
-              "line": 223
+              "line": 302
             },
             {
               "in": "check_relaunch_allowed",
               "kind": "err",
-              "line": 223
+              "line": 302
             },
             {
               "in": "check_relaunch_allowed",
               "kind": "match-err",
-              "line": 224
+              "line": 303
             },
             {
               "in": "check_relaunch_allowed",
               "kind": "err",
-              "line": 237
+              "line": 316
             },
             {
               "in": "check_relaunch_allowed",
               "kind": "match-err",
-              "line": 240
+              "line": 319
             },
             {
               "in": "check_relaunch_allowed",
               "kind": "err",
-              "line": 240
+              "line": 319
             },
             {
               "in": "check_relaunch_allowed",
               "kind": "match-err",
-              "line": 241
+              "line": 320
             },
             {
               "in": "check_relaunch_allowed",
               "kind": "err",
-              "line": 241
+              "line": 320
             },
             {
               "in": "look",
               "kind": "match-err",
-              "line": 511
-            },
-            {
-              "in": "sweep_unresolved_duplicates",
-              "kind": "match-err",
-              "line": 571
-            },
-            {
-              "in": "sweep_unresolved_duplicates",
-              "kind": "match-err",
-              "line": 583
-            },
-            {
-              "in": "terminate_closed_plan_create_pod",
-              "kind": "match-err",
-              "line": 633
-            },
-            {
-              "in": "terminate_closed_plan_create_pod",
-              "kind": "match-err",
-              "line": 649
-            },
-            {
-              "in": "unresolved_create_after_close",
-              "kind": "match-err",
-              "line": 790
-            },
-            {
-              "in": "unresolved_create_after_close",
-              "kind": "match-err",
-              "line": 796
+              "line": 590
             },
             {
               "in": "step_with_config",
               "kind": "match-err",
-              "line": 838
-            },
-            {
-              "in": "step_with_config",
-              "kind": "match-err",
-              "line": 870
-            },
-            {
-              "in": "step_with_config",
-              "kind": "match-err",
-              "line": 889
-            },
-            {
-              "in": "step_with_config",
-              "kind": "match-err",
-              "line": 893
-            },
-            {
-              "in": "step_with_config",
-              "kind": "match-err",
-              "line": 899
+              "line": 898
             }
           ],
-          "hash": "00eaba835ff9b00f992182d82dd1ce29fcb76a0f1d5a4630414e092d8effc693",
+          "hash": "9815abfe1ec04034186f75a82f2c2a6498fb3f6a40af048c124f6365ac73a7d9",
           "importOrder": [
             "crates/offrig-core/src/cost.rs",
             "crates/offrig-core/src/error.rs",
@@ -6958,62 +6950,82 @@
               "line": 73
             },
             {
-              "in": "out_path",
+              "in": "validate_out_rel",
               "kind": "err",
               "line": 93
             },
             {
-              "in": "validate",
+              "in": "ensure_confined_inside_project",
               "kind": "err",
-              "line": 102
+              "line": 126
+            },
+            {
+              "in": "ensure_confined_inside_project",
+              "kind": "match-err",
+              "line": 133
+            },
+            {
+              "in": "ensure_confined_inside_project",
+              "kind": "match-err",
+              "line": 134
+            },
+            {
+              "in": "ensure_confined_inside_project",
+              "kind": "err",
+              "line": 135
             },
             {
               "in": "validate",
               "kind": "err",
-              "line": 109
+              "line": 156
             },
             {
               "in": "validate",
               "kind": "err",
-              "line": 114
+              "line": 163
             },
             {
               "in": "validate",
               "kind": "err",
-              "line": 122
+              "line": 168
             },
             {
               "in": "validate",
               "kind": "err",
-              "line": 127
+              "line": 176
             },
             {
               "in": "validate",
               "kind": "err",
-              "line": 132
+              "line": 181
             },
             {
               "in": "validate",
               "kind": "err",
-              "line": 142
+              "line": 186
+            },
+            {
+              "in": "validate",
+              "kind": "err",
+              "line": 196
             },
             {
               "in": "charge_of",
               "kind": "match-err",
-              "line": 167
+              "line": 221
             },
             {
               "in": "complete_with",
               "kind": "match-err",
-              "line": 326
+              "line": 388
             },
             {
               "in": "complete_with",
               "kind": "match-err",
-              "line": 405
+              "line": 467
             }
           ],
-          "hash": "a3c4935bb6f7c39aed5bb08d24023a6d95c8a3763d51a469c5b1306387439a90",
+          "hash": "e75f8a9c5db5526bd2fc4d35680ca610d417872c39182dbe9cbf50ba5d17fd40",
           "importOrder": [
             "crates/offrig-core/src/account.rs",
             "crates/offrig-core/src/balances.rs",
@@ -12926,7 +12938,7 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "58f17300227acb75a914341ab626bad77b650816",
+    "commit": "e9637fe47844fa1664d95fb77b1cea753b1a392e",
     "tracked": 205
   },
   "landings": [

@@ -1349,3 +1349,255 @@ fn collapsing_headers_paint_focus_ring_when_focused_in_both_themes() {
         );
     }
 }
+
+#[test]
+fn async_outcomes_expose_polite_live_regions() {
+    use egui::accesskit::Live;
+
+    let (mut h, _cmds) = harness(vec![
+        Update::Pods(vec![pod_with(serde_json::json!({}))]),
+        Update::Tunnel(true),
+        Update::Zed(ZedStatus {
+            provider_models: vec!["gpt-oss:120b".into()],
+            default: Some(DefaultModel {
+                provider: "offrig".into(),
+                model: "gpt-oss:120b".into(),
+            }),
+            key_env: true,
+        }),
+        Update::Guard(vec![Check {
+            name: "Tunnel avoids the local Ollama port",
+            ok: true,
+            detail: "11435".into(),
+        }]),
+        Update::Pull {
+            model: "gpt-oss:120b".into(),
+            state: PullState::Done,
+        },
+    ]);
+    h.run();
+    h.get_by_label("Auto-stop").click();
+    h.run();
+
+    // 1. Auto-stop save outcome
+    assert_eq!(
+        h.get_by_label("Terminate the pod after 30 minutes with every GPU idle.")
+            .accesskit_node()
+            .live(),
+        Live::Polite
+    );
+    // 2. Tunnel toggle outcome
+    assert_eq!(
+        h.get_by_label_contains("open on 127.0.0.1:11435")
+            .accesskit_node()
+            .live(),
+        Live::Polite
+    );
+    // 3. Model pull completion outcome
+    assert_eq!(
+        h.get_by_label("Finished pulling gpt-oss:120b.")
+            .accesskit_node()
+            .live(),
+        Live::Polite
+    );
+    // 4. Zed provider write / default outcome
+    assert_eq!(
+        h.get_by_label("Provider \"offrig\" offers: gpt-oss:120b")
+            .accesskit_node()
+            .live(),
+        Live::Polite
+    );
+    assert_eq!(
+        h.get_by_label("Zed's default agent model: offrig / gpt-oss:120b")
+            .accesskit_node()
+            .live(),
+        Live::Polite
+    );
+    // 5. Guard checks completion outcome
+    assert_eq!(
+        h.get_by_label("Guard checks finished: 1 of 1 passed.")
+            .accesskit_node()
+            .live(),
+        Live::Polite
+    );
+}
+
+#[test]
+fn headings_radio_group_and_tables_expose_accesskit_structure() {
+    use egui::accesskit::Role;
+    use egui_kittest::kittest::By;
+
+    // Without a running pod: check top-level headings, "No pod running", and Launch modal heading.
+    let (mut h, _cmds) = harness(vec![]);
+    h.run();
+    for (label, expected_level) in [
+        ("offrig", 1),
+        ("Activity", 2),
+        ("Profiles", 2),
+        ("No pod running", 2),
+    ] {
+        let node = h.get(By::new().role(Role::Heading).label(label));
+        assert_eq!(
+            node.accesskit_node().role(),
+            Role::Heading,
+            "{label} must have Heading role"
+        );
+        assert_eq!(
+            node.accesskit_node().data().level(),
+            Some(expected_level),
+            "{label} must have heading level {expected_level}"
+        );
+    }
+
+    // Profiles radio group container labelled by the Profiles heading.
+    let radio_group = h.get(By::new().role(Role::RadioGroup));
+    assert_eq!(
+        radio_group.accesskit_node().label().as_deref(),
+        Some("Profiles")
+    );
+
+    // Launch modal heading.
+    h.get_by_label("Launch pod").click();
+    h.run();
+    let launch_heading = h.get(By::new().role(Role::Heading).label("Launch pod?"));
+    assert_eq!(launch_heading.accesskit_node().data().level(), Some(2));
+    h.key_press(egui::Key::Escape);
+    h.run();
+
+    // With a running pod and expanded GPU market: check remaining headings and all 3 tables.
+    let (mut h, _cmds) = harness(vec![Update::Pods(vec![pod_with(serde_json::json!({}))])]);
+    h.run();
+    h.get_by_label("GPU market").click();
+    h.run();
+
+    for (label, expected_level) in [
+        ("offrig-medium (abc)", 2),
+        ("Models on the pod", 3),
+        ("Zed", 3),
+        ("Never on this GPU", 3),
+    ] {
+        let node = h.get_by_label(label);
+        assert_eq!(node.accesskit_node().role(), Role::Heading);
+        assert_eq!(node.accesskit_node().data().level(), Some(expected_level));
+    }
+
+    for table_label in ["Profile details", "GPU market offers", "Pod details"] {
+        let tbl = h.get_by_label(table_label);
+        assert_eq!(
+            tbl.accesskit_node().role(),
+            Role::Table,
+            "{table_label} must expose Table role"
+        );
+    }
+
+    let vram_hdr = h.get_by_label("VRAM");
+    assert_eq!(vram_hdr.accesskit_node().role(), Role::ColumnHeader);
+    assert_eq!(vram_hdr.accesskit_node().data().row_index(), Some(0));
+    assert_eq!(vram_hdr.accesskit_node().data().column_index(), Some(1));
+
+    let gpu_cell = h.get_by_label("A100-SXM4-80GB [Active]");
+    assert_eq!(gpu_cell.accesskit_node().role(), Role::RowHeader);
+    assert_eq!(gpu_cell.accesskit_node().data().row_index(), Some(1));
+    assert_eq!(gpu_cell.accesskit_node().data().column_index(), Some(0));
+
+    let vram_val = h.get_by_label("80 GB");
+    assert_eq!(vram_val.accesskit_node().role(), Role::Cell);
+    assert_eq!(vram_val.accesskit_node().data().row_index(), Some(1));
+    assert_eq!(vram_val.accesskit_node().data().column_index(), Some(1));
+}
+
+#[test]
+fn activity_log_and_combo_box_support_keyboard_use() {
+    use egui::accesskit::Role;
+
+    // 1. Activity log is focusable with Role::Log and responds to keyboard scroll keys.
+    let mut updates: Vec<Update> = (0..40)
+        .map(|i| Update::Log(format!("log line {i}")))
+        .collect();
+    updates.push(Update::Pods(vec![pod_with(serde_json::json!({}))]));
+    let (mut h, _cmds) = harness(updates);
+    h.run();
+
+    let log_region = h.get_by_label("Activity log");
+    assert_eq!(log_region.accesskit_node().role(), Role::Log);
+    log_region.focus();
+    h.run();
+    assert!(h.get_by_label("Activity log").is_focused());
+
+    // Pressing Home scrolls to the top (unpinning stick-to-bottom), End returns to bottom.
+    h.key_press(egui::Key::Home);
+    h.run();
+    assert!(
+        h.state().ui.log_unpinned,
+        "Home should scroll Activity log away from bottom"
+    );
+    h.key_press(egui::Key::ArrowDown);
+    h.run();
+    h.key_press(egui::Key::PageDown);
+    h.run();
+    h.key_press(egui::Key::End);
+    h.run();
+    assert!(
+        !h.state().ui.log_unpinned,
+        "End should return Activity log to bottom"
+    );
+
+    // 2. Default Zed model ComboBox: Escape returns focus to the ComboBox button.
+    h.get_by_value("keep Zed's default").click();
+    h.run();
+    assert_eq!(
+        h.get_by_label("Default Zed model")
+            .accesskit_node()
+            .data()
+            .is_expanded(),
+        Some(true)
+    );
+    h.key_press(egui::Key::Escape);
+    h.run();
+    let combo = h.get_by_label("Default Zed model");
+    assert_eq!(combo.accesskit_node().data().is_expanded(), Some(false));
+    assert!(
+        combo.is_focused(),
+        "Escape must return focus to Default Zed model ComboBox"
+    );
+
+    // 3. Selecting an option via Enter closes the popup and returns focus to the ComboBox.
+    h.get_by_value("keep Zed's default").click();
+    h.run();
+    h.get_by_label("gpt-oss:120b").focus();
+    h.run();
+    h.key_press(egui::Key::Enter);
+    h.run();
+    assert_eq!(h.state().ui.default_model.as_deref(), Some("gpt-oss:120b"));
+    let combo = h.get_by_label("Default Zed model");
+    assert_eq!(
+        combo.accesskit_node().data().is_expanded(),
+        Some(false),
+        "Selecting an option with Enter must close the ComboBox popup"
+    );
+    assert!(
+        combo.is_focused(),
+        "Selecting an option with Enter must return focus to the ComboBox"
+    );
+
+    // 4. Focusing an off-screen control in a short viewport scrolls it into view.
+    let (mut app, _cmds, _tx) = test_app();
+    app.st.apply(Update::Config(Box::default()));
+    app.st.apply(Update::Account(Account {
+        client_balance: 13.4,
+        current_spend_per_hr: 0.8,
+        spend_limit: None,
+    }));
+    let mut short_h = Harness::builder()
+        .with_size(egui::vec2(800.0, 380.0))
+        .build_ui_state(|ui, app: &mut App| app.draw(ui), app);
+    short_h.run();
+    let auto_stop = short_h.get_by_label("Auto-stop");
+    auto_stop.focus();
+    short_h.run();
+    let rect = short_h.get_by_label("Auto-stop").rect();
+    assert!(
+        rect.bottom() <= 380.0,
+        "Focusing off-screen Auto-stop must scroll it into the 380px viewport: {rect:?}"
+    );
+}
