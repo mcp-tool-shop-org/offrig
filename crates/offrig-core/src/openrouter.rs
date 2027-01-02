@@ -214,8 +214,12 @@ impl OpenRouter {
     }
 
     fn api_error(&self, what: &str, status: u16, body: &str) -> Error {
-        let mut body = self.redact(body);
-        body.truncate(600);
+        let redacted = self.redact(body);
+        let mut end = redacted.len().min(600);
+        while end > 0 && !redacted.is_char_boundary(end) {
+            end -= 1;
+        }
+        let body = redacted[..end].to_string();
         Error::OpenRouter {
             what: what.into(),
             status,
@@ -642,5 +646,21 @@ mod tests {
             Err(Error::Refused(_))
         ));
         assert!(matches!(or.generation_cost(""), Err(Error::Refused(_))));
+    }
+
+    #[test]
+    fn api_error_clips_multibyte_utf8_without_panicking() {
+        let or = OpenRouter::new("secret-key", "http://127.0.0.1:9");
+        let mut raw = "x".repeat(599);
+        raw.push('é'); // straddles byte 600
+        raw.push_str("tail");
+        let err = or.api_error("test", 502, &raw);
+        match err {
+            Error::OpenRouter { body, status, .. } => {
+                assert_eq!(status, 502);
+                assert_eq!(body.len(), 599);
+            }
+            other => panic!("expected OpenRouter error, got {other:?}"),
+        }
     }
 }

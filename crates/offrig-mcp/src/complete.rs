@@ -80,8 +80,8 @@ fn read_inside(project: &Path, name: &str) -> Result<String> {
     })
 }
 
-/// The output path: relative, with no `..`, under the project.
-fn out_path(project: &Path, out: Option<&str>, id: i64) -> Result<(PathBuf, String)> {
+/// Validate the relative portion of an output path lexically (no absolute paths or `..`).
+fn validate_out_rel(out: Option<&str>, id: i64) -> Result<(PathBuf, String)> {
     let rel = out
         .map(str::to_string)
         .unwrap_or_else(|| format!(".offrig/out/completion-{id}.md"));
@@ -94,7 +94,61 @@ fn out_path(project: &Path, out: Option<&str>, id: i64) -> Result<(PathBuf, Stri
             "out {rel:?} must be a relative path inside the project, without .."
         )));
     }
-    Ok((project.join(p), rel.replace('\\', "/")))
+    Ok((p.to_path_buf(), rel.replace('\\', "/")))
+}
+
+/// Verify that `target` (and every existing prefix component under `project`) cannot
+/// escape the canonical `project` directory via symlinks.
+fn ensure_confined_inside_project(project: &Path, target: &Path) -> Result<()> {
+    let Ok(canon_root) = std::fs::canonicalize(project) else {
+        return Ok(());
+    };
+    let rel = target.strip_prefix(project).map_err(|_| {
+        Error::Refused(format!(
+            "out {} must stay inside the project {}",
+            target.display(),
+            project.display()
+        ))
+    })?;
+    let mut cur = project.to_path_buf();
+    for comp in rel.components() {
+        cur.push(comp);
+        match std::fs::symlink_metadata(&cur) {
+            Ok(meta) => {
+                if meta.file_type().is_symlink() {
+                    let resolved = std::fs::canonicalize(&cur).map_err(|_| {
+                        Error::Refused(format!(
+                            "out {} traverses an unresolvable symlink",
+                            target.display()
+                        ))
+                    })?;
+                    if !resolved.starts_with(&canon_root) {
+                        return Err(Error::Refused(format!(
+                            "out {} escapes the project through a symlink",
+                            target.display()
+                        )));
+                    }
+                }
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => break,
+            Err(e) => {
+                return Err(Error::Io {
+                    what: format!("checking {}", cur.display()),
+                    source: e,
+                });
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The output path: relative, with no `..`, confined inside the canonical project root.
+fn out_path(project: &Path, out: Option<&str>, id: i64) -> Result<(PathBuf, String)> {
+    let (p, rel_norm) = validate_out_rel(out, id)?;
+    let full = project.join(&p);
+    ensure_confined_inside_project(project, &full)?;
+    ensure_confined_inside_project(project, &reasoning_path(&full))?;
+    Ok((full, rel_norm))
 }
 
 fn validate(a: &Ask) -> Result<()> {
@@ -134,7 +188,7 @@ fn validate(a: &Ask) -> Result<()> {
         ));
     }
     if let Some(out) = &a.out {
-        out_path(Path::new("."), Some(out), 0)?;
+        validate_out_rel(Some(out), 0)?;
     }
     if let Some(p) = &a.provider
         && p.trim().is_empty()
@@ -214,13 +268,21 @@ pub fn completion_json(c: &Completion) -> Value {
     })
 }
 
-fn write(path: &Path, text: &str) -> Result<()> {
+fn write_inside(project: &Path, path: &Path, text: &str) -> Result<()> {
+    ensure_confined_inside_project(project, path)?;
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| Error::Io {
             what: format!("creating {}", dir.display()),
             source: e,
         })?;
+        ensure_confined_inside_project(project, dir)?;
         offrig_core::fsutil::ensure_offrig_ignore(dir)?;
+    }
+    // Re-check right before writing so a symlinked final leaf cannot escape.
+    if let Ok(meta) = std::fs::symlink_metadata(path)
+        && meta.file_type().is_symlink()
+    {
+        ensure_confined_inside_project(project, path)?;
     }
     std::fs::write(path, text).map_err(|e| Error::Io {
         what: format!("writing {}", path.display()),
@@ -323,7 +385,7 @@ pub fn complete_with(
             };
             let mut paths = json!({"path": out_rel});
             let mut written = Some(out_rel.clone());
-            if let Err(e) = write(&out_abs, &done.content) {
+            if let Err(e) = write_inside(&project, &out_abs, &done.content) {
                 warnings.push(format!(
                     "the answer was paid for but could not be written: {}",
                     chain(&e)
@@ -333,7 +395,7 @@ pub fn complete_with(
             }
             if !done.reasoning.is_empty() {
                 let rpath = reasoning_path(&out_abs);
-                if write(&rpath, &done.reasoning).is_ok() {
+                if write_inside(&project, &rpath, &done.reasoning).is_ok() {
                     paths["reasoning_path"] = json!(
                         reasoning_path(Path::new(&out_rel))
                             .to_string_lossy()
@@ -564,5 +626,38 @@ mod tests {
             reasoning_path(Path::new("a/b.md")),
             PathBuf::from("a/b.md.reasoning.md")
         );
+    }
+
+    #[test]
+    fn out_path_refuses_symlink_escaping_project() {
+        let base = std::env::temp_dir().join(format!(
+            "offrig-complete-symlink-test-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&base);
+        let project = base.join("project");
+        let outside = base.join("outside");
+        std::fs::create_dir_all(&project).expect("create project");
+        std::fs::create_dir_all(&outside).expect("create outside");
+
+        let link = project.join("escape_dir");
+        #[cfg(unix)]
+        let linked = std::os::unix::fs::symlink(&outside, &link);
+        #[cfg(windows)]
+        let linked = std::os::windows::fs::symlink_dir(&outside, &link);
+
+        if linked.is_ok() {
+            let err = out_path(&project, Some("escape_dir/pwned.md"), 1)
+                .expect_err("symlink escaping project must be refused");
+            assert!(
+                matches!(err, Error::Refused(_)),
+                "expected Refused, got {err:?}"
+            );
+            assert!(
+                write_inside(&project, &link.join("pwned.md"), "nope").is_err(),
+                "write_inside must refuse symlink escape"
+            );
+        }
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

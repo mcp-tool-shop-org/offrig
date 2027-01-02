@@ -117,13 +117,102 @@ impl Processes for System {
 
 #[cfg(not(windows))]
 impl Processes for System {
-    fn listener(&self, _port: u16) -> Result<Option<Listener>> {
-        Ok(None)
+    fn listener(&self, port: u16) -> Result<Option<Listener>> {
+        let mut lsof = Command::new("lsof");
+        lsof.args(["-nP", &format!("-iTCP:{port}"), "-sTCP:LISTEN", "-Fp"]);
+        let pid = match proc::run_with_timeout(
+            &mut lsof,
+            Duration::from_secs(10),
+            "checking who owns the tunnel port",
+        ) {
+            Ok(out) => parse_unix_lsof_pid(&out.stdout),
+            Err(_) => {
+                let mut ss = Command::new("ss");
+                ss.args(["-tlnp", &format!("sport = :{port}")]);
+                match proc::run_with_timeout(
+                    &mut ss,
+                    Duration::from_secs(10),
+                    "checking who owns the tunnel port",
+                ) {
+                    Ok(out) => parse_unix_ss_pid(&out.stdout),
+                    Err(_) => None,
+                }
+            }
+        };
+        let Some(pid) = pid else {
+            return Ok(None);
+        };
+        let mut ps_comm = Command::new("ps");
+        ps_comm.args(["-p", &pid.to_string(), "-o", "comm="]);
+        let comm_out = proc::run_with_timeout(
+            &mut ps_comm,
+            Duration::from_secs(10),
+            "reading tunnel process name",
+        )?;
+        let mut ps_args = Command::new("ps");
+        ps_args.args(["-p", &pid.to_string(), "-o", "args="]);
+        let args_out = proc::run_with_timeout(
+            &mut ps_args,
+            Duration::from_secs(10),
+            "reading tunnel command line",
+        )?;
+        let name = normalize_unix_comm(&comm_out.stdout);
+        let command_line = args_out.stdout.trim().to_string();
+        if name.is_empty() && command_line.is_empty() {
+            return Ok(None);
+        }
+        Ok(Some(Listener {
+            pid,
+            name,
+            command_line,
+        }))
     }
 
-    fn kill(&self, _pid: u32) -> Result<()> {
+    fn kill(&self, pid: u32) -> Result<()> {
+        let mut cmd = Command::new("kill");
+        cmd.args(["-TERM", &pid.to_string()]);
+        proc::run_with_timeout(
+            &mut cmd,
+            Duration::from_secs(15),
+            "stopping an orphan tunnel",
+        )?;
         Ok(())
     }
+}
+
+/// Extract the first listener PID from `lsof -Fp` output (`p<pid>` lines).
+#[cfg_attr(windows, allow(dead_code))]
+pub(crate) fn parse_unix_lsof_pid(stdout: &str) -> Option<u32> {
+    stdout
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix('p'))
+        .filter_map(|raw| raw.parse::<u32>().ok())
+        .find(|&pid| pid > 0)
+}
+
+/// Extract the first listener PID from `ss -tlnp` output (`users:(("ssh",pid=1234,fd=5))`).
+#[cfg_attr(windows, allow(dead_code))]
+pub(crate) fn parse_unix_ss_pid(stdout: &str) -> Option<u32> {
+    for part in stdout.split("pid=").skip(1) {
+        let digits: String = part.chars().take_while(|c| c.is_ascii_digit()).collect();
+        if let Ok(pid) = digits.parse::<u32>()
+            && pid > 0
+        {
+            return Some(pid);
+        }
+    }
+    None
+}
+
+/// Normalize `ps -o comm=` output (which may include a path like `/usr/bin/ssh`) to its basename.
+#[cfg_attr(windows, allow(dead_code))]
+pub(crate) fn normalize_unix_comm(raw: &str) -> String {
+    let trimmed = raw.trim();
+    std::path::Path::new(trimmed)
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or(trimmed)
+        .to_string()
 }
 
 /// Whether `l` is the tunnel of exactly this lane: an `ssh` whose command line carries
@@ -387,5 +476,32 @@ mod tests {
         assert!(!reclaim_orphan_with(&imposter, "offrig", 11435).expect("reclaim"));
         assert!(imposter.kills().is_empty());
         assert!(!reclaim_orphan_with(&Fake::with(None), "offrig", 11435).expect("reclaim"));
+    }
+
+    #[test]
+    fn unix_listener_parsers_extract_pid_and_normalize_comm() {
+        assert_eq!(
+            parse_unix_lsof_pid("p4242\nf7\nn127.0.0.1:11435\n"),
+            Some(4242)
+        );
+        assert_eq!(parse_unix_lsof_pid("p0\n"), None);
+        assert_eq!(parse_unix_lsof_pid(""), None);
+
+        let ss_out = r#"State  Recv-Q Send-Q Local Address:Port Peer Address:Port Process
+LISTEN 0      128    127.0.0.1:11435    0.0.0.0:*         users:(("ssh",pid=9182,fd=5))"#;
+        assert_eq!(parse_unix_ss_pid(ss_out), Some(9182));
+        assert_eq!(
+            parse_unix_ss_pid("LISTEN 0 128 127.0.0.1:11435 0.0.0.0:*"),
+            None
+        );
+
+        assert_eq!(normalize_unix_comm("/usr/bin/ssh\n"), "ssh");
+        assert_eq!(normalize_unix_comm("ssh"), "ssh");
+        let unix_listener = Listener {
+            pid: 9182,
+            name: normalize_unix_comm("/usr/bin/ssh"),
+            command_line: "ssh -N -L 127.0.0.1:11435:127.0.0.1:11434 offrig".into(),
+        };
+        assert!(is_lane_tunnel(&unix_listener, "offrig", 11435));
     }
 }

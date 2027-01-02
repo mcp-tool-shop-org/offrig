@@ -1145,20 +1145,25 @@ fn placement_rejected(e: &Error) -> bool {
     matches!(e, Error::Api { status: 400, .. })
 }
 
-/// Delay-seconds from `Retry-After`. An HTTP-date or a missing header waits one second.
+/// Upper bound on any single `Retry-After` sleep so a hostile or misconfigured
+/// header cannot freeze the watchdog, CLI, or MCP server indefinitely.
+pub const MAX_RETRY_AFTER: Duration = Duration::from_secs(60);
+
+/// Delay-seconds from `Retry-After`, capped at [`MAX_RETRY_AFTER`].
+/// An HTTP-date, negative/non-finite value, or missing header waits one second.
 fn retry_after(headers: &ureq::http::HeaderMap) -> Duration {
     let Some(raw) = headers.get("retry-after").and_then(|v| v.to_str().ok()) else {
         return Duration::from_secs(1);
     };
     let raw = raw.trim();
     if let Ok(secs) = raw.parse::<u64>() {
-        return Duration::from_secs(secs);
+        return Duration::from_secs(secs).min(MAX_RETRY_AFTER);
     }
     if let Ok(secs) = raw.parse::<f64>()
         && secs.is_finite()
         && secs >= 0.0
     {
-        return Duration::from_secs_f64(secs);
+        return Duration::from_secs_f64(secs.min(MAX_RETRY_AFTER.as_secs_f64()));
     }
     Duration::from_secs(1)
 }
@@ -1238,9 +1243,11 @@ fn problem_text(text: &str) -> String {
 }
 
 fn clip(text: &str) -> String {
-    let mut body = text.to_string();
-    body.truncate(600);
-    body
+    let mut end = text.len().min(600);
+    while end > 0 && !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    text[..end].to_string()
 }
 
 fn parse_pod_page(text: &str) -> Result<(Vec<Pod>, bool, Option<String>)> {
@@ -1324,6 +1331,29 @@ mod tests {
             "Wed, 21 Oct 2015 07:28:00 GMT".parse().expect("header"),
         );
         assert_eq!(retry_after(&headers), Duration::from_secs(1));
+        headers.insert("retry-after", "86400".parse().expect("header"));
+        assert_eq!(retry_after(&headers), MAX_RETRY_AFTER);
+        headers.insert("retry-after", "1e300".parse().expect("header"));
+        assert_eq!(retry_after(&headers), MAX_RETRY_AFTER);
+        headers.insert("retry-after", "-5".parse().expect("header"));
+        assert_eq!(retry_after(&headers), Duration::from_secs(1));
+        headers.insert("retry-after", "NaN".parse().expect("header"));
+        assert_eq!(retry_after(&headers), Duration::from_secs(1));
+    }
+
+    #[test]
+    fn clip_never_panics_on_multibyte_utf8_boundary() {
+        let mut s = "a".repeat(599);
+        s.push('é'); // 2-byte UTF-8 straddling byte index 600
+        s.push_str("tail");
+        let clipped = clip(&s);
+        assert_eq!(clipped.len(), 599);
+        assert_eq!(clipped, "a".repeat(599));
+
+        let emojis = "🚀".repeat(200); // 4-byte UTF-8
+        let clipped_emojis = clip(&emojis);
+        assert_eq!(clipped_emojis.len(), 600);
+        assert!(clipped_emojis.is_char_boundary(clipped_emojis.len()));
     }
 
     #[test]
