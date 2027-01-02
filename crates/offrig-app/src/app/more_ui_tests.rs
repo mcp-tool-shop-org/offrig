@@ -1568,10 +1568,7 @@ fn activity_log_and_combo_box_support_keyboard_use() {
     h.run();
     h.key_press(egui::Key::Enter);
     h.run();
-    assert_eq!(
-        h.state().ui.default_model.as_deref(),
-        Some("gpt-oss:120b")
-    );
+    assert_eq!(h.state().ui.default_model.as_deref(), Some("gpt-oss:120b"));
     let combo = h.get_by_label("Default Zed model");
     assert_eq!(
         combo.accesskit_node().data().is_expanded(),

@@ -845,19 +845,21 @@ fn unresolved_create_after_close(
                 && p.name == lane.expected_name
         }) {
             let reason = format!("plan is {}; terminating journaled pod", plan.state);
-            return Ok(match delete_pod_and_journal(
-                store,
-                rp,
-                plan.id,
-                "watchdog_terminate",
-                &p.id,
-                Some(&reason),
-            )? {
-                DeleteOutcome::Terminated => Verdict::Terminate {
-                    reason: format!("plan is {}; terminated pod {}", plan.state, p.id),
+            return Ok(
+                match delete_pod_and_journal(
+                    store,
+                    rp,
+                    plan.id,
+                    "watchdog_terminate",
+                    &p.id,
+                    Some(&reason),
+                )? {
+                    DeleteOutcome::Terminated => Verdict::Terminate {
+                        reason: format!("plan is {}; terminated pod {}", plan.state, p.id),
+                    },
+                    DeleteOutcome::Failed(_) => Verdict::Wait,
                 },
-                DeleteOutcome::Failed(_) => Verdict::Wait,
-            });
+            );
         }
     }
     Ok(Verdict::Exit)
@@ -1227,8 +1229,7 @@ mod tests {
             )
             .expect("journal create");
         let unfinished = s.unfinished_create_pod(p1.id).expect("unfinished");
-        let creator =
-            creator_job_for_entry(&s, p1.id, unfinished.as_ref(), None).expect("creator");
+        let creator = creator_job_for_entry(&s, p1.id, unfinished.as_ref(), None).expect("creator");
         assert_eq!(creator.map(|j| j.id), Some(job_id));
         s.journal_outcome(j_create, "created pod pod-1")
             .expect("close create");

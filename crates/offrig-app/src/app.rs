@@ -155,12 +155,7 @@ fn mark_table(ui: &egui::Ui, label: &str, rows: usize, cols: usize) {
     });
 }
 
-fn mark_table_cell(
-    resp: &egui::Response,
-    role: egui::accesskit::Role,
-    row: usize,
-    col: usize,
-) {
+fn mark_table_cell(resp: &egui::Response, role: egui::accesskit::Role, row: usize, col: usize) {
     resp.ctx.accesskit_node_builder(resp.id, |node| {
         if let Some(val) = node.value().map(str::to_owned) {
             node.set_label(val);
@@ -548,8 +543,7 @@ impl App {
         }
         if log_region.has_focus() {
             theme::draw_focus_ring(ui, scroll_out.inner_rect, palette);
-            let max_offset =
-                (scroll_out.content_size.y - scroll_out.inner_rect.height()).max(0.0);
+            let max_offset = (scroll_out.content_size.y - scroll_out.inner_rect.height()).max(0.0);
             let line_step = 24.0;
             let page_step = (scroll_out.inner_rect.height() - line_step).max(line_step);
             let mut next_y = None;
@@ -726,10 +720,8 @@ impl App {
         ui.separator();
         accessible_collapsing(ui, "GPU market", palette, |ui| {
             if let Some(offers) = self.st.offers.get(&p.gpu_count) {
-                let priced: Vec<&GpuOffer> = offers
-                    .iter()
-                    .filter(|o| o.price_per_hr.is_some())
-                    .collect();
+                let priced: Vec<&GpuOffer> =
+                    offers.iter().filter(|o| o.price_per_hr.is_some()).collect();
                 ui.scope(|ui| {
                     mark_table(ui, "GPU market offers", 1 + priced.len(), 3);
                     egui::Grid::new("market").striped(true).show(ui, |ui| {
@@ -1165,13 +1157,14 @@ impl App {
             let passed = self.st.guard.iter().filter(|c| c.ok).count();
             let total = self.st.guard.len();
             let summary = ui.label(
-                RichText::new(format!("Guard checks finished: {passed} of {total} passed.")).color(
-                    if passed == total {
-                        palette.ok
-                    } else {
-                        palette.bad
-                    },
-                ),
+                RichText::new(format!(
+                    "Guard checks finished: {passed} of {total} passed."
+                ))
+                .color(if passed == total {
+                    palette.ok
+                } else {
+                    palette.bad
+                }),
             );
             mark_live(&summary, egui::accesskit::Live::Polite);
         }
