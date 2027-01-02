@@ -4,13 +4,92 @@ use std::sync::Arc;
 
 use offrig_core::planning;
 use offrig_core::runpod::RunPod;
-use offrig_core::store::NewPlan;
+use offrig_core::store::{Budget, NewPlan, Plan, Store};
 use rmcp::model::CallToolResult;
 use serde_json::{Value, json};
 
 use crate::Sidecar;
 use crate::tools::args::{OffersArgs, PlanArgs};
 use crate::tools::{budget_json, fail, fail_err, fail_internal, ok, round2};
+
+pub(crate) enum PlanPersistErr {
+    Create(offrig_core::Error),
+    CudaList(offrig_core::Error),
+    CudaFloor(offrig_core::Error),
+    Lane(offrig_core::Error),
+    Wait(offrig_core::Error),
+    Disk(offrig_core::Error),
+}
+
+pub(crate) fn persist_plan_record(
+    s: &Store,
+    new_plan: NewPlan,
+    cuda_versions: Option<&[String]>,
+    min_cuda: Option<&str>,
+    lane_tag: Option<&str>,
+    req_wait: Option<u32>,
+    container_disk_gb: Option<u32>,
+) -> offrig_core::Result<Result<(Plan, Option<Budget>), PlanPersistErr>> {
+    let plan = match s.create_plan(new_plan) {
+        Ok(p) => p,
+        Err(e) => return Ok(Err(PlanPersistErr::Create(e))),
+    };
+    if let Some(v) = cuda_versions {
+        if let Err(e) = s.set_plan_cuda_versions(plan.id, v) {
+            return Ok(Err(PlanPersistErr::CudaList(e)));
+        }
+    } else if let Some(v) = min_cuda
+        && let Err(e) = s.set_plan_min_cuda(plan.id, v)
+    {
+        return Ok(Err(PlanPersistErr::CudaFloor(e)));
+    }
+    if let Some(tag) = lane_tag
+        && let Err(e) = s.set_plan_lane(plan.id, tag)
+    {
+        return Ok(Err(PlanPersistErr::Lane(e)));
+    }
+    if let Some(m) = req_wait
+        && let Err(e) = s.set_plan_wait_minutes(plan.id, m)
+    {
+        return Ok(Err(PlanPersistErr::Wait(e)));
+    }
+    if let Some(gb) = container_disk_gb
+        && let Err(e) = s.set_plan_container_disk_gb(plan.id, gb)
+    {
+        return Ok(Err(PlanPersistErr::Disk(e)));
+    }
+    let budget = s.budget()?;
+    Ok(Ok((plan, Some(budget))))
+}
+
+pub(crate) fn plan_persist_err_reply(err: PlanPersistErr) -> CallToolResult {
+    match err {
+        PlanPersistErr::Create(e) => fail_err(
+            &e,
+            "shorten max_hours or choose a cheaper profile; the cap itself is the human's to change",
+        ),
+        PlanPersistErr::CudaList(e) => fail_err(
+            &e,
+            "the plan could not record its CUDA list; nothing was spent, plan again",
+        ),
+        PlanPersistErr::CudaFloor(e) => fail_err(
+            &e,
+            "the plan could not record its CUDA floor; nothing was spent, plan again",
+        ),
+        PlanPersistErr::Lane(e) => fail_err(
+            &e,
+            "the plan could not record its lane; nothing was spent, plan again",
+        ),
+        PlanPersistErr::Wait(e) => fail_err(
+            &e,
+            "the plan could not record its wait; nothing was spent, plan again",
+        ),
+        PlanPersistErr::Disk(e) => fail_err(
+            &e,
+            "the plan could not record its container disk; nothing was spent, plan again",
+        ),
+    }
+}
 
 impl Sidecar {
     pub(crate) async fn handle_offers(&self, a: OffersArgs) -> CallToolResult {
@@ -137,86 +216,22 @@ impl Sidecar {
         let min_cuda_db = min_cuda.clone();
         let lane_tag_db = lane.tag.clone();
         let req_wait = a.wait_minutes;
-        enum PlanPersistErr {
-            Create(offrig_core::Error),
-            CudaList(offrig_core::Error),
-            CudaFloor(offrig_core::Error),
-            Lane(offrig_core::Error),
-            Wait(offrig_core::Error),
-            Disk(offrig_core::Error),
-        }
         let persisted = self
             .with_store(move |s| {
-                let plan = match s.create_plan(new_plan) {
-                    Ok(p) => p,
-                    Err(e) => return Ok(Err(PlanPersistErr::Create(e))),
-                };
-                if let Some(v) = &cuda_versions_db {
-                    if let Err(e) = s.set_plan_cuda_versions(plan.id, v) {
-                        return Ok(Err(PlanPersistErr::CudaList(e)));
-                    }
-                } else if let Some(v) = &min_cuda_db
-                    && let Err(e) = s.set_plan_min_cuda(plan.id, v)
-                {
-                    return Ok(Err(PlanPersistErr::CudaFloor(e)));
-                }
-                if let Some(tag) = &lane_tag_db
-                    && let Err(e) = s.set_plan_lane(plan.id, tag)
-                {
-                    return Ok(Err(PlanPersistErr::Lane(e)));
-                }
-                if let Some(m) = req_wait
-                    && let Err(e) = s.set_plan_wait_minutes(plan.id, m)
-                {
-                    return Ok(Err(PlanPersistErr::Wait(e)));
-                }
-                if let Some(gb) = container_disk_gb
-                    && let Err(e) = s.set_plan_container_disk_gb(plan.id, gb)
-                {
-                    return Ok(Err(PlanPersistErr::Disk(e)));
-                }
-                let budget = s.budget()?;
-                Ok(Ok((plan, Some(budget))))
+                persist_plan_record(
+                    s,
+                    new_plan,
+                    cuda_versions_db.as_deref(),
+                    min_cuda_db.as_deref(),
+                    lane_tag_db.as_deref(),
+                    req_wait,
+                    container_disk_gb,
+                )
             })
             .await;
         let (plan, budget) = match persisted {
             Ok(Ok(v)) => v,
-            Ok(Err(PlanPersistErr::Create(e))) => {
-                return fail_err(
-                    &e,
-                    "shorten max_hours or choose a cheaper profile; the cap itself is the human's to change",
-                );
-            }
-            Ok(Err(PlanPersistErr::CudaList(e))) => {
-                return fail_err(
-                    &e,
-                    "the plan could not record its CUDA list; nothing was spent, plan again",
-                );
-            }
-            Ok(Err(PlanPersistErr::CudaFloor(e))) => {
-                return fail_err(
-                    &e,
-                    "the plan could not record its CUDA floor; nothing was spent, plan again",
-                );
-            }
-            Ok(Err(PlanPersistErr::Lane(e))) => {
-                return fail_err(
-                    &e,
-                    "the plan could not record its lane; nothing was spent, plan again",
-                );
-            }
-            Ok(Err(PlanPersistErr::Wait(e))) => {
-                return fail_err(
-                    &e,
-                    "the plan could not record its wait; nothing was spent, plan again",
-                );
-            }
-            Ok(Err(PlanPersistErr::Disk(e))) => {
-                return fail_err(
-                    &e,
-                    "the plan could not record its container disk; nothing was spent, plan again",
-                );
-            }
+            Ok(Err(err)) => return plan_persist_err_reply(err),
             Err(e) => return fail_err(&e, "check the project database; nothing was spent"),
         };
         // What this plan will create, so a session can confirm its lane before launching
@@ -251,5 +266,175 @@ impl Sidecar {
             "models": profile.models.iter().map(|m| m.name.clone()).collect::<Vec<_>>(),
             "next_action": "queue the handoffs, then offrig_launch with this plan_id when the work is ready",
         }))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use offrig_core::config::Config;
+    use offrig_core::lanes::{LaneCtx, Registry};
+
+    fn sample_new_plan() -> NewPlan {
+        NewPlan {
+            profile: "job".into(),
+            gpu_count: 1,
+            gpu_types: vec!["NVIDIA RTX A6000".into()],
+            max_hours: 1.0,
+            max_price_hr: 0.5,
+            note: Some("unit".into()),
+        }
+    }
+
+    #[tokio::test]
+    async fn offers_and_plan_reject_invalid_inputs_before_runpod() {
+        let dir = std::env::temp_dir().join(format!("offrig-planning-unit-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("dir");
+        let ctx = LaneCtx::new(Config::default(), &dir, Registry::at(dir.join("cfg")));
+        let sidecar = Sidecar::new(&dir, ctx);
+
+        for bad_count in [0, 9] {
+            let res = sidecar
+                .handle_offers(OffersArgs {
+                    gpu_count: bad_count,
+                    min_vram_gb: None,
+                })
+                .await
+                .structured_content
+                .expect("structured");
+            assert_eq!(res["code"], "invalid_input");
+        }
+
+        let bad_profile = sidecar
+            .handle_plan(PlanArgs {
+                profile: "no-such-profile".into(),
+                max_hours: 1.0,
+                note: None,
+                max_price_hr: None,
+                no_fallback: None,
+                wait_minutes: None,
+                container_disk_gb: None,
+            })
+            .await
+            .structured_content
+            .expect("structured");
+        assert_eq!(bad_profile["code"], "not_found");
+
+        let bad_disk = sidecar
+            .handle_plan(PlanArgs {
+                profile: "job".into(),
+                max_hours: 1.0,
+                note: None,
+                max_price_hr: None,
+                no_fallback: None,
+                wait_minutes: None,
+                container_disk_gb: Some(9999),
+            })
+            .await
+            .structured_content
+            .expect("structured");
+        assert_eq!(bad_disk["ok"], false);
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn persist_plan_record_covers_success_and_all_persistence_error_branches() {
+        let dir =
+            std::env::temp_dir().join(format!("offrig-plan-persist-unit-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("dir");
+        let db = dir.join("offrig.db");
+        let store = Store::open(&db).expect("store");
+
+        // Cap is 0 -> PlanPersistErr::Create
+        let err = match persist_plan_record(&store, sample_new_plan(), None, None, None, None, None)
+            .expect("outer ok")
+        {
+            Err(e) => e,
+            Ok(_) => panic!("must fail without budget"),
+        };
+        assert_eq!(
+            plan_persist_err_reply(err).structured_content.expect("s")["ok"],
+            false
+        );
+
+        // Set cap -> happy path with cuda_versions, lane, wait, disk
+        store.set_budget_cap(50.0).expect("cap");
+        let cuda_list = vec!["12.8".to_string()];
+        let (plan, budget) = persist_plan_record(
+            &store,
+            sample_new_plan(),
+            Some(&cuda_list),
+            None,
+            Some("alpha"),
+            Some(10),
+            Some(100),
+        )
+        .expect("outer ok")
+        .ok()
+        .expect("inner ok");
+        assert!(plan.id > 0);
+        assert!(budget.is_some());
+
+        // Happy path with min_cuda
+        let (plan2, _) = persist_plan_record(
+            &store,
+            sample_new_plan(),
+            None,
+            Some("12.4"),
+            None,
+            None,
+            None,
+        )
+        .expect("outer ok")
+        .ok()
+        .expect("inner ok");
+        assert!(plan2.id > plan.id);
+
+        // Drop settings so create_plan triggers PlanPersistErr::Create
+        let conn = rusqlite::Connection::open(&db).expect("conn");
+        conn.execute_batch("DROP TABLE settings;")
+            .expect("drop settings");
+        let create_err =
+            match persist_plan_record(&store, sample_new_plan(), None, None, None, None, None)
+                .expect("outer ok")
+            {
+                Err(e) => e,
+                Ok(_) => panic!("expected Create error"),
+            };
+        let create_reply = plan_persist_err_reply(create_err)
+            .structured_content
+            .expect("structured");
+        assert_eq!(create_reply["ok"], false);
+
+        // Verify plan_persist_err_reply formats every metadata persistence variant cleanly
+        let sample_err = || {
+            store
+                .set_plan_lane(1, "alpha")
+                .expect_err("settings dropped")
+        };
+        let variants = [
+            (PlanPersistErr::CudaList(sample_err()), "CUDA list"),
+            (PlanPersistErr::CudaFloor(sample_err()), "CUDA floor"),
+            (PlanPersistErr::Lane(sample_err()), "lane"),
+            (PlanPersistErr::Wait(sample_err()), "wait"),
+            (PlanPersistErr::Disk(sample_err()), "container disk"),
+        ];
+        for (err, expect_hint) in variants {
+            let reply = plan_persist_err_reply(err)
+                .structured_content
+                .expect("structured");
+            assert_eq!(reply["ok"], false);
+            assert!(
+                reply["next_action"]
+                    .as_str()
+                    .is_some_and(|s| s.contains(expect_hint)),
+                "expected {expect_hint} in {reply}"
+            );
+        }
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

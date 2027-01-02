@@ -1109,8 +1109,8 @@ mod tests {
         sidecar.with_store(|s| s.budget()).await.expect("open");
 
         let conn = rusqlite::Connection::open(&db).expect("conn");
-        conn.execute_batch("PRAGMA foreign_keys = OFF; DROP TABLE plans;")
-            .expect("drop plans");
+        conn.execute_batch("PRAGMA foreign_keys = OFF; DROP TABLE plans; DROP TABLE settings;")
+            .expect("drop tables");
 
         let (snapshot, _) = sidecar.build_job_snapshot(job).await;
         let pws = snapshot["persistence_warnings"]
@@ -1135,6 +1135,331 @@ mod tests {
                     .is_some_and(|s| s.contains("persistence warning:")))),
             "{}",
             snapshot["warnings"]
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn launch_job_run_and_shutdown_validation_and_snapshot_branches() {
+        let dir =
+            std::env::temp_dir().join(format!("offrig-launch-branches-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("dir");
+        let ctx = LaneCtx::new(Config::default(), &dir, Registry::at(dir.join("cfg")));
+        let sidecar = Sidecar::new(&dir, ctx);
+
+        let body = |res: CallToolResult| res.structured_content.expect("structured");
+
+        // no_such_job: (None, None), (None, Some(99)), (Some(999), None)
+        assert_eq!(
+            body(
+                sidecar
+                    .handle_job(JobArgs {
+                        job_id: None,
+                        plan_id: None,
+                    })
+                    .await
+            )["code"],
+            "not_found"
+        );
+        assert_eq!(
+            body(
+                sidecar
+                    .handle_job(JobArgs {
+                        job_id: None,
+                        plan_id: Some(99),
+                    })
+                    .await
+            )["code"],
+            "not_found"
+        );
+        assert_eq!(
+            body(
+                sidecar
+                    .handle_job(JobArgs {
+                        job_id: Some(999),
+                        plan_id: None,
+                    })
+                    .await
+            )["code"],
+            "not_found"
+        );
+
+        // handle_launch / handle_run / handle_shutdown on missing plan
+        assert_eq!(
+            body(sidecar.handle_launch(LaunchArgs { plan_id: 999 }).await)["code"],
+            "not_found"
+        );
+        assert_eq!(
+            body(
+                sidecar
+                    .handle_run(RunArgs {
+                        plan_id: 999,
+                        keep_pod: false,
+                    })
+                    .await
+            )["code"],
+            "not_found"
+        );
+        assert_eq!(
+            body(
+                sidecar
+                    .handle_shutdown(ShutdownArgs {
+                        plan_id: 999,
+                        reason: None,
+                    })
+                    .await
+            )["ok"],
+            false
+        );
+
+        // Create a plan to exercise unlaunched/closed/committed/idempotent branches
+        let plan_id = sidecar
+            .with_store(|s| {
+                s.set_budget_cap(50.0)?;
+                let p = s.create_plan(NewPlan {
+                    profile: "job".into(),
+                    gpu_count: 1,
+                    gpu_types: vec![],
+                    max_hours: 1.0,
+                    max_price_hr: 0.5,
+                    note: None,
+                })?;
+                Ok(p.id)
+            })
+            .await
+            .expect("plan");
+
+        // no_such_job when job_id matches an unlaunched plan_id
+        let unlaunched_hint = body(
+            sidecar
+                .handle_job(JobArgs {
+                    job_id: Some(plan_id),
+                    plan_id: None,
+                })
+                .await,
+        );
+        assert!(
+            unlaunched_hint["error"]
+                .as_str()
+                .is_some_and(|m| m.contains("has not been launched")),
+            "{unlaunched_hint}"
+        );
+
+        // handle_shutdown on planned (not committed) plan returns ok with already=planned
+        let planned_sd = body(
+            sidecar
+                .handle_shutdown(ShutdownArgs {
+                    plan_id,
+                    reason: None,
+                })
+                .await,
+        );
+        assert_eq!(planned_sd["ok"], true);
+        assert_eq!(planned_sd["already"], "planned");
+
+        // handle_run on planned (no live pod) returns invalid_state
+        assert_eq!(
+            body(
+                sidecar
+                    .handle_run(RunArgs {
+                        plan_id,
+                        keep_pod: false,
+                    })
+                    .await
+            )["code"],
+            "invalid_state"
+        );
+
+        // Commit plan + create a launch job; test job_id == plan_id hint when launch exists
+        let job_id = sidecar
+            .with_store(move |s| {
+                s.commit_plan(plan_id)?;
+                let jid = s.create_job(plan_id, "launch")?;
+                // Create a second plan whose id != jid so we can test job_id == plan_id hint
+                Ok(jid)
+            })
+            .await
+            .expect("commit");
+        let _ = job_id;
+
+        // Attach pod and test handle_run not_ready (launch still running), then done with 0 workable
+        sidecar
+            .with_store(move |s| {
+                s.attach_pod(plan_id, "pod-1")?;
+                Ok(())
+            })
+            .await
+            .expect("attach");
+        assert_eq!(
+            body(
+                sidecar
+                    .handle_run(RunArgs {
+                        plan_id,
+                        keep_pod: false,
+                    })
+                    .await
+            )["code"],
+            "not_ready"
+        );
+
+        // Mark launch job done -> handle_launch is idempotent, handle_run has 0 workable
+        sidecar
+            .with_store(move |s| {
+                s.update_job(
+                    job_id,
+                    "done",
+                    &json!({"step": "ready", "job_dir": "/workspace/job"}),
+                    None,
+                )
+            })
+            .await
+            .expect("done");
+        let idem = body(sidecar.handle_launch(LaunchArgs { plan_id }).await);
+        assert_eq!(idem["ok"], true);
+        assert_eq!(idem["already_launched"], true);
+        assert_eq!(
+            body(
+                sidecar
+                    .handle_run(RunArgs {
+                        plan_id,
+                        keep_pod: true,
+                    })
+                    .await
+            )["code"],
+            "invalid_state"
+        );
+
+        // Exercise build_job_snapshot state/next_action variants
+        let make_job = |state: &str, progress: Value| store::Job {
+            id: job_id,
+            plan_id,
+            kind: "launch".into(),
+            state: state.into(),
+            progress,
+            error: None,
+            started_at: 1_700_000_000,
+            updated_at: 1_700_000_000,
+        };
+        let (snap_job_done, _) = sidecar
+            .build_job_snapshot(make_job("done", json!({"job_dir": "/workspace/job"})))
+            .await;
+        assert!(
+            snap_job_done["next_action"]
+                .as_str()
+                .is_some_and(|s| s.contains("offrig_put"))
+        );
+
+        let (snap_model_done, _) = sidecar
+            .build_job_snapshot(make_job("done", json!({})))
+            .await;
+        assert!(
+            snap_model_done["next_action"]
+                .as_str()
+                .is_some_and(|s| s.contains("offrig_ask"))
+        );
+
+        let (snap_cancel, _) = sidecar
+            .build_job_snapshot(make_job("cancelled", json!({})))
+            .await;
+        assert!(
+            snap_cancel["next_action"]
+                .as_str()
+                .is_some_and(|s| s.contains("stopped"))
+        );
+
+        let (snap_unknown, _) = sidecar
+            .build_job_snapshot(make_job(
+                "failed",
+                json!({"step": watchdog::FAILED_CREATE_UNKNOWN_STEP}),
+            ))
+            .await;
+        assert!(
+            snap_unknown["next_action"]
+                .as_str()
+                .is_some_and(|s| s.contains("failed_create_unknown"))
+        );
+
+        let (snap_rented_fail, _) = sidecar
+            .build_job_snapshot(make_job(
+                "failed",
+                json!({"failure": {"pod_rented": true, "spent": 0.42}}),
+            ))
+            .await;
+        assert!(
+            snap_rented_fail["next_action"]
+                .as_str()
+                .is_some_and(|s| s.contains("failure.spent"))
+        );
+
+        let (snap_unrented_fail, _) = sidecar
+            .build_job_snapshot(make_job(
+                "failed",
+                json!({"failure": {"pod_rented": false}}),
+            ))
+            .await;
+        assert!(
+            snap_unrented_fail["next_action"]
+                .as_str()
+                .is_some_and(|s| s.contains("nothing was rented"))
+        );
+
+        let (snap_hung, _) = sidecar
+            .build_job_snapshot(make_job("running", json!({"step": "engine_hung"})))
+            .await;
+        assert_eq!(
+            snap_hung["next_action"],
+            offrig_core::session::ENGINE_HUNG_NEXT
+        );
+
+        let (snap_unresp, _) = sidecar
+            .build_job_snapshot(make_job("running", json!({"step": "engine_unresponsive"})))
+            .await;
+        assert_eq!(
+            snap_unresp["next_action"],
+            offrig_core::session::ENGINE_UNRESPONSIVE_NEXT
+        );
+
+        // Close plan -> handle_launch returns invalid_state
+        sidecar
+            .with_store(move |s| s.close_plan(plan_id, 0.0).map(|_| ()))
+            .await
+            .expect("close");
+        assert_eq!(
+            body(sidecar.handle_launch(LaunchArgs { plan_id }).await)["code"],
+            "invalid_state"
+        );
+
+        // Commit a pod-less plan and run handle_shutdown -> exercises execute_shutdown Ok path
+        let plan2 = sidecar
+            .with_store(|s| {
+                let p = s.create_plan(NewPlan {
+                    profile: "job".into(),
+                    gpu_count: 1,
+                    gpu_types: vec![],
+                    max_hours: 1.0,
+                    max_price_hr: 0.5,
+                    note: None,
+                })?;
+                s.commit_plan(p.id)?;
+                Ok(p.id)
+            })
+            .await
+            .expect("plan2");
+        let sd2 = body(
+            sidecar
+                .handle_shutdown(ShutdownArgs {
+                    plan_id: plan2,
+                    reason: None,
+                })
+                .await,
+        );
+        assert_eq!(sd2["ok"], true);
+        assert!(
+            sd2["next_action"]
+                .as_str()
+                .is_some_and(|s| s.contains("record the session's results"))
         );
 
         let _ = std::fs::remove_dir_all(&dir);

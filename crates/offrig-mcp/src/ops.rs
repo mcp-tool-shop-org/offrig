@@ -2975,4 +2975,88 @@ mod tests {
         );
         let _ = handle.join();
     }
+
+    #[test]
+    fn launch_guard_and_run_launch_with_log_persistence_errors_without_panicking() {
+        let f = Fixture::new("launch-persist-err");
+        let db_path = f.ctx.project.join(".offrig").join("offrig.db");
+        let shared = Shared::default();
+        let plan_id = f.planned("job");
+        f.store.commit_plan(plan_id).expect("commit");
+        let job_id = f.store.create_job(plan_id, "launch").expect("job");
+
+        // Drop `jobs` and `journal` so both run_launch_with and LaunchJobGuard::drop
+        // hit real SQLite persistence errors on Ok, Err, and panic paths.
+        let conn = rusqlite::Connection::open(&db_path).expect("conn");
+        conn.execute_batch("PRAGMA foreign_keys = OFF; DROP TABLE jobs; DROP TABLE journal;")
+            .expect("drop tables");
+
+        // 1. Ok path fails to update_job
+        run_launch_with(&db_path, &shared, plan_id, job_id, |_| {
+            Ok(json!({"step": "ready"}))
+        });
+        assert!(!lock(&shared.cancels).contains_key(&plan_id));
+
+        // 2. Err(Cancelled) path fails both store.job and store.update_job
+        run_launch_with(&db_path, &shared, plan_id, job_id, |_| {
+            Err(Error::Cancelled("cancelled in test".into()))
+        });
+        assert!(!lock(&shared.cancels).contains_key(&plan_id));
+
+        // 3. Panic path triggers LaunchJobGuard::drop with failing unfinished_create_pod,
+        //    failing job read, and failing update_job
+        run_launch_with(&db_path, &shared, plan_id, job_id, |_| -> Result<Value> {
+            panic!("simulated panic with broken tables");
+        });
+        assert!(!lock(&shared.cancels).contains_key(&plan_id));
+    }
+
+    #[test]
+    fn terminate_unclaimed_pod_failure_path_and_shutdown_persistence_warnings() {
+        use std::io::{BufRead, BufReader, Write};
+        use std::net::TcpListener;
+
+        let f = Fixture::new("dup-fail-and-sd");
+        let db_path = f.ctx.project.join(".offrig").join("offrig.db");
+        let shared = Shared::default();
+        let plan_id = f.planned("job");
+        f.store.commit_plan(plan_id).expect("commit");
+
+        // Shutdown on committed pod-less plan closes cleanly without a rented pod.
+        let conn = rusqlite::Connection::open(&db_path).expect("conn");
+        conn.execute_batch("DROP TABLE settings;")
+            .expect("drop settings");
+        let sd = shutdown(&db_path, &shared, &f.ctx, plan_id, None).expect("shutdown ok");
+        assert_eq!(sd["outcome"], "no pod was rented", "{sd}");
+
+        // terminate_unclaimed_pod when delete_pod fails (500) and journal table is dropped
+        conn.execute_batch("DROP TABLE journal;")
+            .expect("drop journal");
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+        let url = format!("http://{}", listener.local_addr().expect("addr"));
+        let handle = std::thread::spawn(move || {
+            for _ in 0..DUPLICATE_DELETE_ATTEMPTS {
+                if let Ok((stream, _)) = listener.accept() {
+                    let mut reader = BufReader::new(stream);
+                    let mut line = String::new();
+                    let _ = reader.read_line(&mut line);
+                    let _ = reader.get_mut().write_all(
+                        b"HTTP/1.1 500 Internal Server Error\r\nContent-Length: 4\r\nConnection: close\r\n\r\nfail",
+                    );
+                }
+            }
+        });
+        let rp = RunPod::new("test-key", &url, &format!("{url}/graphql"));
+        let (deleted, outcome) =
+            terminate_unclaimed_pod(&f.store, &rp, plan_id, "pod-500", None, "conflict")
+                .expect("returns false + outcome");
+        assert!(!deleted);
+        assert!(
+            outcome.contains("delete_failed:")
+                && outcome.contains("persistence warnings:")
+                && outcome.contains("journaling duplicate pod termination"),
+            "{outcome}"
+        );
+        let _ = handle.join();
+    }
 }
