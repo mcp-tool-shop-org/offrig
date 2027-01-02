@@ -637,9 +637,24 @@ mod tests {
         let _ = std::fs::remove_dir_all(&base);
         let project = base.join("project");
         let outside = base.join("outside");
-        std::fs::create_dir_all(&project).expect("create project");
+        let inside_target = project.join("real_sub");
+        std::fs::create_dir_all(&inside_target).expect("create project");
         std::fs::create_dir_all(&outside).expect("create outside");
 
+        // 1. Target outside project fails strip_prefix confinement
+        let outsider_err = ensure_confined_inside_project(&project, &outside.join("x.md"))
+            .expect_err("target outside project must be refused");
+        assert!(matches!(outsider_err, Error::Refused(_)));
+
+        // 2. Normal write_inside succeeds inside the project
+        let good_target = project.join(".offrig/out/ok.md");
+        write_inside(&project, &good_target, "verified content").expect("write_inside ok");
+        assert_eq!(
+            std::fs::read_to_string(&good_target).expect("read written"),
+            "verified content"
+        );
+
+        // 3. Symlink directory escaping project -> refused by out_path & write_inside
         let link = project.join("escape_dir");
         #[cfg(unix)]
         let linked = std::os::unix::fs::symlink(&outside, &link);
@@ -658,6 +673,47 @@ mod tests {
                 "write_inside must refuse symlink escape"
             );
         }
+
+        // 4. Dangling symlink -> refused as unresolvable symlink
+        let dangling = project.join("dangling_dir");
+        let missing = outside.join("does_not_exist");
+        #[cfg(unix)]
+        let dlinked = std::os::unix::fs::symlink(&missing, &dangling);
+        #[cfg(windows)]
+        let dlinked = std::os::windows::fs::symlink_dir(&missing, &dangling);
+        if dlinked.is_ok() {
+            let err = out_path(&project, Some("dangling_dir/a.md"), 1)
+                .expect_err("dangling symlink must be refused");
+            assert!(matches!(err, Error::Refused(_)));
+        }
+
+        // 5. In-project symlink -> permitted
+        let safe_link = project.join("safe_dir");
+        #[cfg(unix)]
+        let slinked = std::os::unix::fs::symlink(&inside_target, &safe_link);
+        #[cfg(windows)]
+        let slinked = std::os::windows::fs::symlink_dir(&inside_target, &safe_link);
+        if slinked.is_ok() {
+            assert!(out_path(&project, Some("safe_dir/ok.md"), 1).is_ok());
+        }
+
+        // 6. Symlinked final leaf file escaping project -> refused by write_inside
+        let outside_file = outside.join("target.md");
+        std::fs::write(&outside_file, "initial").expect("seed outside file");
+        let leaf_link = project.join("leaf_escape.md");
+        #[cfg(unix)]
+        let fl_linked = std::os::unix::fs::symlink(&outside_file, &leaf_link);
+        #[cfg(windows)]
+        let fl_linked = std::os::windows::fs::symlink_file(&outside_file, &leaf_link);
+        if fl_linked.is_ok() {
+            assert!(out_path(&project, Some("leaf_escape.md"), 1).is_err());
+            assert!(write_inside(&project, &leaf_link, "overwrite").is_err());
+            assert_eq!(
+                std::fs::read_to_string(&outside_file).expect("unchanged"),
+                "initial"
+            );
+        }
+
         let _ = std::fs::remove_dir_all(&base);
     }
 }

@@ -116,68 +116,87 @@ impl Processes for System {
 }
 
 #[cfg(not(windows))]
+fn run_unix_cmd(program: &str, args: &[&str], timeout: Duration, what: &str) -> Result<String> {
+    let mut cmd = Command::new(program);
+    cmd.args(args);
+    Ok(proc::run_with_timeout(&mut cmd, timeout, what)?.stdout)
+}
+
+#[cfg(not(windows))]
 impl Processes for System {
     fn listener(&self, port: u16) -> Result<Option<Listener>> {
-        let mut lsof = Command::new("lsof");
-        lsof.args(["-nP", &format!("-iTCP:{port}"), "-sTCP:LISTEN", "-Fp"]);
-        let pid = match proc::run_with_timeout(
-            &mut lsof,
-            Duration::from_secs(10),
-            "checking who owns the tunnel port",
-        ) {
-            Ok(out) => parse_unix_lsof_pid(&out.stdout),
-            Err(_) => {
-                let mut ss = Command::new("ss");
-                ss.args(["-tlnp", &format!("sport = :{port}")]);
-                match proc::run_with_timeout(
-                    &mut ss,
-                    Duration::from_secs(10),
-                    "checking who owns the tunnel port",
-                ) {
-                    Ok(out) => parse_unix_ss_pid(&out.stdout),
-                    Err(_) => None,
-                }
-            }
-        };
-        let Some(pid) = pid else {
-            return Ok(None);
-        };
-        let mut ps_comm = Command::new("ps");
-        ps_comm.args(["-p", &pid.to_string(), "-o", "comm="]);
-        let comm_out = proc::run_with_timeout(
-            &mut ps_comm,
-            Duration::from_secs(10),
-            "reading tunnel process name",
-        )?;
-        let mut ps_args = Command::new("ps");
-        ps_args.args(["-p", &pid.to_string(), "-o", "args="]);
-        let args_out = proc::run_with_timeout(
-            &mut ps_args,
-            Duration::from_secs(10),
-            "reading tunnel command line",
-        )?;
-        let name = normalize_unix_comm(&comm_out.stdout);
-        let command_line = args_out.stdout.trim().to_string();
-        if name.is_empty() && command_line.is_empty() {
-            return Ok(None);
-        }
-        Ok(Some(Listener {
-            pid,
-            name,
-            command_line,
-        }))
+        unix_listener_with(port, |prog, args, what| {
+            run_unix_cmd(prog, args, Duration::from_secs(10), what)
+        })
     }
 
     fn kill(&self, pid: u32) -> Result<()> {
-        let mut cmd = Command::new("kill");
-        cmd.args(["-TERM", &pid.to_string()]);
-        proc::run_with_timeout(
-            &mut cmd,
-            Duration::from_secs(15),
-            "stopping an orphan tunnel",
-        )?;
-        Ok(())
+        unix_kill_with(pid, |prog, args, what| {
+            run_unix_cmd(prog, args, Duration::from_secs(15), what)
+        })
     }
+}
+
+/// Platform-independent Unix listener lookup (`lsof`, falling back to `ss`, then `ps`).
+#[cfg_attr(windows, allow(dead_code))]
+pub(crate) fn unix_listener_with<F>(port: u16, mut run: F) -> Result<Option<Listener>>
+where
+    F: FnMut(&str, &[&str], &str) -> Result<String>,
+{
+    let port_spec = format!("-iTCP:{port}");
+    let pid = match run(
+        "lsof",
+        &["-nP", &port_spec, "-sTCP:LISTEN", "-Fp"],
+        "checking who owns the tunnel port",
+    ) {
+        Ok(stdout) => parse_unix_lsof_pid(&stdout),
+        Err(_) => {
+            let ss_filter = format!("sport = :{port}");
+            match run(
+                "ss",
+                &["-tlnp", &ss_filter],
+                "checking who owns the tunnel port",
+            ) {
+                Ok(stdout) => parse_unix_ss_pid(&stdout),
+                Err(_) => None,
+            }
+        }
+    };
+    let Some(pid) = pid else {
+        return Ok(None);
+    };
+    let pid_str = pid.to_string();
+    let comm_stdout = run(
+        "ps",
+        &["-p", &pid_str, "-o", "comm="],
+        "reading tunnel process name",
+    )?;
+    let args_stdout = run(
+        "ps",
+        &["-p", &pid_str, "-o", "args="],
+        "reading tunnel command line",
+    )?;
+    let name = normalize_unix_comm(&comm_stdout);
+    let command_line = args_stdout.trim().to_string();
+    if name.is_empty() && command_line.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(Listener {
+        pid,
+        name,
+        command_line,
+    }))
+}
+
+/// Platform-independent Unix `kill -TERM <pid>` dispatcher.
+#[cfg_attr(windows, allow(dead_code))]
+pub(crate) fn unix_kill_with<F>(pid: u32, mut run: F) -> Result<()>
+where
+    F: FnMut(&str, &[&str], &str) -> Result<String>,
+{
+    let pid_str = pid.to_string();
+    let _ = run("kill", &["-TERM", &pid_str], "stopping an orphan tunnel")?;
+    Ok(())
 }
 
 /// Extract the first listener PID from `lsof -Fp` output (`p<pid>` lines).
@@ -503,5 +522,81 @@ LISTEN 0      128    127.0.0.1:11435    0.0.0.0:*         users:(("ssh",pid=9182
             command_line: "ssh -N -L 127.0.0.1:11435:127.0.0.1:11434 offrig".into(),
         };
         assert!(is_lane_tunnel(&unix_listener, "offrig", 11435));
+    }
+
+    #[test]
+    fn unix_listener_with_handles_lsof_ss_fallback_empty_and_kill() {
+        // 1. lsof succeeds -> ps comm & args -> Listener
+        let found = unix_listener_with(11435, |prog, args, _| match (prog, args.last().copied()) {
+            ("lsof", _) => Ok("p4242\n".into()),
+            ("ps", Some("comm=")) => Ok("/usr/bin/ssh\n".into()),
+            ("ps", Some("args=")) => {
+                Ok("ssh -N -L 127.0.0.1:11435:127.0.0.1:11434 offrig\n".into())
+            }
+            _ => Err(Error::Guard("unexpected".into())),
+        })
+        .expect("lsof path");
+        assert_eq!(
+            found,
+            Some(Listener {
+                pid: 4242,
+                name: "ssh".into(),
+                command_line: "ssh -N -L 127.0.0.1:11435:127.0.0.1:11434 offrig".into(),
+            })
+        );
+
+        // 2. lsof fails -> ss fallback succeeds -> Listener
+        let via_ss =
+            unix_listener_with(11435, |prog, args, _| match (prog, args.last().copied()) {
+                ("lsof", _) => Err(Error::Guard("lsof missing".into())),
+                ("ss", _) => Ok(
+                    r#"LISTEN 0 128 127.0.0.1:11435 0.0.0.0:* users:(("ssh",pid=9182,fd=5))"#
+                        .into(),
+                ),
+                ("ps", Some("comm=")) => Ok("ssh\n".into()),
+                ("ps", Some("args=")) => {
+                    Ok("ssh -N -L 127.0.0.1:11435:127.0.0.1:11434 offrig".into())
+                }
+                _ => Err(Error::Guard("unexpected".into())),
+            })
+            .expect("ss fallback");
+        assert_eq!(via_ss.as_ref().map(|l| l.pid), Some(9182));
+
+        // 3. both lsof and ss fail -> Ok(None)
+        let none_both =
+            unix_listener_with(11435, |_, _, _| Err(Error::Guard("unavailable".into())))
+                .expect("both missing");
+        assert!(none_both.is_none());
+
+        // 4. lsof returns no pid -> Ok(None)
+        let none_empty = unix_listener_with(11435, |_, _, _| Ok(String::new())).expect("empty");
+        assert!(none_empty.is_none());
+
+        // 5. ps returns empty name and command line -> Ok(None)
+        let exited = unix_listener_with(11435, |prog, _, _| match prog {
+            "lsof" => Ok("p4242\n".into()),
+            "ps" => Ok("   \n".into()),
+            _ => Err(Error::Guard("unexpected".into())),
+        })
+        .expect("exited between lsof and ps");
+        assert!(exited.is_none());
+
+        // 6. unix_kill_with dispatches kill -TERM <pid>
+        let mut seen = Vec::new();
+        unix_kill_with(4242, |prog, args, _| {
+            seen.push((
+                prog.to_string(),
+                args.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+            ));
+            Ok(String::new())
+        })
+        .expect("kill");
+        assert_eq!(
+            seen,
+            vec![(
+                "kill".to_string(),
+                vec!["-TERM".to_string(), "4242".to_string()]
+            )]
+        );
     }
 }
