@@ -2,6 +2,11 @@
   --sl-color-accent-low: #083344;
   --sl-color-accent: #06b6d4;
   --sl-color-accent-high: #67e8f9;
+  --sl-color-hairline: #8c92a4;
+  --sl-color-hairline-light: #8c92a4;
+  --sl-color-hairline-shade: #8c92a4;
+  --offrig-search-placeholder: #b4bcc8;
+  --ec-focusBrd: #67e8f9;
   --ec-frm-inlBtnBrd: #94a3b8;
   --ec-frm-inlBtnBrdOpa: 1;
 }
@@ -10,12 +15,19 @@
   --sl-color-accent-low: #ecfeff;
   --sl-color-accent: #0e7490;
   --sl-color-accent-high: #155e75;
+  --sl-color-hairline: #686e7a;
+  --sl-color-hairline-light: #686e7a;
+  --sl-color-hairline-shade: #686e7a;
+  --offrig-search-placeholder: #52525b;
+  --ec-focusBrd: #0e7490;
   --ec-frm-inlBtnBrd: #555962;
   --ec-frm-inlBtnBrdOpa: 1;
 }
 
 /* High-contrast visible focus indicators in both dark and light Starlight themes */
-:is(a, button, summary, input, select, [tabindex]):focus-visible {
+:is(a, button, summary, input, select, pre, [tabindex]):focus-visible,
+.expressive-code pre:focus-visible,
+.sl-table-scroll:focus-visible {
   outline: 2px solid var(--sl-color-accent-high);
   outline-offset: 2px;
 }
@@ -27,5 +39,42 @@
 
 .expressive-code .copy button::before {
   border-color: var(--ec-frm-inlBtnBrd);
+  opacity: 1;
+}
+
+/* Keyboard-scrollable tables wrapped by MarkdownContent.astro */
+.sl-table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 0.5rem;
+}
+
+.sl-markdown-content .sl-table-scroll table,
+.sl-table-scroll table {
+  display: table;
+  overflow: visible;
+  width: 100%;
+  margin-top: 0;
+}
+
+/* High-contrast Starlight search trigger, modal, input borders (>= 3:1) & placeholder (>= 4.5:1) */
+site-search dialog,
+#starlight__search .pagefind-ui__search-input {
+  border-color: var(--sl-color-hairline);
+}
+
+@media (min-width: 50rem) {
+  site-search button[data-open-modal] {
+    border-color: var(--sl-color-hairline);
+  }
+}
+
+#starlight__search .pagefind-ui__search-input:focus {
+  border-color: var(--sl-color-accent-high);
+}
+
+#starlight__search .pagefind-ui__search-input::placeholder {
+  color: var(--offrig-search-placeholder);
   opacity: 1;
 }

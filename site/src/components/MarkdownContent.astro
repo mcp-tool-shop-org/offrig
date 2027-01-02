@@ -1,0 +1,62 @@
+---
+import '@astrojs/starlight/style/markdown.css';
+
+const rawHtml = await Astro.slots.render('default');
+
+function stripTags(value: string): string {
+  return value.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+}
+
+function escapeAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function makeUnique(base: string, counts: Map<string, number>): string {
+  const n = (counts.get(base) ?? 0) + 1;
+  counts.set(base, n);
+  return n === 1 ? base : `${base} (${n})`;
+}
+
+// Wrap every Markdown <table> in a keyboard-scrollable region with a unique label.
+const tableLabels = new Map<string, number>();
+let tableIndex = 0;
+const withWrappedTables = rawHtml.replace(
+  /<table\b[^>]*>[\s\S]*?<\/table>/gi,
+  (tableHtml, offset) => {
+    tableIndex += 1;
+    const before = rawHtml.slice(0, offset);
+    const headings = Array.from(before.matchAll(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi));
+    const lastHeading = headings.length > 0 ? stripTags(headings[headings.length - 1][2]) : '';
+    const baseLabel = lastHeading ? `${lastHeading} table` : `Table ${tableIndex}`;
+    const uniqueLabel = makeUnique(baseLabel, tableLabels);
+    return `<div class="sl-table-scroll" tabindex="0" role="region" aria-label="${escapeAttr(uniqueLabel)}">${tableHtml}</div>`;
+  }
+);
+
+// Deduplicate aria-label values across <pre role="region"> blocks on the same page.
+const preLabels = new Map<string, number>();
+const processedHtml = withWrappedTables.replace(
+  /<pre\b([^>]*\brole=(["'])region\2[^>]*)>/gi,
+  (match, attrs) => {
+    const labelMatch = attrs.match(/\baria-label=(["'])(.*?)\1/i);
+    if (!labelMatch) {
+      const uniqueLabel = makeUnique('Code example', preLabels);
+      return `<pre${attrs} aria-label="${escapeAttr(uniqueLabel)}">`;
+    }
+    const quote = labelMatch[1];
+    const base = labelMatch[2].trim() || 'Code example';
+    const uniqueLabel = makeUnique(base, preLabels);
+    if (uniqueLabel === labelMatch[2]) return match;
+    return match.replace(
+      /\baria-label=(["']).*?\1/i,
+      `aria-label=${quote}${escapeAttr(uniqueLabel)}${quote}`
+    );
+  }
+);
+---
+
+<div class="sl-markdown-content" set:html={processedHtml} />

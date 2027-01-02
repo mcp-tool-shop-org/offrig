@@ -9,7 +9,7 @@ mod common;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 use common::{install_fake_tools, path_with, temp};
@@ -347,6 +347,54 @@ async fn mcp_job_tools_confine_paths_and_block_scp_injection_while_allowing_nest
     let _ = std::fs::remove_dir_all(&base);
 }
 
+/// Deterministically proves >= `target` requests overlap in-flight without brittle
+/// wall-clock thresholds: each arriving handler increments `current`, updates `peak`,
+/// and waits (up to `timeout`) until `peak >= target`. Concurrent requests unblock
+/// immediately; serialized requests time out with `peak == 1`.
+struct ConcurrencyGate {
+    state: Mutex<(usize, usize)>,
+    cv: Condvar,
+}
+
+impl ConcurrencyGate {
+    fn new() -> Self {
+        Self {
+            state: Mutex::new((0, 0)),
+            cv: Condvar::new(),
+        }
+    }
+
+    fn reset(&self) {
+        let mut s = self.state.lock().expect("gate lock");
+        *s = (0, 0);
+    }
+
+    fn peak(&self) -> usize {
+        self.state.lock().expect("gate lock").1
+    }
+
+    fn arrive_and_wait(&self, target: usize, timeout: Duration) {
+        let deadline = Instant::now() + timeout;
+        let mut s = self.state.lock().expect("gate lock");
+        s.0 += 1;
+        if s.0 > s.1 {
+            s.1 = s.0;
+        }
+        self.cv.notify_all();
+        while s.1 < target {
+            let Some(rem) = deadline.checked_duration_since(Instant::now()) else {
+                break;
+            };
+            let (guard, res) = self.cv.wait_timeout(s, rem).expect("gate wait");
+            s = guard;
+            if res.timed_out() {
+                break;
+            }
+        }
+        s.0 -= 1;
+    }
+}
+
 #[tokio::test]
 async fn offrig_status_and_offrig_plan_run_independent_http_calls_concurrently() {
     let dir = temp("stitch-http-latency");
@@ -355,24 +403,17 @@ async fn offrig_status_and_offrig_plan_run_independent_http_calls_concurrently()
         .set_budget_cap(100.0)
         .expect("cap");
 
-    // Each mock endpoint sleeps 200ms and tracks peak simultaneous in-flight HTTP calls:
+    // Each mock endpoint enters `gate` and waits (up to 5s) until at least 2 requests
+    // are simultaneously in-flight:
     // - offrig_status makes 3 independent HTTP calls (GET /pods, POST /graphql, GET /credits)
-    //   -> serial >= 600ms; concurrent overlaps (>= 2 in flight) and finishes < 500ms even on slow CI.
     // - offrig_plan makes 2 independent HTTP calls (GET /catalog/gpus, POST /graphql)
-    //   -> serial >= 400ms; concurrent overlaps (>= 2 in flight) and finishes < 360ms even on slow CI.
-    let delay = Duration::from_millis(200);
-    let in_flight = Arc::new(AtomicUsize::new(0));
-    let max_in_flight = Arc::new(AtomicUsize::new(0));
-    fn record_overlap(cur_ctr: &AtomicUsize, max_ctr: &AtomicUsize, delay: Duration) {
-        let now = cur_ctr.fetch_add(1, Ordering::SeqCst) + 1;
-        max_ctr.fetch_max(now, Ordering::SeqCst);
-        std::thread::sleep(delay);
-        cur_ctr.fetch_sub(1, Ordering::SeqCst);
-    }
-    let rp_in_flight = Arc::clone(&in_flight);
-    let rp_max = Arc::clone(&max_in_flight);
+    // Concurrent execution opens the gate immediately with peak_in_flight >= 2 regardless
+    // of Windows NTFS/Defender scheduling jitter; serial execution stalls and leaves peak == 1.
+    let gate = Arc::new(ConcurrencyGate::new());
+    let wait_timeout = Duration::from_secs(5);
+    let rp_gate = Arc::clone(&gate);
     let (rp_url, _rp_hits) = mock_concurrent(move |route, req_body| {
-        record_overlap(&rp_in_flight, &rp_max, delay);
+        rp_gate.arrive_and_wait(2, wait_timeout);
         match route {
             "GET /pods" => (200, "[]".into()),
             "POST /graphql" if req_body.contains("myself") => (
@@ -389,10 +430,9 @@ async fn offrig_status_and_offrig_plan_run_independent_http_calls_concurrently()
             _ => (404, "{}".into()),
         }
     });
-    let or_in_flight = Arc::clone(&in_flight);
-    let or_max = Arc::clone(&max_in_flight);
+    let or_gate = Arc::clone(&gate);
     let (or_url, _or_hits) = mock_concurrent(move |route, _| {
-        record_overlap(&or_in_flight, &or_max, delay);
+        or_gate.arrive_and_wait(2, wait_timeout);
         match route {
             "GET /credits" => (
                 200,
@@ -413,54 +453,47 @@ async fn offrig_status_and_offrig_plan_run_independent_http_calls_concurrently()
     });
     let client = ().serve(TokioChildProcess::new(cmd).expect("spawn")).await.expect("connect");
 
-    // Warm up the server and open its store before timing.
+    // Warm up the server and open its store before testing concurrency.
     let _ = call(&client, "offrig_handoffs", json!({"action": "list"})).await;
 
-    max_in_flight.store(0, Ordering::SeqCst);
-    let t0 = Instant::now();
-    let st = call(&client, "offrig_status", json!({})).await;
-    let status_elapsed = t0.elapsed();
-    let status_peak = max_in_flight.load(Ordering::SeqCst);
+    gate.reset();
+    let st = tokio::time::timeout(
+        Duration::from_secs(15),
+        call(&client, "offrig_status", json!({})),
+    )
+    .await
+    .expect("offrig_status timed out");
+    let status_peak = gate.peak();
     assert_eq!(st.is_error, Some(false), "{}", body(&st));
     let sb = body(&st);
     assert_eq!(sb["runpod"]["balance"], 50.0, "{sb}");
     assert_eq!(sb["budgets"]["openrouter"]["balance"], 12.5, "{sb}");
-    eprintln!(
-        "latency_benchmark: offrig_status_3x200ms={status_elapsed:?} peak_in_flight={status_peak}"
-    );
     assert!(
         status_peak >= 2,
         "offrig_status did not overlap independent HTTP requests (peak_in_flight={status_peak})"
     );
-    assert!(
-        status_elapsed < Duration::from_millis(500),
-        "offrig_status took {status_elapsed:?} (expected < 500ms vs >= 600ms serial)"
-    );
 
-    max_in_flight.store(0, Ordering::SeqCst);
-    let t1 = Instant::now();
-    let pl = call(
-        &client,
-        "offrig_plan",
-        json!({"profile": "job", "max_hours": 1.0, "no_fallback": true}),
+    gate.reset();
+    let pl = tokio::time::timeout(
+        Duration::from_secs(15),
+        call(
+            &client,
+            "offrig_plan",
+            json!({"profile": "job", "max_hours": 1.0, "no_fallback": true}),
+        ),
     )
-    .await;
-    let plan_elapsed = t1.elapsed();
-    let plan_peak = max_in_flight.load(Ordering::SeqCst);
+    .await
+    .expect("offrig_plan timed out");
+    let plan_peak = gate.peak();
     assert_eq!(pl.is_error, Some(false), "{}", body(&pl));
     let pb = body(&pl);
     assert!(
         pb["runpod_runway_hours_with_pod"].is_number(),
         "account balance must be fetched concurrently: {pb}"
     );
-    eprintln!("latency_benchmark: offrig_plan_2x200ms={plan_elapsed:?} peak_in_flight={plan_peak}");
     assert!(
         plan_peak >= 2,
         "offrig_plan did not overlap independent HTTP requests (peak_in_flight={plan_peak})"
-    );
-    assert!(
-        plan_elapsed < Duration::from_millis(360),
-        "offrig_plan took {plan_elapsed:?} (expected < 360ms vs >= 400ms serial)"
     );
 
     client.cancel().await.expect("shutdown");
@@ -493,16 +526,24 @@ async fn offrig_status_does_not_hold_store_mutex_across_registry_lock_or_block_c
         .set_budget_cap(60.0)
         .expect("cap");
 
-    let (rp_url, _) = mock_concurrent(|route, req_body| {
-        match route {
-        "GET /pods" => (200, "[]".into()),
-        "POST /graphql" if req_body.contains("myself") => (
-            200,
-            r#"{"data":{"myself":{"clientBalance":90.0,"currentSpendPerHr":0.0,"spendLimit":120}}}"#
-                .into(),
-        ),
-        _ => (404, "{}".into()),
-    }
+    let http_served = Arc::new(AtomicUsize::new(0));
+    let http_ready = Arc::new(tokio::sync::Notify::new());
+    let served_clone = Arc::clone(&http_served);
+    let ready_clone = Arc::clone(&http_ready);
+    let (rp_url, _) = mock_concurrent(move |route, req_body| {
+        let resp = match route {
+            "GET /pods" => (200, "[]".into()),
+            "POST /graphql" if req_body.contains("myself") => (
+                200,
+                r#"{"data":{"myself":{"clientBalance":90.0,"currentSpendPerHr":0.0,"spendLimit":120}}}"#
+                    .into(),
+            ),
+            _ => (404, "{}".into()),
+        };
+        if served_clone.fetch_add(1, Ordering::SeqCst) + 1 >= 2 {
+            ready_clone.notify_waiters();
+        }
+        resp
     });
 
     let cmd = tokio::process::Command::new(env!("CARGO_BIN_EXE_offrig-mcp")).configure(|c| {
@@ -518,43 +559,63 @@ async fn offrig_status_does_not_hold_store_mutex_across_registry_lock_or_block_c
     // Pre-open the sidecar store.
     let _ = call(&client, "offrig_handoffs", json!({"action": "list"})).await;
 
-    // Hold `budget-projects.lock` for 220ms so Phase 2 of `offrig_status` waits on the
-    // registry lock. Because `offrig_status` releases `self.store` BEFORE locking the
-    // registry file and offloads blocking I/O off Tokio workers, a concurrent
-    // `offrig_memory_record` must complete well before the registry lock is released!
+    // Hold `budget-projects.lock` on disk until AFTER `offrig_memory_record` finishes.
+    // Because `offrig_status` releases `self.store` BEFORE acquiring `budget-projects.lock`
+    // and offloads blocking I/O off Tokio workers, `offrig_memory_record` must complete
+    // while `budget-projects.lock` is still held and `offrig_status` is parked waiting on it
+    // (regardless of NTFS/SQLite commit latency).
     let lock_path = cfg_dir.join("budget-projects.lock");
     std::fs::write(&lock_path, b"held").expect("lock");
-    let lock_release = lock_path.clone();
-    std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_millis(220));
-        let _ = std::fs::remove_file(&lock_release);
-    });
+    struct LockGuard(std::path::PathBuf);
+    impl Drop for LockGuard {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_file(&self.0);
+        }
+    }
+    let lock_guard = LockGuard(lock_path.clone());
 
     let status_fut = call(&client, "offrig_status", json!({}));
     let concurrent_store_fut = async {
-        tokio::time::sleep(Duration::from_millis(40)).await;
-        let t0 = Instant::now();
-        let rec = call(
-            &client,
-            "offrig_memory_record",
-            json!({
-                "kind": "fact",
-                "body": "store mutex stayed free while status waited on registry lock",
-                "author": "test"
-            }),
+        // Wait until `offrig_status` has served its RunPod HTTP requests and is entering
+        // the `budget-projects.lock` wait in Phase 2.
+        if http_served.load(Ordering::SeqCst) < 2 {
+            tokio::time::timeout(Duration::from_secs(5), http_ready.notified())
+                .await
+                .expect("offrig_status did not issue RunPod HTTP calls");
+        }
+        tokio::time::sleep(Duration::from_millis(30)).await;
+        assert!(
+            lock_path.exists(),
+            "budget-projects.lock must still be held before offrig_memory_record"
+        );
+
+        let rec = tokio::time::timeout(
+            Duration::from_secs(8),
+            call(
+                &client,
+                "offrig_memory_record",
+                json!({
+                    "kind": "fact",
+                    "body": "store mutex stayed free while status waited on registry lock",
+                    "author": "test"
+                }),
+            ),
         )
-        .await;
-        (rec, t0.elapsed())
+        .await
+        .expect("offrig_memory_record blocked while budget-projects.lock was held");
+
+        assert!(
+            lock_path.exists(),
+            "offrig_memory_record must complete BEFORE budget-projects.lock is released"
+        );
+        drop(lock_guard);
+        rec
     };
 
-    let (st, (rec, rec_elapsed)) = tokio::join!(status_fut, concurrent_store_fut);
+    let (st, rec) = tokio::join!(status_fut, concurrent_store_fut);
     assert_eq!(rec.is_error, Some(false), "{}", body(&rec));
     assert_eq!(st.is_error, Some(false), "{}", body(&st));
     assert_eq!(body(&st)["account"]["runpod"]["caps"], 100.0);
-    assert!(
-        rec_elapsed < Duration::from_millis(120),
-        "concurrent store write waited on offrig_status registry lock ({rec_elapsed:?})"
-    );
 
     client.cancel().await.expect("shutdown");
     let _ = std::fs::remove_dir_all(&base);

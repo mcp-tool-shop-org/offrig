@@ -89,7 +89,7 @@
       "confidence": "full",
       "highWater": null,
       "name": "offrig-core",
-      "qualifyingSourceCommits": 69,
+      "qualifyingSourceCommits": 70,
       "rebaseline": null
     },
     {
@@ -249,8 +249,8 @@
         "path": "SHIP_GATE.md"
       },
       {
-        "commits": 41,
-        "lines": 1121,
+        "commits": 42,
+        "lines": 1156,
         "path": "atlas/README.md"
       },
       {
@@ -259,18 +259,18 @@
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 41,
-        "lines": 4992,
+        "commits": 42,
+        "lines": 5114,
         "path": "atlas/page.json"
       },
       {
-        "commits": 41,
-        "lines": 7418,
+        "commits": 42,
+        "lines": 7545,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 41,
-        "lines": 32913,
+        "commits": 42,
+        "lines": 33806,
         "path": "atlas/structure.json"
       },
       {
@@ -594,9 +594,74 @@
         "path": "crates/offrig-core/src/stage.rs"
       },
       {
-        "commits": 24,
-        "lines": 5272,
+        "commits": 25,
+        "lines": 10164,
         "path": "crates/offrig-core/src/store.rs"
+      },
+      {
+        "commits": 1,
+        "lines": 183,
+        "path": "crates/offrig-core/src/store/budget.rs"
+      },
+      {
+        "commits": 1,
+        "lines": 299,
+        "path": "crates/offrig-core/src/store/completions.rs"
+      },
+      {
+        "commits": 1,
+        "lines": 457,
+        "path": "crates/offrig-core/src/store/handoffs.rs"
+      },
+      {
+        "commits": 1,
+        "lines": 256,
+        "path": "crates/offrig-core/src/store/index.rs"
+      },
+      {
+        "commits": 1,
+        "lines": 111,
+        "path": "crates/offrig-core/src/store/jobs.rs"
+      },
+      {
+        "commits": 1,
+        "lines": 261,
+        "path": "crates/offrig-core/src/store/journal.rs"
+      },
+      {
+        "commits": 1,
+        "lines": 262,
+        "path": "crates/offrig-core/src/store/mod.rs"
+      },
+      {
+        "commits": 1,
+        "lines": 441,
+        "path": "crates/offrig-core/src/store/plans.rs"
+      },
+      {
+        "commits": 1,
+        "lines": 311,
+        "path": "crates/offrig-core/src/store/records.rs"
+      },
+      {
+        "commits": 1,
+        "lines": 307,
+        "path": "crates/offrig-core/src/store/schema.rs"
+      },
+      {
+        "commits": 1,
+        "lines": 359,
+        "path": "crates/offrig-core/src/store/settings.rs"
+      },
+      {
+        "commits": 1,
+        "lines": 2024,
+        "path": "crates/offrig-core/src/store/tests.rs"
+      },
+      {
+        "commits": 1,
+        "lines": 154,
+        "path": "crates/offrig-core/src/store/verdicts.rs"
       },
       {
         "commits": 5,
@@ -1354,9 +1419,9 @@
     "level": "low",
     "reason": "fewer than 25 source files reach 10 revisions in the window"
   },
-  "generatedAt": "2027-01-02T02:24:37.212Z",
+  "generatedAt": "2027-01-02T03:04:38.293Z",
   "generatedFrom": {
-    "commit": "a3f6cc98d2ae2e6e6dd13d0d4c90db39c3dc923b"
+    "commit": "58f17300227acb75a914341ab626bad77b650816"
   },
   "packageImports": {
     "filesWithLeftOutImports": 0,
@@ -1524,43 +1589,43 @@
     {
       "a": "atlas/README.md",
       "b": "atlas/page.json",
-      "either": 39,
-      "shared": 39,
+      "either": 40,
+      "shared": 40,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/statistics.json",
-      "either": 39,
-      "shared": 39,
+      "either": 40,
+      "shared": 40,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/structure.json",
-      "either": 39,
-      "shared": 39,
+      "either": 40,
+      "shared": 40,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/statistics.json",
-      "either": 39,
-      "shared": 39,
+      "either": 40,
+      "shared": 40,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/structure.json",
-      "either": 39,
-      "shared": 39,
+      "either": 40,
+      "shared": 40,
       "strength": 1
     },
     {
       "a": "atlas/statistics.json",
       "b": "atlas/structure.json",
-      "either": 39,
-      "shared": 39,
+      "either": 40,
+      "shared": 40,
       "strength": 1
     },
     {
@@ -1609,16 +1674,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "revision-depth",
-    "headDate": "2027-01-01T20:49:47-05:00",
-    "inScopeFiles": 208,
+    "headDate": "2027-01-01T21:48:00-05:00",
+    "inScopeFiles": 210,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 109,
+    "qualifyingCommits": 110,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-07-06T01:49:47.000Z",
+    "since": "2026-07-06T02:48:00.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",

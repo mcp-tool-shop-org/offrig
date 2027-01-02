@@ -1182,3 +1182,170 @@ fn narrow_and_short_viewports_wrap_controls_without_clipping_and_scroll_profiles
         );
     }
 }
+
+#[test]
+fn disclosures_and_combo_box_expose_accesskit_expanded_state() {
+    let (mut h, _cmds) = harness(vec![Update::Pods(vec![pod_with(serde_json::json!({}))])]);
+    h.run();
+
+    // GPU market and Auto-stop start collapsed (expanded = false).
+    for label in ["GPU market", "Auto-stop"] {
+        assert_eq!(
+            h.get_by_label(label).accesskit_node().data().is_expanded(),
+            Some(false),
+            "{label} should report expanded=false when collapsed"
+        );
+        h.get_by_label(label).click();
+        h.run();
+        assert_eq!(
+            h.get_by_label(label).accesskit_node().data().is_expanded(),
+            Some(true),
+            "{label} should report expanded=true when opened"
+        );
+        h.get_by_label(label).click();
+        h.run();
+        assert_eq!(
+            h.get_by_label(label).accesskit_node().data().is_expanded(),
+            Some(false),
+            "{label} should return to expanded=false when collapsed again"
+        );
+    }
+
+    // Default Zed model ComboBox reports expanded=false when closed and true when opened.
+    assert_eq!(
+        h.get_by_label("Default Zed model")
+            .accesskit_node()
+            .data()
+            .is_expanded(),
+        Some(false),
+        "Default Zed model ComboBox should report expanded=false when closed"
+    );
+    h.get_by_value("keep Zed's default").click();
+    h.run();
+    assert_eq!(
+        h.get_by_label("Default Zed model")
+            .accesskit_node()
+            .data()
+            .is_expanded(),
+        Some(true),
+        "Default Zed model ComboBox should report expanded=true when open"
+    );
+    h.key_press(egui::Key::Escape);
+    h.run();
+    assert_eq!(
+        h.get_by_label("Default Zed model")
+            .accesskit_node()
+            .data()
+            .is_expanded(),
+        Some(false),
+        "Default Zed model ComboBox should return to expanded=false after Escape"
+    );
+}
+
+#[test]
+fn confirmation_modals_expose_accesskit_dialog_role_modal_and_title() {
+    use egui::accesskit::Role;
+    use egui_kittest::kittest::By;
+
+    // 1. Launch modal.
+    let (mut h, _cmds) = harness(vec![]);
+    h.run();
+    h.get_by_label("Launch pod").click();
+    h.run();
+    let launch_dialog = h.get(By::new().role(Role::Dialog));
+    assert!(
+        launch_dialog.accesskit_node().data().is_modal(),
+        "Launch modal must set AccessKit modal=true"
+    );
+    assert_eq!(
+        launch_dialog.accesskit_node().label().as_deref(),
+        Some("Launch pod?")
+    );
+    h.key_press(egui::Key::Escape);
+    h.run();
+
+    // 2. Shutdown modal (explicit Shut down button).
+    let (mut h, _cmds) = harness(vec![Update::Pods(vec![pod_with(serde_json::json!({}))])]);
+    h.run();
+    h.get_by_label("Shut down").click();
+    h.run();
+    let shutdown_dialog = h.get(By::new().role(Role::Dialog));
+    assert!(
+        shutdown_dialog.accesskit_node().data().is_modal(),
+        "Shutdown modal must set AccessKit modal=true"
+    );
+    assert_eq!(
+        shutdown_dialog.accesskit_node().label().as_deref(),
+        Some("Shut down the pod?")
+    );
+    h.key_press(egui::Key::Escape);
+    h.run();
+
+    // 3. Shutdown modal triggered by window close.
+    request_close(&mut h);
+    h.run();
+    let close_dialog = h.get(By::new().role(Role::Dialog));
+    assert!(close_dialog.accesskit_node().data().is_modal());
+    assert_eq!(
+        close_dialog.accesskit_node().label().as_deref(),
+        Some("The pod is still running")
+    );
+    h.key_press(egui::Key::Escape);
+    h.run();
+
+    // 4. Shutdown modal when pod is already gone.
+    let (mut h, _cmds) = harness(vec![]);
+    h.state_mut().ui.confirm_shutdown = true;
+    h.run();
+    let gone_dialog = h.get(By::new().role(Role::Dialog));
+    assert!(gone_dialog.accesskit_node().data().is_modal());
+    assert_eq!(
+        gone_dialog.accesskit_node().label().as_deref(),
+        Some("The pod is already gone.")
+    );
+}
+
+#[test]
+fn collapsing_headers_paint_focus_ring_when_focused_in_both_themes() {
+    fn has_stroke(shape: &egui::Shape, expected: egui::Stroke) -> bool {
+        match shape {
+            egui::Shape::Rect(r) => r.stroke == expected,
+            egui::Shape::Vec(v) => v.iter().any(|s| has_stroke(s, expected)),
+            _ => false,
+        }
+    }
+
+    for (theme, dark_mode) in [(egui::Theme::Dark, true), (egui::Theme::Light, false)] {
+        let ctx = egui::Context::default();
+        ctx.set_theme(theme);
+        let palette = Palette::for_dark_mode(dark_mode);
+        let expected = egui::Stroke::new(2.0, palette.focus_ring);
+
+        let mut out1 = ctx.run_ui(egui::RawInput::default(), |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
+                let cr = accessible_collapsing(ui, "GPU market", palette, |ui| {
+                    ui.label("offers");
+                });
+                cr.header_response.request_focus();
+            });
+        });
+        out1.textures_delta.clear();
+        assert!(
+            !out1.shapes.iter().any(|cs| has_stroke(&cs.shape, expected)),
+            "{theme:?} unfocused collapsing header must not paint a focus ring"
+        );
+
+        let mut out2 = ctx.run_ui(egui::RawInput::default(), |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
+                let _ = accessible_collapsing(ui, "GPU market", palette, |ui| {
+                    ui.label("offers");
+                });
+            });
+        });
+        out2.textures_delta.clear();
+        assert!(
+            out2.shapes.iter().any(|cs| has_stroke(&cs.shape, expected)),
+            "{theme:?} focused collapsing header must paint a high-contrast focus ring"
+        );
+    }
+}
