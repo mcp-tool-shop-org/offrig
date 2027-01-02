@@ -17,7 +17,7 @@
       "partLabel": "offrig-core"
     },
     {
-      "doors": 3,
+      "doors": 4,
       "importedBy": [],
       "importedByTests": [],
       "kind": "part",
@@ -51,32 +51,93 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 1,
+      "added": 9,
       "assigned": 0,
-      "changed": 6,
+      "changed": 11,
       "moved": 0,
-      "parts": 2,
+      "parts": 3,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
         "kind": "door",
-        "sentence": "ci now also runs crates/offrig-app/src/theme.rs.",
+        "sentence": "ci's push trigger now also names `site/**` and no longer names `site/package-lock.json`.",
         "subjects": [
-          ".github/workflows/ci.yml",
-          "crates/offrig-app/src/theme.rs"
+          ".github/workflows/ci.yml"
         ]
       },
       {
+        "kind": "door",
+        "sentence": "ci now also runs crates/offrig-mcp/src/persist.rs, crates/offrig-mcp/src/tools/launch.rs, crates/offrig-mcp/src/tools/status.rs and 3 more.",
+        "subjects": [
+          ".github/workflows/ci.yml",
+          "crates/offrig-mcp/src/persist.rs",
+          "crates/offrig-mcp/src/tools/launch.rs",
+          "crates/offrig-mcp/src/tools/status.rs",
+          "site/astro.config.mjs",
+          "site/scripts/verify-a11y.mjs",
+          "site/src/"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "ci now also checks fuzz/fuzz_targets/config_and_manifest.rs, fuzz/fuzz_targets/runpod_api.rs and fuzz/fuzz_targets/verify_and_redaction.rs.",
+        "subjects": [
+          ".github/workflows/ci.yml",
+          "fuzz/fuzz_targets/config_and_manifest.rs",
+          "fuzz/fuzz_targets/runpod_api.rs",
+          "fuzz/fuzz_targets/verify_and_redaction.rs"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "And 2 more changes to doors.",
+        "subjects": []
+      },
+      {
+        "kind": "landing",
+        "sentence": "fuzz/Cargo.toml is now read by .github/workflows/ci.yml.",
+        "subjects": [
+          "fuzz/Cargo.toml",
+          ".github/workflows/ci.yml"
+        ]
+      },
+      {
+        "kind": "sequence",
+        "sentence": "In crates/offrig-mcp/src/main.rs, `main` gained a step, `info_flag`, before `project_dir`.",
+        "subjects": [
+          "crates/offrig-mcp/src/main.rs"
+        ]
+      },
+      {
+        "kind": "sequence",
+        "sentence": "In crates/offrig-mcp/src/main.rs, `main` gained a step, `project_dir`, before `watchdog_plan`.",
+        "subjects": [
+          "crates/offrig-mcp/src/main.rs"
+        ]
+      },
+      {
+        "kind": "sequence",
+        "sentence": "In crates/offrig-mcp/src/main.rs, `main` gained a step, `watchdog_plan`, before `run_watchdog`.",
+        "subjects": [
+          "crates/offrig-mcp/src/main.rs"
+        ]
+      },
+      {
+        "kind": "sequence",
+        "sentence": "And 16 more changes to the order of work.",
+        "subjects": []
+      },
+      {
         "kind": "counts",
-        "sentence": "1 file added and 6 changed content, across 2 parts.",
+        "sentence": "9 files added and 11 changed content, across 3 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "7c506aa7528329248399ecd47d551b67a430d573",
-      "generatedAt": "2026-12-29T21:37:38.643Z"
+      "commit": "929c183c8c5d2f2981cc28c13458efa5a16a4548",
+      "generatedAt": "2026-12-29T21:50:12.075Z"
     },
     "unchanged": false
   },
@@ -95,6 +156,36 @@
       ],
       "relation": "a-imports-b",
       "shared": 7
+    },
+    {
+      "a": "crates/offrig-app/src/app.rs",
+      "b": "crates/offrig-app/src/main.rs",
+      "either": 7,
+      "partLabels": [
+        "offrig-app",
+        "offrig-app"
+      ],
+      "parts": [
+        "offrig-app",
+        "offrig-app"
+      ],
+      "relation": "inside",
+      "shared": 4
+    },
+    {
+      "a": "crates/offrig-app/src/app.rs",
+      "b": "crates/offrig-app/src/worker.rs",
+      "either": 10,
+      "partLabels": [
+        "offrig-app",
+        "offrig-app"
+      ],
+      "parts": [
+        "offrig-app",
+        "offrig-app"
+      ],
+      "relation": "inside",
+      "shared": 5
     },
     {
       "a": "crates/offrig-core/src/calibrate_run.rs",
@@ -117,17 +208,20 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 12 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "929c183c8c5d2f2981cc28c13458efa5a16a4548",
+  "commit": "bafc5ccc712ccf3f32c2d1a54af7a8eae7f898aa",
   "defaultBranch": "main",
-  "derived": "7 parts, mostly Rust (96 files), Python (3), Astro (2), CSS (2), JavaScript (2), TypeScript (2), PowerShell (1) and shell (1). Work enters through 11 doors; ci and release each reach 5 parts, and ci is followed because a pull request goes through it. It deploys a site to GitHub Pages. People run offrig, offrig-app and offrig-mcp. config_and_manifest, runpod_api and verify_and_redaction are commands built from fuzz (nothing ships them).",
+  "derived": "7 parts, mostly Rust (105 files), Python (3), Astro (2), CSS (2), JavaScript (2), TypeScript (2), PowerShell (1) and shell (1). Work enters through 11 doors; the busiest is ci, which reaches 6 parts. It deploys a site to GitHub Pages. People run offrig-app and offrig-mcp. config_and_manifest, offrig, runpod_api and verify_and_redaction are commands built from crates/offrig-cli and fuzz (nothing ships them).",
   "doors": [
     {
       "checks": [
         "crates/offrig-core/examples/fake_ssh.rs",
-        "crates/offrig-core/src/lib.rs"
+        "crates/offrig-core/src/lib.rs",
+        "fuzz/fuzz_targets/config_and_manifest.rs",
+        "fuzz/fuzz_targets/runpod_api.rs",
+        "fuzz/fuzz_targets/verify_and_redaction.rs"
       ],
-      "checksCount": 2,
-      "checksMore": 0,
+      "checksCount": 5,
+      "checksMore": 2,
       "file": ".github/workflows/ci.yml",
       "id": ".github/workflows/ci.yml",
       "landings": [],
@@ -138,6 +232,11 @@
           "boundary": "embed-serve",
           "depth": 0,
           "files": 2
+        },
+        {
+          "boundary": "fuzz",
+          "depth": 0,
+          "files": 3
         },
         {
           "boundary": "offrig-app",
@@ -157,7 +256,149 @@
         {
           "boundary": "offrig-mcp",
           "depth": 0,
-          "files": 27
+          "files": 36
+        }
+      ],
+      "runs": [
+        "site/scripts/verify-a11y.mjs",
+        "crates/offrig-app/build.rs",
+        "crates/offrig-app/src/app.rs",
+        "crates/offrig-app/src/app/",
+        "crates/offrig-app/src/main.rs",
+        "crates/offrig-app/src/theme.rs",
+        "crates/offrig-app/src/worker/",
+        "crates/offrig-cli/src/",
+        "crates/offrig-cli/tests/commands.rs",
+        "crates/offrig-cli/tests/contract.rs",
+        "crates/offrig-cli/tests/verify_calibrate.rs",
+        "crates/offrig-core/src/account.rs",
+        "crates/offrig-core/src/balances.rs",
+        "crates/offrig-core/src/calibrate.rs",
+        "crates/offrig-core/src/calibrate_run.rs",
+        "crates/offrig-core/src/checks.rs",
+        "crates/offrig-core/src/config.rs",
+        "crates/offrig-core/src/context.rs",
+        "crates/offrig-core/src/cost.rs",
+        "crates/offrig-core/src/error.rs",
+        "crates/offrig-core/src/fsutil.rs",
+        "crates/offrig-core/src/guard.rs",
+        "crates/offrig-core/src/index.rs",
+        "crates/offrig-core/src/job.rs",
+        "crates/offrig-core/src/lanes.rs",
+        "crates/offrig-core/src/ollama.rs",
+        "crates/offrig-core/src/openrouter.rs",
+        "crates/offrig-core/src/planning.rs",
+        "crates/offrig-core/src/proc.rs",
+        "crates/offrig-core/src/remote.rs",
+        "crates/offrig-core/src/roles.rs",
+        "crates/offrig-core/src/runner.rs",
+        "crates/offrig-core/src/runpod.rs",
+        "crates/offrig-core/src/session.rs",
+        "crates/offrig-core/src/siblings.rs",
+        "crates/offrig-core/src/sidecar_port.rs",
+        "crates/offrig-core/src/spec.rs",
+        "crates/offrig-core/src/sshconfig.rs",
+        "crates/offrig-core/src/stage.rs",
+        "crates/offrig-core/src/store.rs",
+        "crates/offrig-core/src/trace.rs",
+        "crates/offrig-core/src/tunnel.rs",
+        "crates/offrig-core/src/verify.rs",
+        "crates/offrig-core/src/watchdog.rs",
+        "crates/offrig-core/src/zed.rs",
+        "crates/offrig-core/tests/config_files.rs",
+        "crates/offrig-core/tests/engine_ready.rs",
+        "crates/offrig-core/tests/fuzz_corpus.rs",
+        "crates/offrig-core/tests/index_http.rs",
+        "crates/offrig-core/tests/lane_registry.rs",
+        "crates/offrig-core/tests/ollama_http.rs",
+        "crates/offrig-core/tests/openrouter_http.rs",
+        "crates/offrig-core/tests/proc_run.rs",
+        "crates/offrig-core/tests/runpod_http.rs",
+        "crates/offrig-core/tests/ssh_files.rs",
+        "crates/offrig-core/tests/stage_volume.rs",
+        "crates/offrig-core/tests/store_rules.rs",
+        "crates/offrig-core/tests/watchdog_step.rs",
+        "crates/offrig-core/tests/zed_files.rs",
+        "crates/offrig-mcp/src/complete.rs",
+        "crates/offrig-mcp/src/main.rs",
+        "crates/offrig-mcp/src/ops.rs",
+        "crates/offrig-mcp/src/persist.rs",
+        "crates/offrig-mcp/src/skills.rs",
+        "crates/offrig-mcp/src/tasks.rs",
+        "crates/offrig-mcp/src/tools/launch.rs",
+        "crates/offrig-mcp/src/tools/status.rs",
+        "crates/offrig-mcp/tests/engine_ready.rs",
+        "crates/offrig-mcp/tests/error_codes.rs",
+        "crates/offrig-mcp/tests/fake_ssh_session.rs",
+        "crates/offrig-mcp/tests/job_tools.rs",
+        "crates/offrig-mcp/tests/lanes_disk.rs",
+        "crates/offrig-mcp/tests/launch_failure.rs",
+        "crates/offrig-mcp/tests/launch_wait.rs",
+        "crates/offrig-mcp/tests/memory_index.rs",
+        "crates/offrig-mcp/tests/oneplan.rs",
+        "crates/offrig-mcp/tests/openrouter.rs",
+        "crates/offrig-mcp/tests/orphan_pod.rs",
+        "crates/offrig-mcp/tests/phase2.rs",
+        "crates/offrig-mcp/tests/plan_limits.rs",
+        "crates/offrig-mcp/tests/runner.rs",
+        "crates/offrig-mcp/tests/sibling_pods.rs",
+        "crates/offrig-mcp/tests/sidecar_port.rs",
+        "crates/offrig-mcp/tests/stdio.rs",
+        "crates/offrig-mcp/tests/stitch_hardening.rs",
+        "crates/offrig-mcp/tests/tasks_skills.rs",
+        "crates/offrig-mcp/tests/tool_hints.rs",
+        "site/astro.config.mjs",
+        "site/src/",
+        "tools/embed-serve/"
+      ],
+      "runsCount": 90,
+      "runsMore": 91,
+      "sends": [
+        "uploads coverage to Codecov"
+      ],
+      "stages": [],
+      "triggers": [
+        "on a pull request",
+        "on a push to main touching 12 paths",
+        "or by hand"
+      ]
+    },
+    {
+      "checks": [
+        "README.md"
+      ],
+      "checksCount": 1,
+      "checksMore": 0,
+      "file": ".github/workflows/release.yml",
+      "id": ".github/workflows/release.yml",
+      "landings": [],
+      "name": "release",
+      "pushes": false,
+      "reach": [
+        {
+          "boundary": "offrig-app",
+          "depth": 0,
+          "files": 7
+        },
+        {
+          "boundary": "offrig-cli",
+          "depth": 0,
+          "files": 7
+        },
+        {
+          "boundary": "offrig-core",
+          "depth": 0,
+          "files": 50
+        },
+        {
+          "boundary": "offrig-mcp",
+          "depth": 0,
+          "files": 36
+        },
+        {
+          "boundary": "root",
+          "depth": 0,
+          "files": 1
         }
       ],
       "runs": [
@@ -222,8 +463,11 @@
         "crates/offrig-mcp/src/complete.rs",
         "crates/offrig-mcp/src/main.rs",
         "crates/offrig-mcp/src/ops.rs",
+        "crates/offrig-mcp/src/persist.rs",
         "crates/offrig-mcp/src/skills.rs",
         "crates/offrig-mcp/src/tasks.rs",
+        "crates/offrig-mcp/src/tools/launch.rs",
+        "crates/offrig-mcp/src/tools/status.rs",
         "crates/offrig-mcp/tests/engine_ready.rs",
         "crates/offrig-mcp/tests/error_codes.rs",
         "crates/offrig-mcp/tests/fake_ssh_session.rs",
@@ -243,67 +487,10 @@
         "crates/offrig-mcp/tests/stdio.rs",
         "crates/offrig-mcp/tests/stitch_hardening.rs",
         "crates/offrig-mcp/tests/tasks_skills.rs",
-        "crates/offrig-mcp/tests/tool_hints.rs",
-        "tools/embed-serve/"
+        "crates/offrig-mcp/tests/tool_hints.rs"
       ],
-      "runsCount": 84,
-      "runsMore": 84,
-      "sends": [
-        "uploads coverage to Codecov"
-      ],
-      "stages": [],
-      "triggers": [
-        "on a pull request",
-        "on a push to main touching 12 paths",
-        "or by hand"
-      ]
-    },
-    {
-      "checks": [
-        "README.md",
-        "crates/offrig-app/src/main.rs",
-        "crates/offrig-cli/src/main.rs",
-        "crates/offrig-mcp/src/main.rs"
-      ],
-      "checksCount": 4,
-      "checksMore": 1,
-      "file": ".github/workflows/release.yml",
-      "id": ".github/workflows/release.yml",
-      "landings": [],
-      "name": "release",
-      "pushes": false,
-      "reach": [
-        {
-          "boundary": "offrig-app",
-          "depth": 0,
-          "files": 7
-        },
-        {
-          "boundary": "offrig-cli",
-          "depth": 0,
-          "files": 3
-        },
-        {
-          "boundary": "offrig-mcp",
-          "depth": 0,
-          "files": 6
-        },
-        {
-          "boundary": "root",
-          "depth": 0,
-          "files": 1
-        },
-        {
-          "boundary": "offrig-core",
-          "depth": 1,
-          "files": 35
-        }
-      ],
-      "runs": [
-        "crates/offrig-app/build.rs"
-      ],
-      "runsCount": 1,
-      "runsMore": 0,
+      "runsCount": 86,
+      "runsMore": 85,
       "sends": [
         "creates a GitHub release"
       ],
@@ -395,6 +582,7 @@
       "unshipped": true
     },
     {
+      "builtFrom": "crates/offrig-cli",
       "checks": [],
       "checksCount": 0,
       "checksMore": 0,
@@ -423,7 +611,8 @@
       "runsMore": 0,
       "sends": [],
       "stages": [],
-      "triggers": []
+      "triggers": [],
+      "unshipped": true
     },
     {
       "checks": [],
@@ -470,7 +659,7 @@
         {
           "boundary": "offrig-mcp",
           "depth": 0,
-          "files": 6
+          "files": 15
         },
         {
           "boundary": "offrig-core",
@@ -616,7 +805,7 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-29T21:50:12.075Z",
+  "generatedAt": "2027-01-02T01:17:56.932Z",
   "limits": [
     "5 imports could not be resolved: `crates/offrig-app/src/app/more_ui_tests.rs` imports `egui::accesskit::Invalid`; `crates/offrig-app/src/app/more_ui_tests.rs` imports `egui::accesskit::Live`; `crates/offrig-app/src/app/more_ui_tests.rs` imports `egui::accesskit::Role`; and 2 more.",
     "14 writes and 8 reads use paths built at run time and are not named here.",
@@ -655,14 +844,14 @@
   },
   "summary": "Runs big models on RunPod and wires them into Zed through an SSH tunnel, so they never run on the local GPU. A Rust core library with a CLI and an egui desktop app on top.",
   "summaryFrom": "person",
-  "testFiles": 91,
+  "testFiles": 94,
   "testedBy": {
     "embed-serve": 1,
     "fuzz": 0,
     "offrig-app": 5,
     "offrig-cli": 6,
     "offrig-core": 72,
-    "offrig-mcp": 25
+    "offrig-mcp": 28
   },
   "testedCodeParts": 6,
   "testedInside": [

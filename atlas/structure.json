@@ -2261,8 +2261,6 @@
           "testsInside": true
         },
         {
-          "entry": "read",
-          "entryRule": 4,
           "exports": [
             "cap_exceeds_balance",
             "read",
@@ -2276,6 +2274,13 @@
             }
           ],
           "hash": "49aafc946899e8ca28fb976f27bb762cc91b4b93812146ebd8c32ea38a1e3769",
+          "importOrder": [
+            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/lib.rs",
+            "crates/offrig-core/src/runpod.rs",
+            "crates/offrig-core/src/openrouter.rs",
+            "crates/offrig-core/src/error.rs"
+          ],
           "importsFiles": [
             "crates/offrig-core/src/error.rs",
             "crates/offrig-core/src/lib.rs",
@@ -2284,30 +2289,6 @@
             "crates/offrig-core/src/store.rs"
           ],
           "path": "crates/offrig-core/src/balances.rs",
-          "sequences": [
-            {
-              "calls": [
-                {
-                  "line": 65,
-                  "name": "from_env",
-                  "target": {
-                    "file": "crates/offrig-core/src/runpod.rs"
-                  }
-                },
-                {
-                  "line": 68,
-                  "name": "from_env",
-                  "target": {
-                    "file": "crates/offrig-core/src/openrouter.rs"
-                  }
-                }
-              ],
-              "exported": true,
-              "invokedAtTopLevel": false,
-              "isDefaultExport": false,
-              "name": "read"
-            }
-          ],
           "testsInside": true
         },
         {
@@ -3615,25 +3596,25 @@
             {
               "in": "validate",
               "kind": "err",
-              "line": 242
+              "line": 262
             },
             {
               "in": "read",
               "kind": "match-err",
-              "line": 335
+              "line": 355
             },
             {
               "in": "read",
               "kind": "match-err",
-              "line": 336
+              "line": 356
             },
             {
               "in": "read",
               "kind": "err",
-              "line": 336
+              "line": 356
             }
           ],
-          "hash": "617c0ebe877387d4fdc47a7ac43f425d0d23a1740714959cac4cfdb891d52a01",
+          "hash": "f8db6eb61fd5cd0b81a6cf6ae86b78d3525529cca06ab8ffe28662b838f1a2e0",
           "importsFiles": [
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/error.rs",
@@ -3645,7 +3626,7 @@
             {
               "calls": [
                 {
-                  "line": 242,
+                  "line": 262,
                   "name": "Config",
                   "receiver": "Error",
                   "target": {
@@ -5267,8 +5248,6 @@
           "testsInside": true
         },
         {
-          "entry": "resolve",
-          "entryRule": 4,
           "exports": [
             "probe",
             "resolve",
@@ -5288,42 +5267,6 @@
             "crates/offrig-core/src/lanes.rs"
           ],
           "path": "crates/offrig-core/src/sidecar_port.rs",
-          "sequences": [
-            {
-              "calls": [
-                {
-                  "branch": "let Some(v) = override_.map(str::trim).filter(|v| !v.is_emp…",
-                  "line": 44,
-                  "name": "Config",
-                  "receiver": "Error",
-                  "target": {
-                    "file": "crates/offrig-core/src/error.rs"
-                  }
-                },
-                {
-                  "branch": "let Some(why) = reserved(port)",
-                  "line": 49,
-                  "name": "Config",
-                  "receiver": "Error",
-                  "target": {
-                    "file": "crates/offrig-core/src/error.rs"
-                  }
-                },
-                {
-                  "line": 56,
-                  "name": "Config",
-                  "receiver": "Error",
-                  "target": {
-                    "file": "crates/offrig-core/src/error.rs"
-                  }
-                }
-              ],
-              "exported": true,
-              "invokedAtTopLevel": false,
-              "isDefaultExport": false,
-              "name": "resolve"
-            }
-          ],
           "testsInside": true
         },
         {
@@ -6113,8 +6056,6 @@
           "testsInside": true
         },
         {
-          "entry": "check_relaunch_allowed",
-          "entryRule": 4,
           "exports": [
             "alive",
             "cfg_in_plan_lane",
@@ -6284,6 +6225,18 @@
             }
           ],
           "hash": "00eaba835ff9b00f992182d82dd1ce29fcb76a0f1d5a4630414e092d8effc693",
+          "importOrder": [
+            "crates/offrig-core/src/cost.rs",
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/proc.rs",
+            "crates/offrig-core/src/runpod.rs",
+            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/config.rs",
+            "crates/offrig-core/src/spec.rs",
+            "crates/offrig-core/src/trace.rs",
+            "crates/offrig-core/src/account.rs",
+            "crates/offrig-core/src/lanes.rs"
+          ],
           "importsFiles": [
             "crates/offrig-core/src/account.rs",
             "crates/offrig-core/src/config.rs",
@@ -6297,342 +6250,6 @@
             "crates/offrig-core/src/trace.rs"
           ],
           "path": "crates/offrig-core/src/watchdog.rs",
-          "sequences": [
-            {
-              "calls": [
-                {
-                  "line": 138,
-                  "name": "Refused",
-                  "receiver": "Error",
-                  "target": {
-                    "file": "crates/offrig-core/src/error.rs"
-                  }
-                },
-                {
-                  "branch": "let Some(found) = pods.iter().find(|p| { p.desired_status !…",
-                  "line": 166,
-                  "name": "Refused",
-                  "receiver": "Error",
-                  "target": {
-                    "file": "crates/offrig-core/src/error.rs"
-                  }
-                },
-                {
-                  "line": 173,
-                  "name": "launch_job_proven_dead_with_snapshot",
-                  "target": {
-                    "file": "crates/offrig-core/src/proc.rs"
-                  }
-                },
-                {
-                  "branch": "!proven_dead",
-                  "line": 180,
-                  "name": "Refused",
-                  "receiver": "Error",
-                  "target": {
-                    "file": "crates/offrig-core/src/error.rs"
-                  }
-                },
-                {
-                  "line": 191,
-                  "name": "launch_job_proven_dead_with_snapshot",
-                  "target": {
-                    "file": "crates/offrig-core/src/proc.rs"
-                  }
-                },
-                {
-                  "line": 194,
-                  "name": "Refused",
-                  "receiver": "Error",
-                  "target": {
-                    "file": "crates/offrig-core/src/error.rs"
-                  }
-                }
-              ],
-              "exported": true,
-              "invokedAtTopLevel": false,
-              "isDefaultExport": false,
-              "name": "check_relaunch_allowed_with_snapshot"
-            },
-            {
-              "calls": [
-                {
-                  "line": 214,
-                  "name": "load",
-                  "target": {
-                    "file": "crates/offrig-core/src/config.rs"
-                  }
-                },
-                {
-                  "line": 216,
-                  "name": "probe",
-                  "receiver": "LivenessSnapshot",
-                  "target": {
-                    "file": "crates/offrig-core/src/proc.rs"
-                  }
-                },
-                {
-                  "line": 138,
-                  "name": "Refused",
-                  "receiver": "Error",
-                  "target": {
-                    "file": "crates/offrig-core/src/error.rs"
-                  },
-                  "via": "check_relaunch_allowed_with_snapshot"
-                },
-                {
-                  "branch": "let Some(found) = pods.iter().find(|p| { p.desired_status !…",
-                  "line": 166,
-                  "name": "Refused",
-                  "receiver": "Error",
-                  "target": {
-                    "file": "crates/offrig-core/src/error.rs"
-                  },
-                  "via": "check_relaunch_allowed_with_snapshot"
-                },
-                {
-                  "line": 173,
-                  "name": "launch_job_proven_dead_with_snapshot",
-                  "target": {
-                    "file": "crates/offrig-core/src/proc.rs"
-                  },
-                  "via": "check_relaunch_allowed_with_snapshot"
-                },
-                {
-                  "branch": "!proven_dead",
-                  "line": 180,
-                  "name": "Refused",
-                  "receiver": "Error",
-                  "target": {
-                    "file": "crates/offrig-core/src/error.rs"
-                  },
-                  "via": "check_relaunch_allowed_with_snapshot"
-                },
-                {
-                  "line": 191,
-                  "name": "launch_job_proven_dead_with_snapshot",
-                  "target": {
-                    "file": "crates/offrig-core/src/proc.rs"
-                  },
-                  "via": "check_relaunch_allowed_with_snapshot"
-                },
-                {
-                  "line": 194,
-                  "name": "Refused",
-                  "receiver": "Error",
-                  "target": {
-                    "file": "crates/offrig-core/src/error.rs"
-                  },
-                  "via": "check_relaunch_allowed_with_snapshot"
-                },
-                {
-                  "line": 227,
-                  "name": "probe",
-                  "receiver": "LivenessSnapshot",
-                  "target": {
-                    "file": "crates/offrig-core/src/proc.rs"
-                  }
-                },
-                {
-                  "line": 237,
-                  "name": "Refused",
-                  "receiver": "Error",
-                  "target": {
-                    "file": "crates/offrig-core/src/error.rs"
-                  }
-                }
-              ],
-              "exported": true,
-              "invokedAtTopLevel": false,
-              "isDefaultExport": false,
-              "name": "check_relaunch_allowed"
-            },
-            {
-              "calls": [
-                {
-                  "line": 288,
-                  "name": "pod_is_stopped",
-                  "target": {
-                    "file": "crates/offrig-core/src/spec.rs"
-                  }
-                }
-              ],
-              "exported": true,
-              "invokedAtTopLevel": false,
-              "isDefaultExport": false,
-              "name": "decide"
-            },
-            {
-              "calls": [
-                {
-                  "line": 323,
-                  "name": "self_stop_is_armed",
-                  "target": {
-                    "file": "crates/offrig-core/src/spec.rs"
-                  }
-                }
-              ],
-              "exported": true,
-              "invokedAtTopLevel": false,
-              "isDefaultExport": false,
-              "name": "spend_when_gone"
-            },
-            {
-              "calls": [
-                {
-                  "line": 344,
-                  "name": "redact",
-                  "target": {
-                    "file": "crates/offrig-core/src/trace.rs"
-                  }
-                }
-              ],
-              "exported": true,
-              "invokedAtTopLevel": false,
-              "isDefaultExport": false,
-              "name": "record_error"
-            },
-            {
-              "calls": [
-                {
-                  "line": 387,
-                  "name": "open_read_only",
-                  "receiver": "Store",
-                  "target": {
-                    "file": "crates/offrig-core/src/store.rs"
-                  }
-                },
-                {
-                  "line": 396,
-                  "name": "folder_name",
-                  "target": {
-                    "file": "crates/offrig-core/src/account.rs"
-                  }
-                }
-              ],
-              "exported": true,
-              "invokedAtTopLevel": false,
-              "isDefaultExport": false,
-              "name": "unguarded_in_scope"
-            },
-            {
-              "calls": [
-                {
-                  "line": 699,
-                  "name": "launch_job_proven_dead",
-                  "target": {
-                    "file": "crates/offrig-core/src/proc.rs"
-                  }
-                }
-              ],
-              "exported": false,
-              "invokedAtTopLevel": false,
-              "isDefaultExport": false,
-              "name": "unresolved_create_after_close"
-            },
-            {
-              "calls": [
-                {
-                  "line": 808,
-                  "name": "load",
-                  "target": {
-                    "file": "crates/offrig-core/src/config.rs"
-                  }
-                },
-                {
-                  "line": 819,
-                  "name": "now_unix",
-                  "target": {
-                    "file": "crates/offrig-core/src/cost.rs"
-                  },
-                  "via": "step_with_config"
-                },
-                {
-                  "branch": "plan.state != \"committed\"",
-                  "line": 699,
-                  "name": "launch_job_proven_dead",
-                  "target": {
-                    "file": "crates/offrig-core/src/proc.rs"
-                  },
-                  "via": "unresolved_create_after_close"
-                },
-                {
-                  "line": 879,
-                  "name": "Refused",
-                  "target": {
-                    "file": "crates/offrig-core/src/error.rs"
-                  },
-                  "via": "step_with_config"
-                },
-                {
-                  "line": 898,
-                  "name": "pod_is_stopped",
-                  "target": {
-                    "file": "crates/offrig-core/src/spec.rs"
-                  },
-                  "via": "step_with_config"
-                },
-                {
-                  "line": 323,
-                  "name": "self_stop_is_armed",
-                  "target": {
-                    "file": "crates/offrig-core/src/spec.rs"
-                  },
-                  "via": "spend_when_gone"
-                }
-              ],
-              "exported": true,
-              "invokedAtTopLevel": false,
-              "isDefaultExport": false,
-              "name": "step"
-            },
-            {
-              "calls": [
-                {
-                  "line": 819,
-                  "name": "now_unix",
-                  "target": {
-                    "file": "crates/offrig-core/src/cost.rs"
-                  }
-                },
-                {
-                  "branch": "plan.state != \"committed\"",
-                  "line": 699,
-                  "name": "launch_job_proven_dead",
-                  "target": {
-                    "file": "crates/offrig-core/src/proc.rs"
-                  },
-                  "via": "unresolved_create_after_close"
-                },
-                {
-                  "line": 879,
-                  "name": "Refused",
-                  "target": {
-                    "file": "crates/offrig-core/src/error.rs"
-                  }
-                },
-                {
-                  "line": 898,
-                  "name": "pod_is_stopped",
-                  "target": {
-                    "file": "crates/offrig-core/src/spec.rs"
-                  }
-                },
-                {
-                  "line": 323,
-                  "name": "self_stop_is_armed",
-                  "target": {
-                    "file": "crates/offrig-core/src/spec.rs"
-                  },
-                  "via": "spend_when_gone"
-                }
-              ],
-              "exported": true,
-              "invokedAtTopLevel": false,
-              "isDefaultExport": false,
-              "name": "step_with_config"
-            }
-          ],
           "testsInside": true
         },
         {
@@ -7209,1023 +6826,182 @@
           "entryRule": 1,
           "failurePaths": [
             {
-              "in": "start_watchdog_or_rollback",
-              "kind": "match-err",
-              "line": 483
-            },
-            {
-              "in": "start_watchdog_or_rollback",
-              "kind": "err",
-              "line": 489
-            },
-            {
-              "in": "copy",
-              "kind": "match-err",
-              "line": 625
-            },
-            {
-              "in": "copy",
-              "kind": "match-err",
-              "line": 626
-            },
-            {
-              "in": "build_job_snapshot",
-              "kind": "match-err",
-              "line": 650
-            },
-            {
-              "in": "build_job_snapshot",
-              "kind": "match-err",
-              "line": 651
-            },
-            {
-              "in": "execute_shutdown",
-              "kind": "match-err",
-              "line": 850
-            },
-            {
-              "in": "execute_shutdown",
-              "kind": "err",
-              "line": 850
-            },
-            {
-              "in": "execute_shutdown",
-              "kind": "match-err",
-              "line": 854
-            },
-            {
-              "in": "execute_shutdown",
-              "kind": "err",
-              "line": 854
-            },
-            {
               "in": "with_store",
               "kind": "err",
-              "line": 880
-            },
-            {
-              "in": "offrig_status",
-              "kind": "match-err",
-              "line": 1104
-            },
-            {
-              "in": "offrig_status",
-              "kind": "match-err",
-              "line": 1113
-            },
-            {
-              "in": "offrig_status",
-              "kind": "match-err",
-              "line": 1114
-            },
-            {
-              "in": "offrig_status",
-              "kind": "match-err",
-              "line": 1140
-            },
-            {
-              "in": "offrig_offers",
-              "kind": "match-err",
-              "line": 1578
-            },
-            {
-              "in": "offrig_offers",
-              "kind": "match-err",
-              "line": 1579
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "match-err",
-              "line": 1610
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "match-err",
-              "line": 1626
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "match-err",
-              "line": 1642
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "match-err",
-              "line": 1648
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "match-err",
-              "line": 1662
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "match-err",
-              "line": 1682
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "match-err",
-              "line": 1688
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "match-err",
-              "line": 1713
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "err",
-              "line": 1713
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "match-err",
-              "line": 1716
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "err",
-              "line": 1717
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "match-err",
-              "line": 1720
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "err",
-              "line": 1722
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "match-err",
-              "line": 1725
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "err",
-              "line": 1727
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "match-err",
-              "line": 1730
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "err",
-              "line": 1732
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "match-err",
-              "line": 1735
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "err",
-              "line": 1737
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "match-err",
-              "line": 1745
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "match-err",
-              "line": 1751
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "match-err",
-              "line": 1757
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "match-err",
-              "line": 1763
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "match-err",
-              "line": 1769
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "match-err",
-              "line": 1775
-            },
-            {
-              "in": "offrig_plan",
-              "kind": "match-err",
-              "line": 1781
-            },
-            {
-              "in": "offrig_memory_search",
-              "kind": "match-err",
-              "line": 1831
-            },
-            {
-              "in": "offrig_memory_search",
-              "kind": "match-err",
-              "line": 1860
-            },
-            {
-              "in": "offrig_memory_search",
-              "kind": "match-err",
-              "line": 1872
-            },
-            {
-              "in": "offrig_memory_search",
-              "kind": "match-err",
-              "line": 1873
-            },
-            {
-              "in": "offrig_memory_search",
-              "kind": "match-err",
-              "line": 1893
-            },
-            {
-              "in": "offrig_memory_record",
-              "kind": "match-err",
-              "line": 1914
-            },
-            {
-              "in": "offrig_memory_record",
-              "kind": "match-err",
-              "line": 1936
-            },
-            {
-              "in": "offrig_handoffs",
-              "kind": "match-err",
-              "line": 1967
-            },
-            {
-              "in": "offrig_handoffs",
-              "kind": "match-err",
-              "line": 1973
-            },
-            {
-              "in": "offrig_handoffs",
-              "kind": "match-err",
-              "line": 1977
-            },
-            {
-              "in": "offrig_handoffs",
-              "kind": "match-err",
-              "line": 1993
-            },
-            {
-              "in": "offrig_handoffs",
-              "kind": "match-err",
-              "line": 2001
-            },
-            {
-              "in": "offrig_handoffs",
-              "kind": "match-err",
-              "line": 2030
-            },
-            {
-              "in": "offrig_handoffs",
-              "kind": "match-err",
-              "line": 2053
-            },
-            {
-              "in": "offrig_handoffs",
-              "kind": "match-err",
-              "line": 2054
-            },
-            {
-              "in": "offrig_handoffs",
-              "kind": "match-err",
-              "line": 2078
-            },
-            {
-              "in": "offrig_handoffs",
-              "kind": "match-err",
-              "line": 2173
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "match-err",
-              "line": 2212
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "match-err",
-              "line": 2264
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "match-err",
-              "line": 2284
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "err",
-              "line": 2284
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "match-err",
-              "line": 2285
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "err",
-              "line": 2286
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "match-err",
-              "line": 2293
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "match-err",
-              "line": 2303
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "match-err",
-              "line": 2323
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "match-err",
-              "line": 2359
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "match-err",
-              "line": 2365
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "match-err",
-              "line": 2384
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "match-err",
-              "line": 2387
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "match-err",
-              "line": 2399
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "match-err",
-              "line": 2402
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "match-err",
-              "line": 2423
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "match-err",
-              "line": 2463
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "err",
-              "line": 2465
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "match-err",
-              "line": 2469
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "err",
-              "line": 2469
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "match-err",
-              "line": 2510
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "err",
-              "line": 2511
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "err",
-              "line": 2532
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "match-err",
-              "line": 2543
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "match-err",
-              "line": 2546
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "match-err",
-              "line": 2565
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "match-err",
-              "line": 2567
-            },
-            {
-              "in": "offrig_launch",
-              "kind": "err",
-              "line": 2567
-            },
-            {
-              "in": "offrig_run",
-              "kind": "match-err",
-              "line": 2655
-            },
-            {
-              "in": "offrig_run",
-              "kind": "match-err",
-              "line": 2695
-            },
-            {
-              "in": "offrig_run",
-              "kind": "err",
-              "line": 2701
-            },
-            {
-              "in": "offrig_run",
-              "kind": "match-err",
-              "line": 2702
-            },
-            {
-              "in": "offrig_job",
-              "kind": "match-err",
-              "line": 2745
-            },
-            {
-              "in": "offrig_ask",
-              "kind": "match-err",
-              "line": 2786
-            },
-            {
-              "in": "offrig_ask",
-              "kind": "match-err",
-              "line": 2790
-            },
-            {
-              "in": "offrig_exec",
-              "kind": "match-err",
-              "line": 2834
-            },
-            {
-              "in": "offrig_exec",
-              "kind": "match-err",
-              "line": 2835
-            },
-            {
-              "in": "offrig_shutdown",
-              "kind": "match-err",
-              "line": 2891
-            },
-            {
-              "in": "offrig_complete",
-              "kind": "match-err",
-              "line": 2928
-            },
-            {
-              "in": "offrig_complete",
-              "kind": "match-err",
-              "line": 2929
+              "line": 82
             },
             {
               "in": "call_tool",
               "kind": "match-err",
-              "line": 2977
+              "line": 364
             },
             {
               "in": "get_task",
               "kind": "match-err",
-              "line": 3033
+              "line": 420
             },
             {
               "in": "get_task",
               "kind": "err",
-              "line": 3034
+              "line": 421
             },
             {
               "in": "update_task",
               "kind": "err",
-              "line": 3064
+              "line": 451
             },
             {
               "in": "cancel_task",
               "kind": "match-err",
-              "line": 3081
-            },
-            {
-              "in": "cancel_task",
-              "kind": "err",
-              "line": 3081
+              "line": 468
             },
             {
               "in": "cancel_task",
               "kind": "err",
-              "line": 3092
+              "line": 468
+            },
+            {
+              "in": "cancel_task",
+              "kind": "err",
+              "line": 479
             },
             {
               "in": "cancel_task",
               "kind": "match-err",
-              "line": 3116
-            },
-            {
-              "in": "run_watchdog",
-              "kind": "match-err",
-              "line": 3277
-            },
-            {
-              "in": "run_watchdog",
-              "kind": "match-err",
-              "line": 3291
+              "line": 503
             }
           ],
-          "hash": "8a633df9a09880fbeb902e8931abcc6fd7e22140d50c8f5373610fe77bba6433",
+          "hash": "f404551281c36f775ec51004b60b7edc44bf19ec5dc92397facc7225a427f860",
           "importsFiles": [
-            "crates/offrig-core/src/account.rs",
-            "crates/offrig-core/src/balances.rs",
-            "crates/offrig-core/src/checks.rs",
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/cost.rs",
-            "crates/offrig-core/src/error.rs",
-            "crates/offrig-core/src/fsutil.rs",
-            "crates/offrig-core/src/index.rs",
             "crates/offrig-core/src/lanes.rs",
             "crates/offrig-core/src/lib.rs",
-            "crates/offrig-core/src/planning.rs",
-            "crates/offrig-core/src/proc.rs",
-            "crates/offrig-core/src/roles.rs",
-            "crates/offrig-core/src/runner.rs",
-            "crates/offrig-core/src/runpod.rs",
-            "crates/offrig-core/src/session.rs",
-            "crates/offrig-core/src/siblings.rs",
-            "crates/offrig-core/src/sidecar_port.rs",
-            "crates/offrig-core/src/spec.rs",
             "crates/offrig-core/src/store.rs",
-            "crates/offrig-core/src/trace.rs",
             "crates/offrig-core/src/watchdog.rs",
             "crates/offrig-mcp/src/complete.rs",
             "crates/offrig-mcp/src/ops.rs",
+            "crates/offrig-mcp/src/persist.rs",
+            "crates/offrig-mcp/src/process.rs",
             "crates/offrig-mcp/src/runner.rs",
             "crates/offrig-mcp/src/skills.rs",
-            "crates/offrig-mcp/src/tasks.rs"
+            "crates/offrig-mcp/src/tasks.rs",
+            "crates/offrig-mcp/src/tools/args.rs",
+            "crates/offrig-mcp/src/tools/launch.rs",
+            "crates/offrig-mcp/src/tools/mod.rs"
           ],
           "path": "crates/offrig-mcp/src/main.rs",
           "sequences": [
             {
               "calls": [
                 {
-                  "line": 78,
-                  "name": "redact",
+                  "line": 561,
+                  "name": "info_flag",
                   "target": {
-                    "file": "crates/offrig-core/src/trace.rs"
-                  }
-                }
-              ],
-              "exported": false,
-              "invokedAtTopLevel": false,
-              "isDefaultExport": false,
-              "name": "error_result"
-            },
-            {
-              "calls": [
-                {
-                  "line": 78,
-                  "name": "redact",
-                  "target": {
-                    "file": "crates/offrig-core/src/trace.rs"
-                  },
-                  "via": "error_result"
-                }
-              ],
-              "exported": false,
-              "invokedAtTopLevel": false,
-              "isDefaultExport": false,
-              "name": "fail"
-            },
-            {
-              "calls": [
-                {
-                  "line": 93,
-                  "name": "chain",
-                  "target": {
-                    "file": "crates/offrig-core/src/error.rs"
+                    "file": "crates/offrig-mcp/src/process.rs"
                   }
                 },
                 {
-                  "line": 78,
-                  "name": "redact",
+                  "line": 566,
+                  "name": "project_dir",
                   "target": {
-                    "file": "crates/offrig-core/src/trace.rs"
-                  },
-                  "via": "error_result"
-                }
-              ],
-              "exported": false,
-              "invokedAtTopLevel": false,
-              "isDefaultExport": false,
-              "name": "fail_err"
-            },
-            {
-              "calls": [
-                {
-                  "line": 78,
-                  "name": "redact",
-                  "target": {
-                    "file": "crates/offrig-core/src/trace.rs"
-                  },
-                  "via": "error_result"
-                }
-              ],
-              "exported": false,
-              "invokedAtTopLevel": false,
-              "isDefaultExport": false,
-              "name": "fail_internal"
-            },
-            {
-              "calls": [
-                {
-                  "line": 140,
-                  "name": "unknown_code",
-                  "target": {
-                    "file": "crates/offrig-core/src/balances.rs"
-                  }
-                }
-              ],
-              "exported": false,
-              "invokedAtTopLevel": false,
-              "isDefaultExport": false,
-              "name": "provider_budget_json"
-            },
-            {
-              "calls": [
-                {
-                  "line": 194,
-                  "name": "date_utc",
-                  "target": {
-                    "file": "crates/offrig-core/src/cost.rs"
-                  }
-                }
-              ],
-              "exported": false,
-              "invokedAtTopLevel": false,
-              "isDefaultExport": false,
-              "name": "record_json"
-            },
-            {
-              "calls": [
-                {
-                  "line": 207,
-                  "name": "is_stale",
-                  "target": {
-                    "file": "crates/offrig-core/src/store.rs"
-                  }
-                }
-              ],
-              "exported": false,
-              "invokedAtTopLevel": false,
-              "isDefaultExport": false,
-              "name": "handoff_json"
-            },
-            {
-              "calls": [
-                {
-                  "branch": "let Err(e) = spawn()",
-                  "line": 484,
-                  "name": "record_error",
-                  "target": {
-                    "file": "crates/offrig-core/src/watchdog.rs"
-                  }
-                }
-              ],
-              "exported": false,
-              "invokedAtTopLevel": false,
-              "isDefaultExport": false,
-              "name": "start_watchdog_or_rollback"
-            },
-            {
-              "calls": [
-                {
-                  "line": 549,
-                  "name": "date_utc",
-                  "target": {
-                    "file": "crates/offrig-core/src/cost.rs"
-                  }
-                }
-              ],
-              "exported": false,
-              "invokedAtTopLevel": false,
-              "isDefaultExport": false,
-              "name": "when"
-            },
-            {
-              "calls": [
-                {
-                  "line": 78,
-                  "name": "redact",
-                  "target": {
-                    "file": "crates/offrig-core/src/trace.rs"
-                  },
-                  "via": "error_result"
-                }
-              ],
-              "exported": false,
-              "invokedAtTopLevel": false,
-              "isDefaultExport": false,
-              "name": "router_failure"
-            },
-            {
-              "calls": [
-                {
-                  "line": 3256,
-                  "name": "now_unix",
-                  "target": {
-                    "file": "crates/offrig-core/src/cost.rs"
+                    "file": "crates/offrig-mcp/src/process.rs"
                   }
                 },
                 {
-                  "line": 549,
-                  "name": "date_utc",
+                  "line": 567,
+                  "name": "watchdog_plan",
                   "target": {
-                    "file": "crates/offrig-core/src/cost.rs"
-                  },
-                  "via": "when"
-                }
-              ],
-              "exported": false,
-              "invokedAtTopLevel": false,
-              "isDefaultExport": false,
-              "name": "wlog"
-            },
-            {
-              "calls": [
-                {
-                  "line": 3262,
-                  "name": "open",
-                  "receiver": "Store",
-                  "target": {
-                    "file": "crates/offrig-core/src/store.rs"
+                    "file": "crates/offrig-mcp/src/process.rs"
                   }
                 },
                 {
-                  "line": 3272,
-                  "name": "load",
-                  "receiver": "Config",
-                  "target": {
-                    "file": "crates/offrig-core/src/config.rs"
-                  }
-                },
-                {
-                  "line": 3256,
-                  "name": "now_unix",
-                  "target": {
-                    "file": "crates/offrig-core/src/cost.rs"
-                  },
-                  "via": "wlog"
-                },
-                {
-                  "line": 549,
-                  "name": "date_utc",
-                  "target": {
-                    "file": "crates/offrig-core/src/cost.rs"
-                  },
-                  "via": "when"
-                },
-                {
-                  "line": 3275,
-                  "name": "from_env",
-                  "receiver": "RunPod",
-                  "target": {
-                    "file": "crates/offrig-core/src/runpod.rs"
-                  }
-                },
-                {
-                  "line": 3278,
-                  "name": "chain",
-                  "target": {
-                    "file": "crates/offrig-core/src/error.rs"
-                  }
-                },
-                {
-                  "line": 3279,
-                  "name": "record_error",
-                  "target": {
-                    "file": "crates/offrig-core/src/watchdog.rs"
-                  }
-                },
-                {
-                  "line": 3284,
-                  "name": "step_with_config",
-                  "target": {
-                    "file": "crates/offrig-core/src/watchdog.rs"
-                  }
-                },
-                {
-                  "line": 3294,
-                  "name": "chain",
-                  "target": {
-                    "file": "crates/offrig-core/src/error.rs"
-                  }
-                }
-              ],
-              "exported": false,
-              "invokedAtTopLevel": false,
-              "isDefaultExport": false,
-              "name": "run_watchdog"
-            },
-            {
-              "calls": [
-                {
-                  "line": 3308,
-                  "name": "new",
-                  "receiver": "LaneCtx",
-                  "target": {
-                    "file": "crates/offrig-core/src/lanes.rs"
-                  }
-                },
-                {
-                  "line": 3310,
-                  "name": "resolve",
-                  "target": {
-                    "file": "crates/offrig-core/src/sidecar_port.rs"
-                  }
-                },
-                {
-                  "line": 3312,
-                  "name": "probe",
-                  "target": {
-                    "file": "crates/offrig-core/src/sidecar_port.rs"
-                  }
-                },
-                {
-                  "line": 3312,
-                  "name": "taken_message",
-                  "target": {
-                    "file": "crates/offrig-core/src/sidecar_port.rs"
-                  }
-                }
-              ],
-              "exported": false,
-              "invokedAtTopLevel": false,
-              "isDefaultExport": false,
-              "name": "sidecar_port"
-            },
-            {
-              "calls": [
-                {
-                  "branch": "let Some(plan_id) = watchdog_plan()",
-                  "line": 3262,
-                  "name": "open",
-                  "receiver": "Store",
-                  "target": {
-                    "file": "crates/offrig-core/src/store.rs"
-                  },
-                  "via": "run_watchdog"
-                },
-                {
-                  "branch": "let Some(plan_id) = watchdog_plan()",
-                  "line": 3272,
-                  "name": "load",
-                  "receiver": "Config",
-                  "target": {
-                    "file": "crates/offrig-core/src/config.rs"
-                  },
-                  "via": "run_watchdog"
-                },
-                {
-                  "branch": "let Some(plan_id) = watchdog_plan()",
-                  "line": 3256,
-                  "name": "now_unix",
-                  "target": {
-                    "file": "crates/offrig-core/src/cost.rs"
-                  },
-                  "via": "wlog"
-                },
-                {
-                  "branch": "let Some(plan_id) = watchdog_plan()",
-                  "line": 549,
-                  "name": "date_utc",
-                  "target": {
-                    "file": "crates/offrig-core/src/cost.rs"
-                  },
-                  "via": "when"
-                },
-                {
-                  "branch": "let Some(plan_id) = watchdog_plan()",
-                  "line": 3275,
-                  "name": "from_env",
-                  "receiver": "RunPod",
-                  "target": {
-                    "file": "crates/offrig-core/src/runpod.rs"
-                  },
-                  "via": "run_watchdog"
-                },
-                {
-                  "branch": "let Some(plan_id) = watchdog_plan()",
-                  "line": 3278,
-                  "name": "chain",
-                  "target": {
-                    "file": "crates/offrig-core/src/error.rs"
-                  },
-                  "via": "run_watchdog"
-                },
-                {
-                  "branch": "let Some(plan_id) = watchdog_plan()",
+                  "branch": "let Some(plan_id) = process::watchdog_plan()",
                   "inner": [
                     {
-                      "line": 344,
-                      "name": "redact",
+                      "line": 139,
+                      "name": "open",
+                      "receiver": "Store",
                       "target": {
-                        "file": "crates/offrig-core/src/trace.rs"
+                        "file": "crates/offrig-core/src/store.rs"
                       }
-                    }
-                  ],
-                  "line": 3279,
-                  "name": "record_error",
-                  "target": {
-                    "file": "crates/offrig-core/src/watchdog.rs"
-                  },
-                  "via": "run_watchdog"
-                },
-                {
-                  "branch": "let Some(plan_id) = watchdog_plan()",
-                  "inner": [
+                    },
                     {
-                      "line": 819,
+                      "line": 149,
+                      "name": "load",
+                      "receiver": "Config",
+                      "target": {
+                        "file": "crates/offrig-core/src/config.rs"
+                      }
+                    },
+                    {
+                      "line": 133,
                       "name": "now_unix",
                       "target": {
                         "file": "crates/offrig-core/src/cost.rs"
+                      },
+                      "via": "wlog"
+                    },
+                    {
+                      "line": 133,
+                      "name": "when",
+                      "target": {
+                        "file": "crates/offrig-mcp/src/tools/mod.rs"
+                      },
+                      "via": "wlog"
+                    },
+                    {
+                      "line": 152,
+                      "name": "from_env",
+                      "receiver": "RunPod",
+                      "target": {
+                        "file": "crates/offrig-core/src/runpod.rs"
                       }
                     },
                     {
-                      "branch": "plan.state != \"committed\"",
-                      "line": 699,
-                      "name": "launch_job_proven_dead",
-                      "target": {
-                        "file": "crates/offrig-core/src/proc.rs"
-                      },
-                      "via": "unresolved_create_after_close"
-                    },
-                    {
-                      "line": 879,
-                      "name": "Refused",
+                      "line": 155,
+                      "name": "chain",
                       "target": {
                         "file": "crates/offrig-core/src/error.rs"
                       }
                     },
                     {
-                      "line": 898,
-                      "name": "pod_is_stopped",
+                      "line": 156,
+                      "name": "record_error",
                       "target": {
-                        "file": "crates/offrig-core/src/spec.rs"
+                        "file": "crates/offrig-core/src/watchdog.rs"
                       }
                     },
                     {
-                      "line": 323,
-                      "name": "self_stop_is_armed",
+                      "line": 157,
+                      "name": "log_error",
                       "target": {
-                        "file": "crates/offrig-core/src/spec.rs"
-                      },
-                      "via": "spend_when_gone"
+                        "file": "crates/offrig-mcp/src/persist.rs"
+                      }
+                    },
+                    {
+                      "line": 164,
+                      "name": "step_with_config",
+                      "target": {
+                        "file": "crates/offrig-core/src/watchdog.rs"
+                      }
+                    },
+                    {
+                      "line": 174,
+                      "name": "chain",
+                      "target": {
+                        "file": "crates/offrig-core/src/error.rs"
+                      }
                     }
                   ],
-                  "line": 3284,
-                  "name": "step_with_config",
+                  "line": 568,
+                  "name": "run_watchdog",
                   "target": {
-                    "file": "crates/offrig-core/src/watchdog.rs"
-                  },
-                  "via": "run_watchdog"
+                    "file": "crates/offrig-mcp/src/process.rs"
+                  }
                 },
                 {
-                  "branch": "let Some(plan_id) = watchdog_plan()",
-                  "line": 3294,
-                  "name": "chain",
-                  "target": {
-                    "file": "crates/offrig-core/src/error.rs"
-                  },
-                  "via": "run_watchdog"
-                },
-                {
-                  "line": 3332,
+                  "line": 570,
                   "name": "load",
                   "receiver": "Config",
                   "target": {
@@ -8233,7 +7009,7 @@
                   }
                 },
                 {
-                  "line": 3333,
+                  "line": 571,
                   "name": "open_default",
                   "receiver": "Registry",
                   "target": {
@@ -8242,72 +7018,53 @@
                 },
                 {
                   "branch": "std::env::args().any(|a| a == \"--sidecar-port\")",
-                  "line": 3308,
-                  "name": "new",
-                  "receiver": "LaneCtx",
-                  "target": {
-                    "file": "crates/offrig-core/src/lanes.rs"
-                  },
-                  "via": "sidecar_port"
-                },
-                {
-                  "branch": "std::env::args().any(|a| a == \"--sidecar-port\")",
                   "inner": [
                     {
-                      "branch": "let Some(v) = override_.map(str::trim).filter(|v| !v.is_emp…",
-                      "line": 44,
-                      "name": "Config",
-                      "receiver": "Error",
+                      "line": 192,
+                      "name": "new",
+                      "receiver": "LaneCtx",
                       "target": {
-                        "file": "crates/offrig-core/src/error.rs"
+                        "file": "crates/offrig-core/src/lanes.rs"
                       }
                     },
                     {
-                      "branch": "let Some(why) = reserved(port)",
-                      "line": 49,
-                      "name": "Config",
-                      "receiver": "Error",
+                      "line": 194,
+                      "name": "resolve",
                       "target": {
-                        "file": "crates/offrig-core/src/error.rs"
+                        "file": "crates/offrig-core/src/sidecar_port.rs"
                       }
                     },
                     {
-                      "line": 56,
-                      "name": "Config",
-                      "receiver": "Error",
+                      "line": 196,
+                      "name": "probe",
                       "target": {
-                        "file": "crates/offrig-core/src/error.rs"
+                        "file": "crates/offrig-core/src/sidecar_port.rs"
+                      }
+                    },
+                    {
+                      "line": 196,
+                      "name": "taken_message",
+                      "target": {
+                        "file": "crates/offrig-core/src/sidecar_port.rs"
                       }
                     }
                   ],
-                  "line": 3310,
-                  "name": "resolve",
+                  "line": 573,
+                  "name": "run_sidecar_port",
                   "target": {
-                    "file": "crates/offrig-core/src/sidecar_port.rs"
-                  },
-                  "via": "sidecar_port"
+                    "file": "crates/offrig-mcp/src/process.rs"
+                  }
                 },
                 {
-                  "branch": "std::env::args().any(|a| a == \"--sidecar-port\")",
-                  "line": 3312,
-                  "name": "probe",
+                  "line": 575,
+                  "name": "flag_plan",
                   "target": {
-                    "file": "crates/offrig-core/src/sidecar_port.rs"
-                  },
-                  "via": "sidecar_port"
+                    "file": "crates/offrig-mcp/src/process.rs"
+                  }
                 },
                 {
-                  "branch": "std::env::args().any(|a| a == \"--sidecar-port\")",
-                  "line": 3312,
-                  "name": "taken_message",
-                  "target": {
-                    "file": "crates/offrig-core/src/sidecar_port.rs"
-                  },
-                  "via": "sidecar_port"
-                },
-                {
-                  "branch": "let Some(plan_id) = flag_plan(\"--runner\")",
-                  "line": 3339,
+                  "branch": "let Some(plan_id) = process::flag_plan(\"--runner\")",
+                  "line": 577,
                   "name": "new",
                   "receiver": "LaneCtx",
                   "target": {
@@ -8315,7 +7072,7 @@
                   }
                 },
                 {
-                  "branch": "let Some(plan_id) = flag_plan(\"--runner\")",
+                  "branch": "let Some(plan_id) = process::flag_plan(\"--runner\")",
                   "inner": [
                     {
                       "line": 117,
@@ -8415,14 +7172,14 @@
                     }
                   ],
                   "innerTruncated": true,
-                  "line": 3341,
+                  "line": 579,
                   "name": "run",
                   "target": {
                     "file": "crates/offrig-mcp/src/runner.rs"
                   }
                 },
                 {
-                  "line": 3344,
+                  "line": 582,
                   "name": "new",
                   "receiver": "LaneCtx",
                   "target": {
@@ -8463,99 +7220,159 @@
           ],
           "failurePaths": [
             {
+              "in": "push",
+              "kind": "match-err",
+              "line": 102
+            },
+            {
+              "in": "drop",
+              "kind": "match-err",
+              "line": 206
+            },
+            {
+              "in": "drop",
+              "kind": "match-err",
+              "line": 222
+            },
+            {
+              "in": "drop",
+              "kind": "match-err",
+              "line": 249
+            },
+            {
+              "in": "drop",
+              "kind": "match-err",
+              "line": 266
+            },
+            {
+              "in": "drop",
+              "kind": "match-err",
+              "line": 279
+            },
+            {
               "in": "run_launch_with",
               "kind": "match-err",
-              "line": 277
+              "line": 302
+            },
+            {
+              "in": "run_launch_with",
+              "kind": "match-err",
+              "line": 320
+            },
+            {
+              "in": "run_launch_with",
+              "kind": "match-err",
+              "line": 327
+            },
+            {
+              "in": "run_launch_with",
+              "kind": "match-err",
+              "line": 340
+            },
+            {
+              "in": "run_launch_with",
+              "kind": "match-err",
+              "line": 351
             },
             {
               "in": "host_reading",
               "kind": "match-err",
-              "line": 397
+              "line": 460
             },
             {
               "in": "ensure_owned",
               "kind": "err",
-              "line": 493
+              "line": 556
+            },
+            {
+              "in": "delete_pod_with_retries",
+              "kind": "match-err",
+              "line": 618
+            },
+            {
+              "in": "delete_pod_with_retries",
+              "kind": "match-err",
+              "line": 619
+            },
+            {
+              "in": "delete_pod_with_retries",
+              "kind": "err",
+              "line": 627
             },
             {
               "in": "terminate_unclaimed_pod",
               "kind": "match-err",
-              "line": 568
+              "line": 649
             },
             {
               "in": "terminate_unclaimed_pod",
               "kind": "match-err",
-              "line": 575
+              "line": 667
+            },
+            {
+              "in": "terminate_unclaimed_pod",
+              "kind": "match-err",
+              "line": 683
+            },
+            {
+              "in": "terminate_unclaimed_pod",
+              "kind": "match-err",
+              "line": 689
             },
             {
               "in": "claim_or_terminate_with",
               "kind": "match-err",
-              "line": 609
-            },
-            {
-              "in": "claim_or_terminate_with",
-              "kind": "err",
-              "line": 623
-            },
-            {
-              "in": "claim_or_terminate_with",
-              "kind": "err",
-              "line": 636
+              "line": 721
             },
             {
               "in": "claim_or_terminate_with",
               "kind": "match-err",
-              "line": 638
+              "line": 724
             },
             {
               "in": "claim_or_terminate_with",
-              "kind": "err",
-              "line": 653
-            },
-            {
-              "in": "probe_existing_plan_pod",
-              "kind": "match-err",
-              "line": 732
-            },
-            {
-              "in": "probe_existing_plan_pod",
-              "kind": "match-err",
-              "line": 742
-            },
-            {
-              "in": "probe_existing_plan_pod",
               "kind": "err",
               "line": 744
             },
             {
-              "in": "launch",
+              "in": "claim_or_terminate_with",
               "kind": "err",
-              "line": 781
+              "line": 757
             },
             {
-              "in": "launch",
-              "kind": "err",
-              "line": 894
-            },
-            {
-              "in": "launch",
+              "in": "claim_or_terminate_with",
               "kind": "match-err",
-              "line": 927
+              "line": 759
             },
             {
-              "in": "launch",
+              "in": "claim_or_terminate_with",
               "kind": "err",
-              "line": 929
+              "line": 774
             },
             {
-              "in": "launch",
-              "kind": "err",
-              "line": 982
-            },
-            {
-              "in": "launch",
+              "in": "probe_existing_plan_pod",
               "kind": "match-err",
-              "line": 1009
+              "line": 853
+            },
+            {
+              "in": "probe_existing_plan_pod",
+              "kind": "match-err",
+              "line": 863
+            },
+            {
+              "in": "probe_existing_plan_pod",
+              "kind": "err",
+              "line": 865
+            },
+            {
+              "in": "launch",
+              "kind": "err",
+              "line": 902
+            },
+            {
+              "in": "launch",
+              "kind": "err",
+              "line": 1015
             },
             {
               "in": "launch",
@@ -8564,136 +7381,191 @@
             },
             {
               "in": "launch",
-              "kind": "match-err",
-              "line": 1069
+              "kind": "err",
+              "line": 1050
             },
             {
               "in": "launch",
               "kind": "match-err",
-              "line": 1086
+              "line": 1074
+            },
+            {
+              "in": "launch",
+              "kind": "match-err",
+              "line": 1101
             },
             {
               "in": "launch",
               "kind": "err",
-              "line": 1086
-            },
-            {
-              "in": "launch",
-              "kind": "match-err",
-              "line": 1091
-            },
-            {
-              "in": "launch",
-              "kind": "match-err",
-              "line": 1109
-            },
-            {
-              "in": "launch",
-              "kind": "match-err",
               "line": 1113
             },
             {
               "in": "launch",
+              "kind": "match-err",
+              "line": 1140
+            },
+            {
+              "in": "launch",
+              "kind": "match-err",
+              "line": 1143
+            },
+            {
+              "in": "launch",
+              "kind": "match-err",
+              "line": 1182
+            },
+            {
+              "in": "launch",
+              "kind": "match-err",
+              "line": 1203
+            },
+            {
+              "in": "launch",
+              "kind": "match-err",
+              "line": 1220
+            },
+            {
+              "in": "launch",
               "kind": "err",
-              "line": 1126
+              "line": 1220
+            },
+            {
+              "in": "launch",
+              "kind": "match-err",
+              "line": 1229
+            },
+            {
+              "in": "launch",
+              "kind": "match-err",
+              "line": 1251
+            },
+            {
+              "in": "launch",
+              "kind": "match-err",
+              "line": 1263
+            },
+            {
+              "in": "launch",
+              "kind": "err",
+              "line": 1282
             },
             {
               "in": "ask",
               "kind": "err",
-              "line": 1170
+              "line": 1326
             },
             {
               "in": "ask",
               "kind": "err",
-              "line": 1178
+              "line": 1334
             },
             {
               "in": "shutdown_with_override",
               "kind": "err",
-              "line": 1277
+              "line": 1433
             },
             {
               "in": "shutdown_with_override",
               "kind": "match-err",
-              "line": 1311
+              "line": 1443
             },
             {
               "in": "shutdown_with_override",
               "kind": "match-err",
-              "line": 1314
+              "line": 1471
             },
             {
               "in": "shutdown_with_override",
               "kind": "match-err",
-              "line": 1331
+              "line": 1480
             },
             {
               "in": "shutdown_with_override",
               "kind": "match-err",
-              "line": 1335
+              "line": 1483
+            },
+            {
+              "in": "shutdown_with_override",
+              "kind": "match-err",
+              "line": 1500
+            },
+            {
+              "in": "shutdown_with_override",
+              "kind": "match-err",
+              "line": 1504
             },
             {
               "in": "shutdown_with_override",
               "kind": "err",
-              "line": 1335
+              "line": 1504
+            },
+            {
+              "in": "shutdown_with_override",
+              "kind": "match-err",
+              "line": 1525
+            },
+            {
+              "in": "shutdown_with_override",
+              "kind": "match-err",
+              "line": 1536
             },
             {
               "in": "ensure_plan_pod",
               "kind": "err",
-              "line": 1407
+              "line": 1599
             },
             {
               "in": "resolve_job_target",
               "kind": "err",
-              "line": 1429
+              "line": 1621
             },
             {
               "in": "resolve_job_target",
               "kind": "err",
-              "line": 1435
+              "line": 1627
             },
             {
               "in": "resolve_job_target",
               "kind": "err",
-              "line": 1441
+              "line": 1633
             },
             {
               "in": "resolve_job_target",
               "kind": "err",
-              "line": 1455
+              "line": 1647
             },
             {
               "in": "resolve_job_target",
               "kind": "err",
-              "line": 1464
+              "line": 1656
             },
             {
               "in": "lane_busy",
               "kind": "err",
-              "line": 1527
+              "line": 1719
             },
             {
               "in": "lane_busy",
               "kind": "err",
-              "line": 1537
+              "line": 1729
             },
             {
               "in": "lane_busy",
               "kind": "err",
-              "line": 1575
+              "line": 1770
             },
             {
               "in": "job_exec",
               "kind": "match-err",
-              "line": 1632
+              "line": 1827
             },
             {
               "in": "job_exec",
               "kind": "err",
-              "line": 1683
+              "line": 1878
             }
           ],
-          "hash": "2480941cdd86c1faebcad25c1acc5fc321f350bc42d2147c79d252c6975514fe",
+          "hash": "6fe3140f7753bf51428d2985fc51e17e28850edf38e01cd4700ce12d0d8a5970",
           "importOrder": [
             "crates/offrig-core/src/config.rs",
             "crates/offrig-core/src/cost.rs",
@@ -8711,6 +7583,7 @@
             "crates/offrig-core/src/runner.rs",
             "crates/offrig-core/src/spec.rs",
             "crates/offrig-core/src/watchdog.rs",
+            "crates/offrig-mcp/src/persist.rs",
             "crates/offrig-core/src/proc.rs",
             "crates/offrig-core/src/sshconfig.rs",
             "crates/offrig-mcp/src/runner.rs",
@@ -8738,10 +7611,225 @@
             "crates/offrig-core/src/store.rs",
             "crates/offrig-core/src/tunnel.rs",
             "crates/offrig-core/src/watchdog.rs",
+            "crates/offrig-mcp/src/persist.rs",
             "crates/offrig-mcp/src/runner.rs"
           ],
           "path": "crates/offrig-mcp/src/ops.rs",
           "testsInside": true
+        },
+        {
+          "exports": [
+            "attach_warnings",
+            "format_warning",
+            "log_display",
+            "log_error",
+            "push_progress_warning",
+            "read_progress_warnings",
+            "record_display",
+            "record_error"
+          ],
+          "hash": "9bd0cdd0aaa5f60fff4dfd4286729eeea407fa9abe2e87d16785ccac0a75798c",
+          "importOrder": [
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/trace.rs",
+            "crates/offrig-core/src/lib.rs"
+          ],
+          "importsFiles": [
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/lib.rs",
+            "crates/offrig-core/src/trace.rs"
+          ],
+          "path": "crates/offrig-mcp/src/persist.rs",
+          "testsInside": true
+        },
+        {
+          "entry": "run_watchdog",
+          "entryRule": 4,
+          "exports": [
+            "flag_plan",
+            "info_flag",
+            "project_dir",
+            "run_sidecar_port",
+            "run_watchdog",
+            "spawn_runner",
+            "spawn_watchdog",
+            "watchdog_plan"
+          ],
+          "failurePaths": [
+            {
+              "in": "run_watchdog",
+              "kind": "match-err",
+              "line": 154
+            },
+            {
+              "in": "run_watchdog",
+              "kind": "match-err",
+              "line": 156
+            },
+            {
+              "in": "run_watchdog",
+              "kind": "match-err",
+              "line": 171
+            }
+          ],
+          "hash": "5759a68e8af7f3c73652af3c11a462882d7c5651d407f11706b94afa7c76ff21",
+          "importsFiles": [
+            "crates/offrig-core/src/config.rs",
+            "crates/offrig-core/src/cost.rs",
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/lanes.rs",
+            "crates/offrig-core/src/runpod.rs",
+            "crates/offrig-core/src/sidecar_port.rs",
+            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/watchdog.rs",
+            "crates/offrig-mcp/src/persist.rs",
+            "crates/offrig-mcp/src/tools/mod.rs"
+          ],
+          "path": "crates/offrig-mcp/src/process.rs",
+          "sequences": [
+            {
+              "calls": [
+                {
+                  "line": 133,
+                  "name": "now_unix",
+                  "target": {
+                    "file": "crates/offrig-core/src/cost.rs"
+                  }
+                },
+                {
+                  "line": 133,
+                  "name": "when",
+                  "target": {
+                    "file": "crates/offrig-mcp/src/tools/mod.rs"
+                  }
+                }
+              ],
+              "exported": false,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "wlog"
+            },
+            {
+              "calls": [
+                {
+                  "line": 139,
+                  "name": "open",
+                  "receiver": "Store",
+                  "target": {
+                    "file": "crates/offrig-core/src/store.rs"
+                  }
+                },
+                {
+                  "line": 149,
+                  "name": "load",
+                  "receiver": "Config",
+                  "target": {
+                    "file": "crates/offrig-core/src/config.rs"
+                  }
+                },
+                {
+                  "line": 133,
+                  "name": "now_unix",
+                  "target": {
+                    "file": "crates/offrig-core/src/cost.rs"
+                  },
+                  "via": "wlog"
+                },
+                {
+                  "line": 133,
+                  "name": "when",
+                  "target": {
+                    "file": "crates/offrig-mcp/src/tools/mod.rs"
+                  },
+                  "via": "wlog"
+                },
+                {
+                  "line": 152,
+                  "name": "from_env",
+                  "receiver": "RunPod",
+                  "target": {
+                    "file": "crates/offrig-core/src/runpod.rs"
+                  }
+                },
+                {
+                  "line": 155,
+                  "name": "chain",
+                  "target": {
+                    "file": "crates/offrig-core/src/error.rs"
+                  }
+                },
+                {
+                  "line": 156,
+                  "name": "record_error",
+                  "target": {
+                    "file": "crates/offrig-core/src/watchdog.rs"
+                  }
+                },
+                {
+                  "line": 157,
+                  "name": "log_error",
+                  "target": {
+                    "file": "crates/offrig-mcp/src/persist.rs"
+                  }
+                },
+                {
+                  "line": 164,
+                  "name": "step_with_config",
+                  "target": {
+                    "file": "crates/offrig-core/src/watchdog.rs"
+                  }
+                },
+                {
+                  "line": 174,
+                  "name": "chain",
+                  "target": {
+                    "file": "crates/offrig-core/src/error.rs"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "run_watchdog"
+            },
+            {
+              "calls": [
+                {
+                  "line": 192,
+                  "name": "new",
+                  "receiver": "LaneCtx",
+                  "target": {
+                    "file": "crates/offrig-core/src/lanes.rs"
+                  }
+                },
+                {
+                  "line": 194,
+                  "name": "resolve",
+                  "target": {
+                    "file": "crates/offrig-core/src/sidecar_port.rs"
+                  }
+                },
+                {
+                  "line": 196,
+                  "name": "probe",
+                  "target": {
+                    "file": "crates/offrig-core/src/sidecar_port.rs"
+                  }
+                },
+                {
+                  "line": 196,
+                  "name": "taken_message",
+                  "target": {
+                    "file": "crates/offrig-core/src/sidecar_port.rs"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "run_sidecar_port"
+            }
+          ]
         },
         {
           "entry": "run",
@@ -9058,6 +8146,844 @@
           "testsInside": true
         },
         {
+          "hash": "2bfeb15df8f724b49925fa1d5515f519e084ddf6350b62e1bea5ea55a490c282",
+          "path": "crates/offrig-mcp/src/tools/args.rs"
+        },
+        {
+          "exports": [
+            "start_watchdog_or_rollback"
+          ],
+          "failurePaths": [
+            {
+              "in": "start_watchdog_or_rollback",
+              "kind": "match-err",
+              "line": 39
+            },
+            {
+              "in": "start_watchdog_or_rollback",
+              "kind": "match-err",
+              "line": 41
+            },
+            {
+              "in": "start_watchdog_or_rollback",
+              "kind": "match-err",
+              "line": 48
+            },
+            {
+              "in": "start_watchdog_or_rollback",
+              "kind": "match-err",
+              "line": 57
+            },
+            {
+              "in": "start_watchdog_or_rollback",
+              "kind": "err",
+              "line": 65
+            },
+            {
+              "in": "start_watchdog_or_rollback",
+              "kind": "err",
+              "line": 67
+            },
+            {
+              "in": "no_such_job",
+              "kind": "match-err",
+              "line": 109
+            },
+            {
+              "in": "build_job_snapshot",
+              "kind": "match-err",
+              "line": 150
+            },
+            {
+              "in": "build_job_snapshot",
+              "kind": "match-err",
+              "line": 151
+            },
+            {
+              "in": "build_job_snapshot",
+              "kind": "match-err",
+              "line": 166
+            },
+            {
+              "in": "build_job_snapshot",
+              "kind": "match-err",
+              "line": 178
+            },
+            {
+              "in": "build_job_snapshot",
+              "kind": "match-err",
+              "line": 190
+            },
+            {
+              "in": "build_job_snapshot",
+              "kind": "match-err",
+              "line": 205
+            },
+            {
+              "in": "build_job_snapshot",
+              "kind": "match-err",
+              "line": 229
+            },
+            {
+              "in": "execute_shutdown",
+              "kind": "match-err",
+              "line": 396
+            },
+            {
+              "in": "execute_shutdown",
+              "kind": "match-err",
+              "line": 414
+            },
+            {
+              "in": "execute_shutdown",
+              "kind": "match-err",
+              "line": 421
+            },
+            {
+              "in": "execute_shutdown",
+              "kind": "match-err",
+              "line": 439
+            },
+            {
+              "in": "execute_shutdown",
+              "kind": "err",
+              "line": 439
+            },
+            {
+              "in": "execute_shutdown",
+              "kind": "match-err",
+              "line": 443
+            },
+            {
+              "in": "execute_shutdown",
+              "kind": "err",
+              "line": 443
+            },
+            {
+              "in": "handle_launch",
+              "kind": "match-err",
+              "line": 461
+            },
+            {
+              "in": "handle_launch",
+              "kind": "match-err",
+              "line": 513
+            },
+            {
+              "in": "handle_launch",
+              "kind": "match-err",
+              "line": 533
+            },
+            {
+              "in": "handle_launch",
+              "kind": "err",
+              "line": 533
+            },
+            {
+              "in": "handle_launch",
+              "kind": "match-err",
+              "line": 534
+            },
+            {
+              "in": "handle_launch",
+              "kind": "err",
+              "line": 535
+            },
+            {
+              "in": "handle_launch",
+              "kind": "match-err",
+              "line": 542
+            },
+            {
+              "in": "handle_launch",
+              "kind": "match-err",
+              "line": 552
+            },
+            {
+              "in": "handle_launch",
+              "kind": "match-err",
+              "line": 572
+            },
+            {
+              "in": "handle_launch",
+              "kind": "match-err",
+              "line": 606
+            },
+            {
+              "in": "handle_launch",
+              "kind": "match-err",
+              "line": 612
+            },
+            {
+              "in": "handle_launch",
+              "kind": "match-err",
+              "line": 631
+            },
+            {
+              "in": "handle_launch",
+              "kind": "match-err",
+              "line": 634
+            },
+            {
+              "in": "handle_launch",
+              "kind": "match-err",
+              "line": 646
+            },
+            {
+              "in": "handle_launch",
+              "kind": "match-err",
+              "line": 649
+            },
+            {
+              "in": "handle_launch",
+              "kind": "match-err",
+              "line": 670
+            },
+            {
+              "in": "handle_launch",
+              "kind": "match-err",
+              "line": 710
+            },
+            {
+              "in": "handle_launch",
+              "kind": "err",
+              "line": 712
+            },
+            {
+              "in": "handle_launch",
+              "kind": "match-err",
+              "line": 716
+            },
+            {
+              "in": "handle_launch",
+              "kind": "err",
+              "line": 716
+            },
+            {
+              "in": "handle_launch",
+              "kind": "match-err",
+              "line": 757
+            },
+            {
+              "in": "handle_launch",
+              "kind": "err",
+              "line": 758
+            },
+            {
+              "in": "handle_launch",
+              "kind": "err",
+              "line": 779
+            },
+            {
+              "in": "handle_launch",
+              "kind": "match-err",
+              "line": 790
+            },
+            {
+              "in": "handle_launch",
+              "kind": "match-err",
+              "line": 793
+            },
+            {
+              "in": "handle_launch",
+              "kind": "match-err",
+              "line": 812
+            },
+            {
+              "in": "handle_launch",
+              "kind": "match-err",
+              "line": 814
+            },
+            {
+              "in": "handle_launch",
+              "kind": "err",
+              "line": 814
+            },
+            {
+              "in": "handle_launch",
+              "kind": "match-err",
+              "line": 844
+            },
+            {
+              "in": "handle_launch",
+              "kind": "match-err",
+              "line": 855
+            },
+            {
+              "in": "handle_launch",
+              "kind": "match-err",
+              "line": 872
+            },
+            {
+              "in": "handle_run",
+              "kind": "match-err",
+              "line": 932
+            },
+            {
+              "in": "handle_run",
+              "kind": "match-err",
+              "line": 972
+            },
+            {
+              "in": "handle_run",
+              "kind": "err",
+              "line": 978
+            },
+            {
+              "in": "handle_run",
+              "kind": "match-err",
+              "line": 979
+            },
+            {
+              "in": "handle_run",
+              "kind": "match-err",
+              "line": 982
+            },
+            {
+              "in": "handle_job",
+              "kind": "match-err",
+              "line": 1012
+            },
+            {
+              "in": "handle_shutdown",
+              "kind": "match-err",
+              "line": 1029
+            }
+          ],
+          "hash": "f2d38173c733eaad54e878a0b88946456ad3f887da5c2f279734cbde3b800614",
+          "importOrder": [
+            "crates/offrig-core/src/account.rs",
+            "crates/offrig-core/src/balances.rs",
+            "crates/offrig-core/src/cost.rs",
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/runpod.rs",
+            "crates/offrig-core/src/session.rs",
+            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/watchdog.rs",
+            "crates/offrig-mcp/src/main.rs",
+            "crates/offrig-mcp/src/ops.rs",
+            "crates/offrig-mcp/src/persist.rs",
+            "crates/offrig-mcp/src/process.rs",
+            "crates/offrig-mcp/src/runner.rs",
+            "crates/offrig-mcp/src/tools/args.rs",
+            "crates/offrig-mcp/src/tools/mod.rs",
+            "crates/offrig-core/src/spec.rs",
+            "crates/offrig-core/src/proc.rs",
+            "crates/offrig-core/src/lib.rs",
+            "crates/offrig-core/src/config.rs",
+            "crates/offrig-core/src/lanes.rs"
+          ],
+          "importsFiles": [
+            "crates/offrig-core/src/account.rs",
+            "crates/offrig-core/src/balances.rs",
+            "crates/offrig-core/src/config.rs",
+            "crates/offrig-core/src/cost.rs",
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/lanes.rs",
+            "crates/offrig-core/src/lib.rs",
+            "crates/offrig-core/src/proc.rs",
+            "crates/offrig-core/src/runpod.rs",
+            "crates/offrig-core/src/session.rs",
+            "crates/offrig-core/src/spec.rs",
+            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/watchdog.rs",
+            "crates/offrig-mcp/src/main.rs",
+            "crates/offrig-mcp/src/ops.rs",
+            "crates/offrig-mcp/src/persist.rs",
+            "crates/offrig-mcp/src/process.rs",
+            "crates/offrig-mcp/src/runner.rs",
+            "crates/offrig-mcp/src/tools/args.rs",
+            "crates/offrig-mcp/src/tools/mod.rs"
+          ],
+          "path": "crates/offrig-mcp/src/tools/launch.rs",
+          "testsInside": true
+        },
+        {
+          "failurePaths": [
+            {
+              "in": "handle_memory_search",
+              "kind": "match-err",
+              "line": 66
+            },
+            {
+              "in": "handle_memory_search",
+              "kind": "match-err",
+              "line": 95
+            },
+            {
+              "in": "handle_memory_search",
+              "kind": "match-err",
+              "line": 107
+            },
+            {
+              "in": "handle_memory_search",
+              "kind": "match-err",
+              "line": 108
+            },
+            {
+              "in": "handle_memory_search",
+              "kind": "match-err",
+              "line": 128
+            },
+            {
+              "in": "handle_memory_record",
+              "kind": "match-err",
+              "line": 138
+            },
+            {
+              "in": "handle_memory_record",
+              "kind": "match-err",
+              "line": 160
+            },
+            {
+              "in": "handle_handoffs",
+              "kind": "match-err",
+              "line": 180
+            },
+            {
+              "in": "handle_handoffs",
+              "kind": "match-err",
+              "line": 186
+            },
+            {
+              "in": "handle_handoffs",
+              "kind": "match-err",
+              "line": 190
+            },
+            {
+              "in": "handle_handoffs",
+              "kind": "match-err",
+              "line": 206
+            },
+            {
+              "in": "handle_handoffs",
+              "kind": "match-err",
+              "line": 214
+            },
+            {
+              "in": "handle_handoffs",
+              "kind": "match-err",
+              "line": 243
+            },
+            {
+              "in": "handle_handoffs",
+              "kind": "match-err",
+              "line": 266
+            },
+            {
+              "in": "handle_handoffs",
+              "kind": "match-err",
+              "line": 267
+            },
+            {
+              "in": "handle_handoffs",
+              "kind": "match-err",
+              "line": 291
+            },
+            {
+              "in": "handle_handoffs",
+              "kind": "match-err",
+              "line": 386
+            }
+          ],
+          "hash": "4f37429407c5fd6dfd9135022e6812f3bb94d164b8354fcb3dd7d8bd832381f0",
+          "importOrder": [
+            "crates/offrig-core/src/cost.rs",
+            "crates/offrig-core/src/index.rs",
+            "crates/offrig-core/src/roles.rs",
+            "crates/offrig-core/src/store.rs",
+            "crates/offrig-mcp/src/main.rs",
+            "crates/offrig-mcp/src/runner.rs",
+            "crates/offrig-mcp/src/tools/args.rs",
+            "crates/offrig-mcp/src/tools/mod.rs",
+            "crates/offrig-core/src/lib.rs",
+            "crates/offrig-core/src/checks.rs",
+            "crates/offrig-core/src/runner.rs",
+            "crates/offrig-core/src/fsutil.rs"
+          ],
+          "importsFiles": [
+            "crates/offrig-core/src/checks.rs",
+            "crates/offrig-core/src/cost.rs",
+            "crates/offrig-core/src/fsutil.rs",
+            "crates/offrig-core/src/index.rs",
+            "crates/offrig-core/src/lib.rs",
+            "crates/offrig-core/src/roles.rs",
+            "crates/offrig-core/src/runner.rs",
+            "crates/offrig-core/src/store.rs",
+            "crates/offrig-mcp/src/main.rs",
+            "crates/offrig-mcp/src/runner.rs",
+            "crates/offrig-mcp/src/tools/args.rs",
+            "crates/offrig-mcp/src/tools/mod.rs"
+          ],
+          "path": "crates/offrig-mcp/src/tools/memory.rs"
+        },
+        {
+          "exports": [
+            "account_json",
+            "budget_json",
+            "budget_json_with_floor",
+            "error_result",
+            "fail",
+            "fail_err",
+            "fail_internal",
+            "handoff_json",
+            "ok",
+            "provider_budget_json",
+            "record_json",
+            "retryable_code",
+            "round2",
+            "round4",
+            "router_failure",
+            "when"
+          ],
+          "hash": "0415528940d24da9ce14d411a24e909ef947b9225d592179e97f57bc7f9661bd",
+          "importOrder": [
+            "crates/offrig-mcp/src/tools/args.rs",
+            "crates/offrig-mcp/src/tools/launch.rs",
+            "crates/offrig-mcp/src/tools/memory.rs",
+            "crates/offrig-mcp/src/tools/planning.rs",
+            "crates/offrig-mcp/src/tools/status.rs",
+            "crates/offrig-mcp/src/tools/work.rs",
+            "crates/offrig-core/src/account.rs",
+            "crates/offrig-core/src/balances.rs",
+            "crates/offrig-core/src/cost.rs",
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/trace.rs",
+            "crates/offrig-core/src/lib.rs"
+          ],
+          "importsFiles": [
+            "crates/offrig-core/src/account.rs",
+            "crates/offrig-core/src/balances.rs",
+            "crates/offrig-core/src/cost.rs",
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/lib.rs",
+            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/trace.rs",
+            "crates/offrig-mcp/src/tools/args.rs",
+            "crates/offrig-mcp/src/tools/launch.rs",
+            "crates/offrig-mcp/src/tools/memory.rs",
+            "crates/offrig-mcp/src/tools/planning.rs",
+            "crates/offrig-mcp/src/tools/status.rs",
+            "crates/offrig-mcp/src/tools/work.rs"
+          ],
+          "path": "crates/offrig-mcp/src/tools/mod.rs"
+        },
+        {
+          "failurePaths": [
+            {
+              "in": "handle_offers",
+              "kind": "match-err",
+              "line": 28
+            },
+            {
+              "in": "handle_offers",
+              "kind": "match-err",
+              "line": 29
+            },
+            {
+              "in": "handle_plan",
+              "kind": "match-err",
+              "line": 49
+            },
+            {
+              "in": "handle_plan",
+              "kind": "match-err",
+              "line": 65
+            },
+            {
+              "in": "handle_plan",
+              "kind": "match-err",
+              "line": 81
+            },
+            {
+              "in": "handle_plan",
+              "kind": "match-err",
+              "line": 87
+            },
+            {
+              "in": "handle_plan",
+              "kind": "match-err",
+              "line": 101
+            },
+            {
+              "in": "handle_plan",
+              "kind": "match-err",
+              "line": 121
+            },
+            {
+              "in": "handle_plan",
+              "kind": "match-err",
+              "line": 127
+            },
+            {
+              "in": "handle_plan",
+              "kind": "match-err",
+              "line": 152
+            },
+            {
+              "in": "handle_plan",
+              "kind": "err",
+              "line": 152
+            },
+            {
+              "in": "handle_plan",
+              "kind": "match-err",
+              "line": 155
+            },
+            {
+              "in": "handle_plan",
+              "kind": "err",
+              "line": 156
+            },
+            {
+              "in": "handle_plan",
+              "kind": "match-err",
+              "line": 159
+            },
+            {
+              "in": "handle_plan",
+              "kind": "err",
+              "line": 161
+            },
+            {
+              "in": "handle_plan",
+              "kind": "match-err",
+              "line": 164
+            },
+            {
+              "in": "handle_plan",
+              "kind": "err",
+              "line": 166
+            },
+            {
+              "in": "handle_plan",
+              "kind": "match-err",
+              "line": 169
+            },
+            {
+              "in": "handle_plan",
+              "kind": "err",
+              "line": 171
+            },
+            {
+              "in": "handle_plan",
+              "kind": "match-err",
+              "line": 174
+            },
+            {
+              "in": "handle_plan",
+              "kind": "err",
+              "line": 176
+            },
+            {
+              "in": "handle_plan",
+              "kind": "match-err",
+              "line": 184
+            },
+            {
+              "in": "handle_plan",
+              "kind": "match-err",
+              "line": 190
+            },
+            {
+              "in": "handle_plan",
+              "kind": "match-err",
+              "line": 196
+            },
+            {
+              "in": "handle_plan",
+              "kind": "match-err",
+              "line": 202
+            },
+            {
+              "in": "handle_plan",
+              "kind": "match-err",
+              "line": 208
+            },
+            {
+              "in": "handle_plan",
+              "kind": "match-err",
+              "line": 214
+            },
+            {
+              "in": "handle_plan",
+              "kind": "match-err",
+              "line": 220
+            }
+          ],
+          "hash": "8b7447aebca93bc957d3b83493c148e5a359ede852fc5ced00d19be979a25fb9",
+          "importOrder": [
+            "crates/offrig-core/src/planning.rs",
+            "crates/offrig-core/src/runpod.rs",
+            "crates/offrig-core/src/store.rs",
+            "crates/offrig-mcp/src/main.rs",
+            "crates/offrig-mcp/src/tools/args.rs",
+            "crates/offrig-mcp/src/tools/mod.rs",
+            "crates/offrig-core/src/lib.rs",
+            "crates/offrig-core/src/config.rs"
+          ],
+          "importsFiles": [
+            "crates/offrig-core/src/config.rs",
+            "crates/offrig-core/src/lib.rs",
+            "crates/offrig-core/src/planning.rs",
+            "crates/offrig-core/src/runpod.rs",
+            "crates/offrig-core/src/store.rs",
+            "crates/offrig-mcp/src/main.rs",
+            "crates/offrig-mcp/src/tools/args.rs",
+            "crates/offrig-mcp/src/tools/mod.rs"
+          ],
+          "path": "crates/offrig-mcp/src/tools/planning.rs"
+        },
+        {
+          "exports": [
+            "apply_status_persistence_updates"
+          ],
+          "failurePaths": [
+            {
+              "in": "apply_status_persistence_updates",
+              "kind": "match-err",
+              "line": 47
+            },
+            {
+              "in": "apply_status_persistence_updates",
+              "kind": "match-err",
+              "line": 55
+            },
+            {
+              "in": "apply_status_persistence_updates",
+              "kind": "match-err",
+              "line": 65
+            },
+            {
+              "in": "handle_status",
+              "kind": "match-err",
+              "line": 215
+            },
+            {
+              "in": "handle_status",
+              "kind": "match-err",
+              "line": 224
+            },
+            {
+              "in": "handle_status",
+              "kind": "match-err",
+              "line": 225
+            },
+            {
+              "in": "handle_status",
+              "kind": "match-err",
+              "line": 251
+            },
+            {
+              "in": "handle_status",
+              "kind": "match-err",
+              "line": 542
+            }
+          ],
+          "hash": "8c98d830266d082b1de051e6bf01a98d5fbfcde33d237d5c507080c5fac009e3",
+          "importOrder": [
+            "crates/offrig-core/src/account.rs",
+            "crates/offrig-core/src/cost.rs",
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/planning.rs",
+            "crates/offrig-core/src/runpod.rs",
+            "crates/offrig-core/src/siblings.rs",
+            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/watchdog.rs",
+            "crates/offrig-mcp/src/main.rs",
+            "crates/offrig-mcp/src/complete.rs",
+            "crates/offrig-mcp/src/persist.rs",
+            "crates/offrig-mcp/src/runner.rs",
+            "crates/offrig-mcp/src/tools/mod.rs",
+            "crates/offrig-core/src/proc.rs",
+            "crates/offrig-core/src/balances.rs",
+            "crates/offrig-core/src/spec.rs",
+            "crates/offrig-core/src/lanes.rs"
+          ],
+          "importsFiles": [
+            "crates/offrig-core/src/account.rs",
+            "crates/offrig-core/src/balances.rs",
+            "crates/offrig-core/src/cost.rs",
+            "crates/offrig-core/src/error.rs",
+            "crates/offrig-core/src/lanes.rs",
+            "crates/offrig-core/src/planning.rs",
+            "crates/offrig-core/src/proc.rs",
+            "crates/offrig-core/src/runpod.rs",
+            "crates/offrig-core/src/siblings.rs",
+            "crates/offrig-core/src/spec.rs",
+            "crates/offrig-core/src/store.rs",
+            "crates/offrig-core/src/watchdog.rs",
+            "crates/offrig-mcp/src/complete.rs",
+            "crates/offrig-mcp/src/main.rs",
+            "crates/offrig-mcp/src/persist.rs",
+            "crates/offrig-mcp/src/runner.rs",
+            "crates/offrig-mcp/src/tools/mod.rs"
+          ],
+          "path": "crates/offrig-mcp/src/tools/status.rs",
+          "testsInside": true
+        },
+        {
+          "failurePaths": [
+            {
+              "in": "copy",
+              "kind": "match-err",
+              "line": 25
+            },
+            {
+              "in": "copy",
+              "kind": "match-err",
+              "line": 26
+            },
+            {
+              "in": "handle_ask",
+              "kind": "match-err",
+              "line": 54
+            },
+            {
+              "in": "handle_ask",
+              "kind": "match-err",
+              "line": 58
+            },
+            {
+              "in": "handle_exec",
+              "kind": "match-err",
+              "line": 91
+            },
+            {
+              "in": "handle_exec",
+              "kind": "match-err",
+              "line": 92
+            },
+            {
+              "in": "handle_complete",
+              "kind": "match-err",
+              "line": 118
+            },
+            {
+              "in": "handle_complete",
+              "kind": "match-err",
+              "line": 119
+            }
+          ],
+          "hash": "0cb963d70b0bc99deaa467d7ccf0d89615db2a8f62a4a0ac5a19b87504c0e1e8",
+          "importOrder": [
+            "crates/offrig-mcp/src/main.rs",
+            "crates/offrig-mcp/src/complete.rs",
+            "crates/offrig-mcp/src/ops.rs",
+            "crates/offrig-mcp/src/tools/args.rs",
+            "crates/offrig-mcp/src/tools/mod.rs"
+          ],
+          "importsFiles": [
+            "crates/offrig-mcp/src/complete.rs",
+            "crates/offrig-mcp/src/main.rs",
+            "crates/offrig-mcp/src/ops.rs",
+            "crates/offrig-mcp/src/tools/args.rs",
+            "crates/offrig-mcp/src/tools/mod.rs"
+          ],
+          "path": "crates/offrig-mcp/src/tools/work.rs"
+        },
+        {
           "exports": [
             "count",
             "free_port",
@@ -9176,7 +9102,7 @@
           "testsInside": true
         },
         {
-          "hash": "92223b27b31a4661837f60af5d601abda745128f01c0c48754358240d33553e2",
+          "hash": "9e515c92d8820f8030ad0b0266f2b1f22ced26817c958c4b76e28fb023cb3e94",
           "importOrder": [
             "crates/offrig-mcp/tests/common/mod.rs",
             "crates/offrig-core/src/store.rs"
@@ -9436,7 +9362,7 @@
           "testsInside": true
         },
         {
-          "hash": "bb6c45bf7b793a3f676900ca0bc5c3a910bd030803e6da206393259bbdbcee6e",
+          "hash": "01b88fec0bfad9d51760869c82d39a4f40aa7c25b7cea6f094474a27ddfab341",
           "importOrder": [
             "crates/offrig-mcp/tests/common/mod.rs",
             "crates/offrig-core/src/account.rs",
@@ -9518,7 +9444,7 @@
       "testRunners": [
         "cargo test"
       ],
-      "testedBy": 25,
+      "testedBy": 28,
       "testedInside": true,
       "unresolvedSites": 0
     },
@@ -9543,7 +9469,7 @@
           "path": ".github/dependabot.yml"
         },
         {
-          "hash": "759c84cb117f06181bfaef532924763702c96bd37cd23faec193a1385c8db646",
+          "hash": "f180df85c996715a83814e525ec3becfbf853c91501858729c7a0fe11c7614ca",
           "path": ".github/workflows/ci.yml"
         },
         {
@@ -9551,7 +9477,7 @@
           "path": ".github/workflows/pages.yml"
         },
         {
-          "hash": "488404df8818bc1359dd65f707158e75ea33fc399bf06f488e6bd0c426985c74",
+          "hash": "1a0069dcf31e4820408b991fc23a236fa5626a252525b1da169dcb26e07a7a52",
           "path": ".github/workflows/release.yml"
         },
         {
@@ -9567,15 +9493,15 @@
           "path": ".polyglot-pins.json"
         },
         {
-          "hash": "7cf014fa8779442ac8c314f0256a30cd38ddc8b16b99c200e5d17c430f73c8aa",
+          "hash": "c116447121ef1736958a8c8df3664ba12dd22516d5644ee6a50d7bed1d6cf582",
           "path": "CHANGELOG.md"
         },
         {
-          "hash": "104b4cd59af43b7e911cf7900135baabe63830a88aa09238a5a9e1fa587d0450",
+          "hash": "ca3f31d68bc3ec72ce19c0622c9c9ac11e7f6e11eca051b9d34441f017c7704c",
           "path": "Cargo.lock"
         },
         {
-          "hash": "04429a5c1c2a1eaeabe30076f76e4747b35131137732380de523166e47df7869",
+          "hash": "f6297c0cacfe19644851b2bb7e6875edb4b3ecf0accc71980c6f1ce582c1584c",
           "path": "Cargo.toml"
         },
         {
@@ -9675,7 +9601,7 @@
   ],
   "doors": [
     {
-      "checksCount": 2,
+      "checksCount": 5,
       "commands": [
         {
           "dir": "",
@@ -9708,6 +9634,14 @@
             "cargo"
           ],
           "step": "Clippy"
+        },
+        {
+          "dir": "",
+          "job": "rust",
+          "programs": [
+            "cargo"
+          ],
+          "step": "Check fuzz crate compiles"
         },
         {
           "dir": "",
@@ -9753,6 +9687,22 @@
           "step": "Release binaries contain no test switches"
         },
         {
+          "dir": "",
+          "job": "windows",
+          "programs": [
+            "rustup"
+          ],
+          "step": "Toolchain (pinned in rust-toolchain.toml)"
+        },
+        {
+          "dir": "",
+          "job": "windows",
+          "programs": [
+            "cargo"
+          ],
+          "step": "Test workspace on Windows"
+        },
+        {
           "dir": "tools/embed-serve",
           "job": "embed-serve",
           "programs": [
@@ -9775,6 +9725,30 @@
             "python"
           ],
           "step": "Coverage summary and gate (lines >= 90%)"
+        },
+        {
+          "dir": "site",
+          "job": "site",
+          "programs": [
+            "npm"
+          ],
+          "step": "Install site dependencies"
+        },
+        {
+          "dir": "site",
+          "job": "site",
+          "programs": [
+            "npm"
+          ],
+          "step": "Build docs site"
+        },
+        {
+          "dir": "site",
+          "job": "site",
+          "programs": [
+            "node"
+          ],
+          "step": "Verify built HTML and a11y"
         }
       ],
       "elsewhere": [],
@@ -9792,6 +9766,21 @@
                 "cpu": "x64",
                 "libc": "glibc",
                 "os": "linux"
+              }
+            }
+          ]
+        },
+        {
+          "basis": "declared",
+          "name": "windows",
+          "runsOn": [
+            {
+              "labels": [
+                "windows-latest"
+              ],
+              "platform": {
+                "cpu": "x64",
+                "os": "win32"
               }
             }
           ]
@@ -9824,10 +9813,44 @@
               "version": "3.12"
             }
           ]
+        },
+        {
+          "basis": "declared",
+          "name": "site",
+          "runsOn": [
+            {
+              "labels": [
+                "ubuntu-latest"
+              ],
+              "platform": {
+                "cpu": "x64",
+                "libc": "glibc",
+                "os": "linux"
+              }
+            }
+          ],
+          "setup": [
+            {
+              "ranges": [
+                {
+                  "from": "22",
+                  "range": ">=22.0.0 <23.0.0-0"
+                }
+              ],
+              "step": "1",
+              "uses": "actions/setup-node",
+              "version": "22"
+            }
+          ]
         }
       ],
       "landings": [],
-      "mentions": [],
+      "mentions": [
+        {
+          "job": "rust",
+          "path": "fuzz/Cargo.toml"
+        }
+      ],
       "name": "ci",
       "permissions": [
         "contents:read",
@@ -9839,6 +9862,11 @@
           "boundary": "embed-serve",
           "depth": 0,
           "files": 2
+        },
+        {
+          "boundary": "fuzz",
+          "depth": 0,
+          "files": 3
         },
         {
           "boundary": "offrig-app",
@@ -9858,7 +9886,7 @@
         {
           "boundary": "offrig-mcp",
           "depth": 0,
-          "files": 27
+          "files": 36
         }
       ],
       "readers": [],
@@ -9871,7 +9899,21 @@
           "via": "cargo build"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-app/build.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
+          "matched": true,
+          "path": "crates/offrig-app/src/app.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "windows",
           "matched": true,
           "path": "crates/offrig-app/src/app.rs",
           "runKind": "executes",
@@ -9886,6 +9928,14 @@
           "via": "cargo test"
         },
         {
+          "directory": true,
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-app/src/app/",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
           "matched": true,
           "path": "crates/offrig-app/src/main.rs",
@@ -9893,7 +9943,21 @@
           "via": "cargo build"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-app/src/main.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
+          "matched": true,
+          "path": "crates/offrig-app/src/theme.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "windows",
           "matched": true,
           "path": "crates/offrig-app/src/theme.rs",
           "runKind": "executes",
@@ -9909,7 +9973,23 @@
         },
         {
           "directory": true,
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-app/src/worker/",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "directory": true,
           "job": "rust",
+          "matched": true,
+          "path": "crates/offrig-cli/src/",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "directory": true,
+          "job": "windows",
           "matched": true,
           "path": "crates/offrig-cli/src/",
           "runKind": "executes",
@@ -9923,6 +10003,13 @@
           "via": "cargo clippy"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-cli/tests/commands.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
           "matched": true,
           "path": "crates/offrig-cli/tests/contract.rs",
@@ -9930,11 +10017,25 @@
           "via": "cargo clippy"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-cli/tests/contract.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
           "matched": true,
           "path": "crates/offrig-cli/tests/verify_calibrate.rs",
           "runKind": "executes",
           "via": "cargo clippy"
+        },
+        {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-cli/tests/verify_calibrate.rs",
+          "runKind": "executes",
+          "via": "cargo test"
         },
         {
           "job": "rust",
@@ -9951,7 +10052,21 @@
           "via": "cargo test"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/src/account.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
+          "matched": true,
+          "path": "crates/offrig-core/src/balances.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "windows",
           "matched": true,
           "path": "crates/offrig-core/src/balances.rs",
           "runKind": "executes",
@@ -9965,7 +10080,21 @@
           "via": "cargo test"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/src/calibrate.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
+          "matched": true,
+          "path": "crates/offrig-core/src/calibrate_run.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "windows",
           "matched": true,
           "path": "crates/offrig-core/src/calibrate_run.rs",
           "runKind": "executes",
@@ -9979,7 +10108,21 @@
           "via": "cargo test"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/src/checks.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
+          "matched": true,
+          "path": "crates/offrig-core/src/config.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "windows",
           "matched": true,
           "path": "crates/offrig-core/src/config.rs",
           "runKind": "executes",
@@ -9993,7 +10136,21 @@
           "via": "cargo test"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/src/context.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
+          "matched": true,
+          "path": "crates/offrig-core/src/cost.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "windows",
           "matched": true,
           "path": "crates/offrig-core/src/cost.rs",
           "runKind": "executes",
@@ -10007,7 +10164,21 @@
           "via": "cargo test"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/src/error.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
+          "matched": true,
+          "path": "crates/offrig-core/src/fsutil.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "windows",
           "matched": true,
           "path": "crates/offrig-core/src/fsutil.rs",
           "runKind": "executes",
@@ -10021,7 +10192,21 @@
           "via": "cargo test"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/src/guard.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
+          "matched": true,
+          "path": "crates/offrig-core/src/index.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "windows",
           "matched": true,
           "path": "crates/offrig-core/src/index.rs",
           "runKind": "executes",
@@ -10035,7 +10220,21 @@
           "via": "cargo test"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/src/job.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
+          "matched": true,
+          "path": "crates/offrig-core/src/lanes.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "windows",
           "matched": true,
           "path": "crates/offrig-core/src/lanes.rs",
           "runKind": "executes",
@@ -10056,7 +10255,21 @@
           "via": "cargo test"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/src/ollama.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
+          "matched": true,
+          "path": "crates/offrig-core/src/openrouter.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "windows",
           "matched": true,
           "path": "crates/offrig-core/src/openrouter.rs",
           "runKind": "executes",
@@ -10070,7 +10283,21 @@
           "via": "cargo test"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/src/planning.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
+          "matched": true,
+          "path": "crates/offrig-core/src/proc.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "windows",
           "matched": true,
           "path": "crates/offrig-core/src/proc.rs",
           "runKind": "executes",
@@ -10084,7 +10311,21 @@
           "via": "cargo test"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/src/remote.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
+          "matched": true,
+          "path": "crates/offrig-core/src/roles.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "windows",
           "matched": true,
           "path": "crates/offrig-core/src/roles.rs",
           "runKind": "executes",
@@ -10098,7 +10339,21 @@
           "via": "cargo test"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/src/runner.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
+          "matched": true,
+          "path": "crates/offrig-core/src/runpod.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "windows",
           "matched": true,
           "path": "crates/offrig-core/src/runpod.rs",
           "runKind": "executes",
@@ -10112,7 +10367,21 @@
           "via": "cargo test"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/src/session.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
+          "matched": true,
+          "path": "crates/offrig-core/src/siblings.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "windows",
           "matched": true,
           "path": "crates/offrig-core/src/siblings.rs",
           "runKind": "executes",
@@ -10126,7 +10395,21 @@
           "via": "cargo test"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/src/sidecar_port.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
+          "matched": true,
+          "path": "crates/offrig-core/src/spec.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "windows",
           "matched": true,
           "path": "crates/offrig-core/src/spec.rs",
           "runKind": "executes",
@@ -10140,7 +10423,21 @@
           "via": "cargo test"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/src/sshconfig.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
+          "matched": true,
+          "path": "crates/offrig-core/src/stage.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "windows",
           "matched": true,
           "path": "crates/offrig-core/src/stage.rs",
           "runKind": "executes",
@@ -10154,7 +10451,21 @@
           "via": "cargo test"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/src/store.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
+          "matched": true,
+          "path": "crates/offrig-core/src/trace.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "windows",
           "matched": true,
           "path": "crates/offrig-core/src/trace.rs",
           "runKind": "executes",
@@ -10168,7 +10479,21 @@
           "via": "cargo test"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/src/tunnel.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
+          "matched": true,
+          "path": "crates/offrig-core/src/verify.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "windows",
           "matched": true,
           "path": "crates/offrig-core/src/verify.rs",
           "runKind": "executes",
@@ -10182,7 +10507,21 @@
           "via": "cargo test"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/src/watchdog.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
+          "matched": true,
+          "path": "crates/offrig-core/src/zed.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "windows",
           "matched": true,
           "path": "crates/offrig-core/src/zed.rs",
           "runKind": "executes",
@@ -10196,11 +10535,25 @@
           "via": "cargo clippy"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/tests/config_files.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
           "matched": true,
           "path": "crates/offrig-core/tests/engine_ready.rs",
           "runKind": "executes",
           "via": "cargo clippy"
+        },
+        {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/tests/engine_ready.rs",
+          "runKind": "executes",
+          "via": "cargo test"
         },
         {
           "job": "rust",
@@ -10210,11 +10563,25 @@
           "via": "cargo clippy"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/tests/fuzz_corpus.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
           "matched": true,
           "path": "crates/offrig-core/tests/index_http.rs",
           "runKind": "executes",
           "via": "cargo clippy"
+        },
+        {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/tests/index_http.rs",
+          "runKind": "executes",
+          "via": "cargo test"
         },
         {
           "job": "rust",
@@ -10224,11 +10591,25 @@
           "via": "cargo clippy"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/tests/lane_registry.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
           "matched": true,
           "path": "crates/offrig-core/tests/ollama_http.rs",
           "runKind": "executes",
           "via": "cargo clippy"
+        },
+        {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/tests/ollama_http.rs",
+          "runKind": "executes",
+          "via": "cargo test"
         },
         {
           "job": "rust",
@@ -10238,11 +10619,25 @@
           "via": "cargo clippy"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/tests/openrouter_http.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
           "matched": true,
           "path": "crates/offrig-core/tests/proc_run.rs",
           "runKind": "executes",
           "via": "cargo clippy"
+        },
+        {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/tests/proc_run.rs",
+          "runKind": "executes",
+          "via": "cargo test"
         },
         {
           "job": "rust",
@@ -10252,11 +10647,25 @@
           "via": "cargo clippy"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/tests/runpod_http.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
           "matched": true,
           "path": "crates/offrig-core/tests/ssh_files.rs",
           "runKind": "executes",
           "via": "cargo clippy"
+        },
+        {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/tests/ssh_files.rs",
+          "runKind": "executes",
+          "via": "cargo test"
         },
         {
           "job": "rust",
@@ -10266,11 +10675,25 @@
           "via": "cargo clippy"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/tests/stage_volume.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
           "matched": true,
           "path": "crates/offrig-core/tests/store_rules.rs",
           "runKind": "executes",
           "via": "cargo clippy"
+        },
+        {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/tests/store_rules.rs",
+          "runKind": "executes",
+          "via": "cargo test"
         },
         {
           "job": "rust",
@@ -10280,6 +10703,13 @@
           "via": "cargo clippy"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/tests/watchdog_step.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
           "matched": true,
           "path": "crates/offrig-core/tests/zed_files.rs",
@@ -10287,7 +10717,21 @@
           "via": "cargo clippy"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-core/tests/zed_files.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
+          "matched": true,
+          "path": "crates/offrig-mcp/src/complete.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "windows",
           "matched": true,
           "path": "crates/offrig-mcp/src/complete.rs",
           "runKind": "executes",
@@ -10301,6 +10745,13 @@
           "via": "cargo build"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/src/main.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
           "matched": true,
           "path": "crates/offrig-mcp/src/ops.rs",
@@ -10308,7 +10759,35 @@
           "via": "cargo test"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/src/ops.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
+          "matched": true,
+          "path": "crates/offrig-mcp/src/persist.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/src/persist.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "rust",
+          "matched": true,
+          "path": "crates/offrig-mcp/src/skills.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "windows",
           "matched": true,
           "path": "crates/offrig-mcp/src/skills.rs",
           "runKind": "executes",
@@ -10322,11 +10801,53 @@
           "via": "cargo test"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/src/tasks.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "rust",
+          "matched": true,
+          "path": "crates/offrig-mcp/src/tools/launch.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/src/tools/launch.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "rust",
+          "matched": true,
+          "path": "crates/offrig-mcp/src/tools/status.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/src/tools/status.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
           "matched": true,
           "path": "crates/offrig-mcp/tests/engine_ready.rs",
           "runKind": "executes",
           "via": "cargo clippy"
+        },
+        {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/engine_ready.rs",
+          "runKind": "executes",
+          "via": "cargo test"
         },
         {
           "job": "rust",
@@ -10336,11 +10857,25 @@
           "via": "cargo clippy"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/error_codes.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
           "matched": true,
           "path": "crates/offrig-mcp/tests/fake_ssh_session.rs",
           "runKind": "executes",
           "via": "cargo clippy"
+        },
+        {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/fake_ssh_session.rs",
+          "runKind": "executes",
+          "via": "cargo test"
         },
         {
           "job": "rust",
@@ -10350,11 +10885,25 @@
           "via": "cargo clippy"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/job_tools.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
           "matched": true,
           "path": "crates/offrig-mcp/tests/lanes_disk.rs",
           "runKind": "executes",
           "via": "cargo clippy"
+        },
+        {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/lanes_disk.rs",
+          "runKind": "executes",
+          "via": "cargo test"
         },
         {
           "job": "rust",
@@ -10364,11 +10913,25 @@
           "via": "cargo clippy"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/launch_failure.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
           "matched": true,
           "path": "crates/offrig-mcp/tests/launch_wait.rs",
           "runKind": "executes",
           "via": "cargo clippy"
+        },
+        {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/launch_wait.rs",
+          "runKind": "executes",
+          "via": "cargo test"
         },
         {
           "job": "rust",
@@ -10378,11 +10941,25 @@
           "via": "cargo clippy"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/memory_index.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
           "matched": true,
           "path": "crates/offrig-mcp/tests/oneplan.rs",
           "runKind": "executes",
           "via": "cargo clippy"
+        },
+        {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/oneplan.rs",
+          "runKind": "executes",
+          "via": "cargo test"
         },
         {
           "job": "rust",
@@ -10392,11 +10969,25 @@
           "via": "cargo clippy"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/openrouter.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
           "matched": true,
           "path": "crates/offrig-mcp/tests/orphan_pod.rs",
           "runKind": "executes",
           "via": "cargo clippy"
+        },
+        {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/orphan_pod.rs",
+          "runKind": "executes",
+          "via": "cargo test"
         },
         {
           "job": "rust",
@@ -10406,11 +10997,25 @@
           "via": "cargo clippy"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/phase2.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
           "matched": true,
           "path": "crates/offrig-mcp/tests/plan_limits.rs",
           "runKind": "executes",
           "via": "cargo clippy"
+        },
+        {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/plan_limits.rs",
+          "runKind": "executes",
+          "via": "cargo test"
         },
         {
           "job": "rust",
@@ -10420,11 +11025,25 @@
           "via": "cargo clippy"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/runner.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
           "matched": true,
           "path": "crates/offrig-mcp/tests/sibling_pods.rs",
           "runKind": "executes",
           "via": "cargo clippy"
+        },
+        {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/sibling_pods.rs",
+          "runKind": "executes",
+          "via": "cargo test"
         },
         {
           "job": "rust",
@@ -10434,11 +11053,25 @@
           "via": "cargo clippy"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/sidecar_port.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
           "matched": true,
           "path": "crates/offrig-mcp/tests/stdio.rs",
           "runKind": "executes",
           "via": "cargo clippy"
+        },
+        {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/stdio.rs",
+          "runKind": "executes",
+          "via": "cargo test"
         },
         {
           "job": "rust",
@@ -10448,6 +11081,13 @@
           "via": "cargo clippy"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/stitch_hardening.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
           "matched": true,
           "path": "crates/offrig-mcp/tests/tasks_skills.rs",
@@ -10455,11 +11095,66 @@
           "via": "cargo clippy"
         },
         {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/tasks_skills.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
           "job": "rust",
           "matched": true,
           "path": "crates/offrig-mcp/tests/tool_hints.rs",
           "runKind": "executes",
           "via": "cargo clippy"
+        },
+        {
+          "job": "windows",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/tool_hints.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "rust",
+          "matched": true,
+          "path": "fuzz/fuzz_targets/config_and_manifest.rs",
+          "runKind": "checks",
+          "via": "cargo check"
+        },
+        {
+          "job": "rust",
+          "matched": true,
+          "path": "fuzz/fuzz_targets/runpod_api.rs",
+          "runKind": "checks",
+          "via": "cargo check"
+        },
+        {
+          "job": "rust",
+          "matched": true,
+          "path": "fuzz/fuzz_targets/verify_and_redaction.rs",
+          "runKind": "checks",
+          "via": "cargo check"
+        },
+        {
+          "job": "site",
+          "matched": true,
+          "path": "site/astro.config.mjs",
+          "runKind": "executes",
+          "via": "astro build"
+        },
+        {
+          "job": "site",
+          "path": "site/scripts/verify-a11y.mjs",
+          "runKind": "executes"
+        },
+        {
+          "directory": true,
+          "job": "site",
+          "matched": true,
+          "path": "site/src/",
+          "runKind": "executes",
+          "via": "astro build"
         },
         {
           "directory": true,
@@ -10470,7 +11165,7 @@
           "via": "unittest"
         }
       ],
-      "runsCount": 86,
+      "runsCount": 95,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -10486,7 +11181,7 @@
       "tests": [
         {
           "coverage": true,
-          "files": 85,
+          "files": 88,
           "job": "rust",
           "runner": "cargo test",
           "step": "Test with coverage"
@@ -10498,6 +11193,12 @@
           ],
           "runner": null,
           "step": "Release binaries contain no test switches"
+        },
+        {
+          "files": 88,
+          "job": "windows",
+          "runner": "cargo test",
+          "step": "Test workspace on Windows"
         },
         {
           "coverage": true,
@@ -10528,7 +11229,7 @@
             "osv-scanner.toml",
             "rust-toolchain.toml",
             "rustfmt.toml",
-            "site/package-lock.json",
+            "site/**",
             "tools/**"
           ]
         },
@@ -10540,6 +11241,7 @@
         "EmbarkStudios/cargo-deny-action",
         "Swatinem/rust-cache",
         "actions/checkout",
+        "actions/setup-node",
         "actions/setup-python",
         "codecov/codecov-action",
         "google/osv-scanner-action/osv-scanner-action",
@@ -10684,7 +11386,7 @@
       "usesWorkflowToken": false
     },
     {
-      "checksCount": 4,
+      "checksCount": 1,
       "commands": [
         {
           "dir": "",
@@ -10711,7 +11413,25 @@
           "programs": [
             "cargo"
           ],
+          "step": "Test workspace on Windows"
+        },
+        {
+          "dir": "",
+          "job": "build",
+          "programs": [
+            "cargo"
+          ],
           "step": "Build release binaries"
+        },
+        {
+          "dir": "",
+          "job": "build",
+          "programs": [
+            "echo",
+            "grep",
+            "test"
+          ],
+          "step": "Release binaries contain no test switches"
         },
         {
           "dir": "",
@@ -10838,26 +11558,22 @@
         {
           "boundary": "offrig-cli",
           "depth": 0,
-          "files": 3
+          "files": 7
+        },
+        {
+          "boundary": "offrig-core",
+          "depth": 0,
+          "files": 50
         },
         {
           "boundary": "offrig-mcp",
           "depth": 0,
-          "files": 6
+          "files": 36
         },
         {
           "boundary": "root",
           "depth": 0,
           "files": 1
-        },
-        {
-          "boundary": "offrig-core",
-          "depth": 1,
-          "enters": {
-            "file": "crates/offrig-core/src/config.rs",
-            "from": "crates/offrig-app/src/main.rs"
-          },
-          "files": 35
         }
       ],
       "readers": [],
@@ -10877,26 +11593,603 @@
         {
           "job": "build",
           "matched": true,
+          "path": "crates/offrig-app/src/app.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "directory": true,
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-app/src/app/",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
           "path": "crates/offrig-app/src/main.rs",
-          "runKind": "checks",
+          "runKind": "executes",
           "via": "cargo build"
         },
         {
           "job": "build",
           "matched": true,
-          "path": "crates/offrig-cli/src/main.rs",
-          "runKind": "checks",
-          "via": "cargo build"
+          "path": "crates/offrig-app/src/theme.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "directory": true,
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-app/src/worker/",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "directory": true,
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-cli/src/",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-cli/tests/commands.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-cli/tests/contract.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-cli/tests/verify_calibrate.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/account.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/balances.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/calibrate.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/calibrate_run.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/checks.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/config.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/context.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/cost.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/error.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/fsutil.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/guard.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/index.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/job.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/lanes.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/ollama.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/openrouter.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/planning.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/proc.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/remote.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/roles.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/runner.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/runpod.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/session.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/siblings.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/sidecar_port.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/spec.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/sshconfig.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/stage.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/store.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/trace.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/tunnel.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/verify.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/watchdog.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/src/zed.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/tests/config_files.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/tests/engine_ready.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/tests/fuzz_corpus.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/tests/index_http.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/tests/lane_registry.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/tests/ollama_http.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/tests/openrouter_http.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/tests/proc_run.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/tests/runpod_http.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/tests/ssh_files.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/tests/stage_volume.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/tests/store_rules.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/tests/watchdog_step.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-core/tests/zed_files.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/src/complete.rs",
+          "runKind": "executes",
+          "via": "cargo test"
         },
         {
           "job": "build",
           "matched": true,
           "path": "crates/offrig-mcp/src/main.rs",
-          "runKind": "checks",
+          "runKind": "executes",
           "via": "cargo build"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/src/ops.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/src/persist.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/src/skills.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/src/tasks.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/src/tools/launch.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/src/tools/status.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/engine_ready.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/error_codes.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/fake_ssh_session.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/job_tools.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/lanes_disk.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/launch_failure.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/launch_wait.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/memory_index.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/oneplan.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/openrouter.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/orphan_pod.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/phase2.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/plan_limits.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/runner.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/sibling_pods.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/sidecar_port.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/stdio.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/stitch_hardening.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/tasks_skills.rs",
+          "runKind": "executes",
+          "via": "cargo test"
+        },
+        {
+          "job": "build",
+          "matched": true,
+          "path": "crates/offrig-mcp/tests/tool_hints.rs",
+          "runKind": "executes",
+          "via": "cargo test"
         }
       ],
-      "runsCount": 5,
+      "runsCount": 87,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -10909,6 +12202,14 @@
         "releases": true
       },
       "stages": [],
+      "tests": [
+        {
+          "files": 88,
+          "job": "build",
+          "runner": "cargo test",
+          "step": "Test workspace on Windows"
+        }
+      ],
       "triggers": [
         {
           "event": "push",
@@ -11097,6 +12398,7 @@
       },
       "stages": [],
       "triggers": [],
+      "unshipped": true,
       "uses": [],
       "usesWorkflowToken": false
     },
@@ -11158,13 +12460,13 @@
         {
           "boundary": "offrig-mcp",
           "depth": 0,
-          "files": 6
+          "files": 15
         },
         {
           "boundary": "offrig-core",
           "depth": 1,
           "enters": {
-            "file": "crates/offrig-core/src/account.rs",
+            "file": "crates/offrig-core/src/config.rs",
             "from": "crates/offrig-mcp/src/main.rs"
           },
           "files": 35
@@ -11375,8 +12677,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "929c183c8c5d2f2981cc28c13458efa5a16a4548",
-    "tracked": 182
+    "commit": "bafc5ccc712ccf3f32c2d1a54af7a8eae7f898aa",
+    "tracked": 191
   },
   "landings": [
     {
@@ -11644,6 +12946,16 @@
     {
       "readers": [
         {
+          "by": ".github/workflows/ci.yml",
+          "confidence": "config"
+        }
+      ],
+      "target": "fuzz/Cargo.toml",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
           "by": "fuzz/Cargo.toml",
           "call": "configuration",
           "confidence": "config"
@@ -11714,7 +13026,7 @@
       "path": "site/package.json",
       "private": true,
       "role": "installed",
-      "roleFrom": "door Deploy site to GitHub Pages, job build, step Install site dependencies: npm ci in site",
+      "roleFrom": "door ci, job site, step Install site dependencies: npm ci in site",
       "version": "0.0.1"
     }
   ],
@@ -11775,7 +13087,7 @@
   "packagesPublished": [],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 91,
+  "testFiles": 94,
   "unassigned": [
     {
       "hash": "dcbf41d0fdd670bfc18f0839c46cdb4f4eb14f2e432acd0ce80d9ccc098b9eef",
@@ -11842,7 +13154,7 @@
       "path": "site/astro.config.mjs"
     },
     {
-      "hash": "8a8d3bedfd4a5fde3a9e2786e2245528cd3437437c3084c8c40392ef6f63f44d",
+      "hash": "8f456065debee4f31ed903eac2d168ab67c8badb5b5352dba8082c87e9a29e5e",
       "path": "site/package-lock.json"
     },
     {
@@ -11854,8 +13166,11 @@
       "path": "site/public/favicon.svg"
     },
     {
+      "entry": "check",
+      "entryRule": 1,
       "hash": "c0900fc5d97ee5ff4947684cb78f292bee3454937f0385bbae246c95b88549c1",
-      "path": "site/scripts/verify-a11y.mjs"
+      "path": "site/scripts/verify-a11y.mjs",
+      "sequences": []
     },
     {
       "hash": "516647c83637a88c2dbee53fc59e51f5e4b11a94089e5d6cfea1758a01a66e28",
