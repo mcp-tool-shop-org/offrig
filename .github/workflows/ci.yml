@@ -14,7 +14,7 @@ on:
       - "osv-scanner.toml"
       - "atlas/**"
       - "tools/**"
-      - "site/package-lock.json"
+      - "site/**"
       - ".github/workflows/**"
   # A required check runs on every pull request, with no paths filter.
   pull_request:
@@ -153,3 +153,30 @@ jobs:
       # The same bar as the Rust job: lines >= 90%.
       - name: Coverage summary and gate (lines >= 90%)
         run: python -m coverage report -m --fail-under=90
+
+  # Docs site (site/): build with Astro/Starlight and verify built HTML & a11y checks.
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install site dependencies
+        run: npm ci
+
+      - name: Build docs site
+        run: npm run build
+
+      - name: Verify built HTML and a11y
+        run: node scripts/verify-a11y.mjs

@@ -22,6 +22,8 @@ use offrig_core::tunnel::Tunnel;
 use offrig_core::{Error, Result, planning, roles, runner, spec, watchdog};
 use serde_json::{Value, json};
 
+use crate::persist;
+
 /// State shared by every tool call in one side-car process.
 #[derive(Default)]
 pub struct Shared {
@@ -95,8 +97,13 @@ impl Progress<'_> {
         self.v["pid"] = json!(std::process::id());
         self.v["pid_started_at"] = json!(offrig_core::proc::own_start_time());
         self.v["heartbeat_at"] = json!(now_unix());
-        // Progress is advisory; a failed write must not stop the launch.
-        let _ = self.store.update_job(self.job, "running", &self.v, None);
+        // Progress is advisory; a failed write must not stop the launch, but must be
+        // logged and recorded so callers can see persistence degradation.
+        if let Err(e) = self.store.update_job(self.job, "running", &self.v, None) {
+            let warn =
+                persist::log_error(&format!("updating launch job {} progress", self.job), &e);
+            persist::push_progress_warning(&mut self.v, warn);
+        }
     }
 
     fn step(&mut self, s: impl Into<String>) {
@@ -187,58 +194,92 @@ impl Drop for LaunchJobGuard<'_> {
         if self.settled {
             return;
         }
-        if let Ok(s) = Store::open(self.db) {
-            let owns_unfinished_create = s
-                .unfinished_create_pod(self.plan_id)
-                .ok()
-                .flatten()
-                .is_some_and(|entry| {
-                    let owner_job = serde_json::from_str::<Value>(&entry.intent)
-                        .ok()
-                        .and_then(|v| v["job_id"].as_i64());
-                    owner_job.is_none() || owner_job == Some(self.job_id)
-                });
-            let mut progress = s
-                .job(self.job_id)
-                .ok()
-                .flatten()
-                .map(|j| j.progress)
-                .filter(Value::is_object)
-                .unwrap_or_else(|| json!({}));
-            if owns_unfinished_create {
-                // Leave `create_pod` unresolved (`outcome IS NULL`): whether RunPod created
-                // a pod before the panic/early exit is unknown until `list_pods` searches.
-                if let Some(obj) = progress.as_object_mut() {
-                    obj.insert("step".into(), json!(watchdog::FAILED_CREATE_UNKNOWN_STEP));
-                    obj.insert("create_unknown".into(), json!(true));
-                    obj.insert(
-                        "failure".into(),
-                        json!({
-                            "code": watchdog::FAILED_CREATE_UNKNOWN_STEP,
-                            "retryable": true,
-                            "message": "launch job terminated unexpectedly while create_pod had no outcome; whether a pod exists is unknown",
-                            "pod_rented": Value::Null,
-                            "billed": Value::Null,
-                        }),
-                    );
+        match Store::open(self.db) {
+            Ok(s) => {
+                let owns_unfinished_create = match s.unfinished_create_pod(self.plan_id) {
+                    Ok(opt) => opt.is_some_and(|entry| {
+                        let owner_job = serde_json::from_str::<Value>(&entry.intent)
+                            .ok()
+                            .and_then(|v| v["job_id"].as_i64());
+                        owner_job.is_none() || owner_job == Some(self.job_id)
+                    }),
+                    Err(e) => {
+                        let _ = persist::log_error(
+                            &format!(
+                                "checking unfinished create_pod for plan {} in launch drop guard",
+                                self.plan_id
+                            ),
+                            &e,
+                        );
+                        false
+                    }
+                };
+                let mut progress = match s.job(self.job_id) {
+                    Ok(opt) => opt
+                        .map(|j| j.progress)
+                        .filter(Value::is_object)
+                        .unwrap_or_else(|| json!({})),
+                    Err(e) => {
+                        let warn = persist::log_error(
+                            &format!("reading job {} in launch drop guard", self.job_id),
+                            &e,
+                        );
+                        let mut p = json!({});
+                        persist::push_progress_warning(&mut p, warn);
+                        p
+                    }
+                };
+                if owns_unfinished_create {
+                    // Leave `create_pod` unresolved (`outcome IS NULL`): whether RunPod created
+                    // a pod before the panic/early exit is unknown until `list_pods` searches.
+                    if let Some(obj) = progress.as_object_mut() {
+                        obj.insert("step".into(), json!(watchdog::FAILED_CREATE_UNKNOWN_STEP));
+                        obj.insert("create_unknown".into(), json!(true));
+                        obj.insert(
+                            "failure".into(),
+                            json!({
+                                "code": watchdog::FAILED_CREATE_UNKNOWN_STEP,
+                                "retryable": true,
+                                "message": "launch job terminated unexpectedly while create_pod had no outcome; whether a pod exists is unknown",
+                                "pod_rented": Value::Null,
+                                "billed": Value::Null,
+                            }),
+                        );
+                    }
+                    if let Err(e) = s.update_job(
+                        self.job_id,
+                        "failed",
+                        &progress,
+                        Some(
+                            "failed_create_unknown: launch job terminated unexpectedly while create_pod had no outcome; whether a pod exists is unknown",
+                        ),
+                    ) {
+                        let _ = persist::log_error(
+                            &format!("marking job {} failed_create_unknown in drop guard", self.job_id),
+                            &e,
+                        );
+                    }
+                } else {
+                    if let Some(obj) = progress.as_object_mut() {
+                        obj.insert("step".into(), json!("stopped"));
+                    }
+                    if let Err(e) = s.update_job(
+                        self.job_id,
+                        "failed",
+                        &progress,
+                        Some("launch job terminated unexpectedly (panic or early exit)"),
+                    ) {
+                        let _ = persist::log_error(
+                            &format!("marking job {} failed in drop guard", self.job_id),
+                            &e,
+                        );
+                    }
                 }
-                let _ = s.update_job(
-                    self.job_id,
-                    "failed",
-                    &progress,
-                    Some(
-                        "failed_create_unknown: launch job terminated unexpectedly while create_pod had no outcome; whether a pod exists is unknown",
-                    ),
-                );
-            } else {
-                if let Some(obj) = progress.as_object_mut() {
-                    obj.insert("step".into(), json!("stopped"));
-                }
-                let _ = s.update_job(
-                    self.job_id,
-                    "failed",
-                    &progress,
-                    Some("launch job terminated unexpectedly (panic or early exit)"),
+            }
+            Err(e) => {
+                let _ = persist::log_error(
+                    &format!("opening store in launch drop guard for job {}", self.job_id),
+                    &e,
                 );
             }
         }
@@ -256,8 +297,12 @@ where
         job_id,
         settled: false,
     };
-    let Ok(store) = Store::open(db) else {
-        return;
+    let store = match Store::open(db) {
+        Ok(s) => s,
+        Err(e) => {
+            let _ = persist::log_error(&format!("opening store for launch job {job_id}"), &e);
+            return;
+        }
     };
     let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| body(&store)));
     let Ok(result) = outcome else {
@@ -272,7 +317,12 @@ where
             } else {
                 "done"
             };
-            let _ = store.update_job(job_id, state, &v, None);
+            if let Err(e) = store.update_job(job_id, state, &v, None) {
+                let _ = persist::log_error(
+                    &format!("recording launch job {job_id} final state {state}"),
+                    &e,
+                );
+            }
         }
         Err(e) => {
             let state = if matches!(e, Error::Cancelled(_)) {
@@ -282,15 +332,28 @@ where
             };
             // Keep what the launch learned (the pod, what was rented, what it cost) and
             // add why it stopped, so the job says more than a message (issue #25).
-            let mut progress = store
-                .job(job_id)
-                .ok()
-                .flatten()
-                .map(|j| j.progress)
-                .filter(Value::is_object)
-                .unwrap_or_else(|| json!({}));
+            let mut progress = match store.job(job_id) {
+                Ok(opt) => opt
+                    .map(|j| j.progress)
+                    .filter(Value::is_object)
+                    .unwrap_or_else(|| json!({})),
+                Err(read_err) => {
+                    let warn = persist::log_error(
+                        &format!("reading launch job {job_id} progress before recording failure"),
+                        &read_err,
+                    );
+                    let mut p = json!({});
+                    persist::push_progress_warning(&mut p, warn);
+                    p
+                }
+            };
             record_launch_stop(&mut progress, &e);
-            let _ = store.update_job(job_id, state, &progress, Some(&chain(&e)));
+            if let Err(upd_err) = store.update_job(job_id, state, &progress, Some(&chain(&e))) {
+                let _ = persist::log_error(
+                    &format!("recording launch job {job_id} stop state {state}"),
+                    &upd_err,
+                );
+            }
         }
     }
     guard.settled = true;
@@ -572,17 +635,26 @@ fn terminate_unclaimed_pod(
     kept_pod: Option<&str>,
     reason: &str,
 ) -> Result<(bool, String)> {
-    let j = store
-        .journal(
-            "terminate_duplicate_pod",
-            Some(plan_id),
-            &json!({
-                "pod": pod_id,
-                "kept_pod": kept_pod,
-                "reason": reason,
-            }),
-        )
-        .ok();
+    let mut journal_warnings = Vec::new();
+    let j = match store.journal(
+        "terminate_duplicate_pod",
+        Some(plan_id),
+        &json!({
+            "pod": pod_id,
+            "kept_pod": kept_pod,
+            "reason": reason,
+        }),
+    ) {
+        Ok(jid) => Some(jid),
+        Err(e) => {
+            persist::record_error(
+                &mut journal_warnings,
+                &format!("journaling duplicate pod termination for {pod_id}"),
+                &e,
+            );
+            None
+        }
+    };
     match delete_pod_with_retries(
         rp,
         pod_id,
@@ -590,19 +662,43 @@ fn terminate_unclaimed_pod(
         duplicate_delete_backoff(),
     ) {
         Ok(_) => {
-            let outcome = format!("terminated pod {pod_id} ({reason})");
-            if let Some(jid) = j {
-                let _ = store.journal_outcome(jid, &outcome);
+            let mut outcome = format!("terminated pod {pod_id} ({reason})");
+            if let Some(jid) = j
+                && let Err(e) = store.journal_outcome(jid, &outcome)
+            {
+                persist::record_error(
+                    &mut journal_warnings,
+                    &format!("recording duplicate pod journal {jid} outcome"),
+                    &e,
+                );
+            }
+            if !journal_warnings.is_empty() {
+                outcome.push_str(&format!(
+                    " [persistence warnings: {}]",
+                    journal_warnings.join("; ")
+                ));
             }
             Ok((true, outcome))
         }
         Err(last_err) => {
-            let outcome = format!(
+            let mut outcome = format!(
                 "delete_failed: could not terminate {pod_id} after {DUPLICATE_DELETE_ATTEMPTS} attempts ({reason}): {}",
                 chain(&last_err)
             );
-            if let Some(jid) = j {
-                let _ = store.journal_outcome(jid, &outcome);
+            if let Some(jid) = j
+                && let Err(e) = store.journal_outcome(jid, &outcome)
+            {
+                persist::record_error(
+                    &mut journal_warnings,
+                    &format!("recording failed duplicate pod journal {jid} outcome"),
+                    &e,
+                );
+            }
+            if !journal_warnings.is_empty() {
+                outcome.push_str(&format!(
+                    " [persistence warnings: {}]",
+                    journal_warnings.join("; ")
+                ));
             }
             Ok((false, outcome))
         }
@@ -623,7 +719,16 @@ where
         match attach_fn(plan_id, &pod.id) {
             Ok(()) => return Ok(()),
             Err(Error::Refused(conflict)) => {
-                let current = store.plan(plan_id).ok().flatten();
+                let current = match store.plan(plan_id) {
+                    Ok(p) => p,
+                    Err(e) => {
+                        let _ = persist::log_error(
+                            &format!("re-reading plan {plan_id} after attach conflict"),
+                            &e,
+                        );
+                        None
+                    }
+                };
                 if conflict.contains("plan_not_committed")
                     || current.as_ref().is_some_and(|p| p.state != "committed")
                 {
@@ -891,7 +996,7 @@ fn launch(
         )?;
         claim_or_terminate_duplicate_pod(store, &session.rp, plan_id, &existing)?;
         if let Some(unfinished) = store.unfinished_create_pod(plan_id)? {
-            let _ = store.journal_outcome(
+            store.journal_outcome(
                 unfinished.id,
                 &format!(
                     "created pod {} (adopted after {} via {})",
@@ -899,7 +1004,7 @@ fn launch(
                     watchdog::FAILED_CREATE_UNKNOWN_STEP,
                     how.as_str()
                 ),
-            );
+            )?;
         }
         store.journal_outcome(
             ja,
@@ -965,8 +1070,14 @@ fn launch(
             .filter(|p| p.gpu_type().is_some())
             .unwrap_or_else(|| pod.clone())
     };
-    if seen.desired_status.eq_ignore_ascii_case("RUNNING") {
-        let _ = store.set_plan_cost_per_hr(plan_id, seen.cost_per_hr);
+    if seen.desired_status.eq_ignore_ascii_case("RUNNING")
+        && let Err(e) = store.set_plan_cost_per_hr(plan_id, seen.cost_per_hr)
+    {
+        let warn = persist::log_error(
+            &format!("saving initial cost_per_hr for plan {plan_id}"),
+            &e,
+        );
+        persist::push_progress_warning(&mut progress.v, warn);
     }
     progress.v["rented"] = progress.rented(&seen);
     // offrig_job derives the step from the pod itself while the pod boots, so a
@@ -986,8 +1097,12 @@ fn launch(
     // reported and left running. Shutting it down stays with the person.
     let ready = (|| -> Result<Value> {
         let up = session.wait_ready(&pod.id, &mut |e| progress.event(e))?;
-        if up.desired_status.eq_ignore_ascii_case("RUNNING") {
-            let _ = store.set_plan_cost_per_hr(plan_id, up.cost_per_hr);
+        if up.desired_status.eq_ignore_ascii_case("RUNNING")
+            && let Err(e) = store.set_plan_cost_per_hr(plan_id, up.cost_per_hr)
+        {
+            let warn =
+                persist::log_error(&format!("saving ready cost_per_hr for plan {plan_id}"), &e);
+            persist::push_progress_warning(&mut progress.v, warn);
         }
         if up.cost_per_hr > 0.0 && up.cost_per_hr.is_finite() {
             progress.v["cost_per_hr"] = json!(up.cost_per_hr);
@@ -1025,7 +1140,10 @@ fn launch(
             Err(e) => format!("{} ({})", spec::SELF_STOP_UNKNOWN_PREFIX, chain(&e)),
         };
         progress.v["self_stop"] = json!(self_stop);
-        let _ = store.set_plan_self_stop(plan_id, &self_stop);
+        if let Err(e) = store.set_plan_self_stop(plan_id, &self_stop) {
+            let warn = persist::log_error(&format!("saving self_stop for plan {plan_id}"), &e);
+            persist::push_progress_warning(&mut progress.v, warn);
+        }
         if let Some(w) = spec::self_stop_warning(Some(&self_stop)) {
             progress.step(format!("WARNING: {w}"));
         } else {
@@ -1103,7 +1221,11 @@ fn launch(
         }
     })();
     match ready {
-        Ok(v) => Ok(v),
+        Ok(mut v) => {
+            let warnings = persist::read_progress_warnings(&progress.v);
+            persist::attach_warnings(&mut v, &warnings);
+            Ok(v)
+        }
         Err(e) => {
             // The pod existed and billed: a timeout from here on is `pod_not_ready`,
             // never the `no_capacity` of a launch that rented nothing.
@@ -1136,7 +1258,17 @@ fn launch(
             };
             store.journal_outcome(jt, &outcome)?;
             progress.v["pod_terminated"] = json!(outcome);
-            let plan = store.plan(plan_id).ok().flatten();
+            let plan = match store.plan(plan_id) {
+                Ok(p) => p,
+                Err(read_err) => {
+                    let warn = persist::log_error(
+                        &format!("re-reading plan {plan_id} during launch failure cleanup"),
+                        &read_err,
+                    );
+                    persist::push_progress_warning(&mut progress.v, warn);
+                    None
+                }
+            };
             let spent = plan
                 .as_ref()
                 .map_or(0.0, |p| watchdog::spend(p, rate, now_unix()));
@@ -1305,11 +1437,18 @@ pub fn shutdown_with_override(
     }
     // Look the pod up and check its lane before anything is cancelled, closed or
     // journaled: a refusal leaves the session exactly as it was.
-    let mut rate = store
-        .plan_cost_per_hr(plan_id)
-        .ok()
-        .flatten()
-        .unwrap_or(plan.max_price_hr);
+    let mut persistence_warnings = Vec::new();
+    let mut rate = match store.plan_cost_per_hr(plan_id) {
+        Ok(r) => r.unwrap_or(plan.max_price_hr),
+        Err(e) => {
+            persist::record_error(
+                &mut persistence_warnings,
+                &format!("reading cost_per_hr for plan {plan_id} during shutdown"),
+                &e,
+            );
+            plan.max_price_hr
+        }
+    };
     let mut pod_gone = false;
     let mut seen_alive_at: Option<i64> = None;
     let rp = match plan.pod_id.as_deref() {
@@ -1329,7 +1468,13 @@ pub fn shutdown_with_override(
                 } else {
                     let seen_now = now_unix();
                     seen_alive_at = Some(seen_now);
-                    let _ = store.set_plan_last_seen(plan_id, seen_now);
+                    if let Err(e) = store.set_plan_last_seen(plan_id, seen_now) {
+                        persist::record_error(
+                            &mut persistence_warnings,
+                            &format!("recording last_seen for plan {plan_id} during shutdown"),
+                            &e,
+                        );
+                    }
                 }
             }
             Err(Error::Api { status: 404, .. } | Error::PodNotFound(_)) => {
@@ -1375,8 +1520,29 @@ pub fn shutdown_with_override(
     let spent = if plan.pod_id.is_some() {
         let now = now_unix();
         if pod_gone {
-            let self_stop = store.plan_self_stop(plan_id).ok().flatten();
-            let last_seen = match (store.plan_last_seen(plan_id).ok().flatten(), seen_alive_at) {
+            let self_stop = match store.plan_self_stop(plan_id) {
+                Ok(ss) => ss,
+                Err(e) => {
+                    persist::record_error(
+                        &mut persistence_warnings,
+                        &format!("reading self_stop for plan {plan_id} during shutdown"),
+                        &e,
+                    );
+                    None
+                }
+            };
+            let stored_last_seen = match store.plan_last_seen(plan_id) {
+                Ok(ls) => ls,
+                Err(e) => {
+                    persist::record_error(
+                        &mut persistence_warnings,
+                        &format!("reading last_seen for plan {plan_id} during shutdown"),
+                        &e,
+                    );
+                    None
+                }
+            };
+            let last_seen = match (stored_last_seen, seen_alive_at) {
                 (Some(a), Some(b)) => Some(a.max(b)),
                 (a, b) => a.or(b),
             };
@@ -1388,7 +1554,7 @@ pub fn shutdown_with_override(
         0.0
     };
     let budget = store.close_plan(plan_id, spent)?;
-    Ok(json!({
+    let mut reply = json!({
         "plan_id": plan_id,
         "outcome": outcome,
         "pending_create_in_flight": pending_create,
@@ -1399,7 +1565,9 @@ pub fn shutdown_with_override(
         "spent": spent,
         "budget": budget,
         "terminated_with_in_flight": in_flight,
-    }))
+    });
+    persist::attach_warnings(&mut reply, &persistence_warnings);
+    Ok(reply)
 }
 
 /// What a job tool acts on: the plan, the lane config it runs under and its pod.
@@ -1566,7 +1734,10 @@ pub fn lane_busy(
     }
     let launching_plan = open.iter().find(|p| p.id == launching);
     let listing_omitted_env = pods.iter().all(|p| p.env.is_empty());
-    let journal_id = launching_plan.and_then(|lp| store.journaled_pod_id(lp.id).ok().flatten());
+    let journal_id = match launching_plan {
+        Some(lp) => store.journaled_pod_id(lp.id)?,
+        None => None,
+    };
     let taken: Vec<&str> = open
         .iter()
         .filter(|p| p.id != launching)
@@ -2741,5 +2912,67 @@ mod tests {
                 Err(Error::Refused(_))
             ));
         }
+    }
+
+    #[test]
+    fn progress_push_records_persistence_warning_when_jobs_table_fails() {
+        let f = Fixture::new("progress-persist-err");
+        let db_path = f.ctx.project.join(".offrig").join("offrig.db");
+        let conn = rusqlite::Connection::open(&db_path).expect("conn");
+        conn.execute_batch("DROP TABLE jobs;").expect("drop jobs");
+
+        let mut progress = Progress {
+            store: &f.store,
+            job: 42,
+            v: json!({"step": "booting"}),
+            gpu_types: vec![],
+            max_price_hr: 1.0,
+            min_cuda: None,
+            planned_gpu_count: 1,
+        };
+        progress.push();
+        let warns = persist::read_progress_warnings(&progress.v);
+        assert_eq!(warns.len(), 1, "{warns:?}");
+        assert!(
+            warns[0].contains("updating launch job 42 progress"),
+            "{warns:?}"
+        );
+    }
+
+    #[test]
+    fn terminate_unclaimed_pod_surfaces_journal_persistence_warnings_in_outcome() {
+        use std::io::{BufRead, BufReader, Write};
+        use std::net::TcpListener;
+
+        let f = Fixture::new("dup-journal-err");
+        let db_path = f.ctx.project.join(".offrig").join("offrig.db");
+        let conn = rusqlite::Connection::open(&db_path).expect("conn");
+        conn.execute_batch("DROP TABLE journal;")
+            .expect("drop journal");
+
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+        let url = format!("http://{}", listener.local_addr().expect("addr"));
+        let handle = std::thread::spawn(move || {
+            if let Ok((stream, _)) = listener.accept() {
+                let mut reader = BufReader::new(stream);
+                let mut line = String::new();
+                let _ = reader.read_line(&mut line);
+                let _ = reader.get_mut().write_all(
+                    b"HTTP/1.1 204 No Content\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                );
+            }
+        });
+        let rp = RunPod::new("test-key", &url, &format!("{url}/graphql"));
+        let (deleted, outcome) =
+            terminate_unclaimed_pod(&f.store, &rp, 1, "pod-dup-2", None, "duplicate test")
+                .expect("delete still succeeds");
+        assert!(deleted);
+        assert!(
+            outcome.contains("terminated pod pod-dup-2")
+                && outcome.contains("persistence warnings:")
+                && outcome.contains("journaling duplicate pod termination for pod-dup-2"),
+            "{outcome}"
+        );
+        let _ = handle.join();
     }
 }
